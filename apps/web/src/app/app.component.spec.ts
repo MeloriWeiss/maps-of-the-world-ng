@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { provideRouter } from '@angular/router';
 
 import { AppComponent } from './app.component';
 import { SiteVisitTrackerService } from '@wm/web/data-access/site-visits';
@@ -12,6 +13,7 @@ describe('AppComponent (shell with NavigationManagerComponent)', () => {
     await TestBed.configureTestingModule({
       imports: [AppComponent],
       providers: [
+        provideRouter([]),
         {
           provide: SiteVisitTrackerService,
           useValue: { track: jest.fn() },

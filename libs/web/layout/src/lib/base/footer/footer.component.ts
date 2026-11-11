@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SvgComponent } from '@wm/web/common-ui';
+import { PrivacyNoticeService } from '@wm/web/shared';
 
 /** Подвал сайта с дополнительными ссылками и сведениями о проекте. */
 @Component({
@@ -10,4 +11,6 @@ import { SvgComponent } from '@wm/web/common-ui';
   styleUrl: './footer.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class FooterComponent {}
+export class FooterComponent {
+  protected readonly privacyNotice = inject(PrivacyNoticeService);
+}

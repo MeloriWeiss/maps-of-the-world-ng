@@ -56,6 +56,12 @@
   }
 
   .policy-link {
+    padding: 0;
+    background: none;
+    border: 0;
+    font-family: inherit;
+    text-align: start;
+    cursor: pointer;
     text-decoration: underline;
     color: var(--text-light-color);
     @include fluid-text(14, 11);

@@ -6,7 +6,7 @@ import {
   TemplateRef,
 } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
-import { PaginationComponent } from '../index';
+import { PaginationComponent } from '../pagination/pagination.component';
 import { NgTemplateOutlet } from '@angular/common';
 
 /** Отображает список карточек и его пустое состояние. */

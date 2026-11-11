@@ -1,7 +1,7 @@
 import { AsyncPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { SvgComponent } from '@wm/web/common-ui';
+import { HomeHeroComponent } from './home-hero/home-hero.component';
 import { MapsService, PublishedMapPage } from '@wm/web/data-access/maps';
 import { catchError, of } from 'rxjs';
 
@@ -15,7 +15,7 @@ const EMPTY_MAP_PAGE: PublishedMapPage = {
 /** Главная страница с представлением основных разделов проекта. */
 @Component({
   selector: 'wm-home-page',
-  imports: [AsyncPipe, RouterLink, SvgComponent],
+  imports: [AsyncPipe, RouterLink, HomeHeroComponent],
   templateUrl: './home-page.component.html',
   styleUrl: './home-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

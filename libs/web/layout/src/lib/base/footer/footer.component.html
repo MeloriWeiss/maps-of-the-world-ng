@@ -7,10 +7,10 @@
     <span class="company-name">GameMaster Helper</span>
 
     <div class="policy-info">
-      <a [routerLink]="['/']" class="policy-link"
-        >Соглашение на использование cookie</a
-      >
-      <a [routerLink]="['/']" class="policy-link"
+      <button type="button" class="policy-link" (click)="privacyNotice.open()">
+        Данные и cookies
+      </button>
+      <a routerLink="/privacy" class="policy-link"
         >Политика конфиденциальности</a
       >
     </div>

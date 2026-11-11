@@ -5,8 +5,9 @@ import {
   signal,
 } from '@angular/core';
 import { Mode } from '@wm/web/data-access/mods';
-import { CollapsibleDirective } from '../../directives/index';
-import { ImagesSliderComponent, SvgComponent } from '../index';
+import { CollapsibleDirective } from '../../directives/collapsible.directive';
+import { ImagesSliderComponent } from '../images-slider/images-slider.component';
+import { SvgComponent } from '../svg/svg.component';
 import { CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
 import { RouterLink } from '@angular/router';
 

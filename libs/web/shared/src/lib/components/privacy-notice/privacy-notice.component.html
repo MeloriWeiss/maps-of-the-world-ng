@@ -1,0 +1,106 @@
+@if (notice.initialized()) {
+  @if (notice.visible()) {
+    <aside class="privacy-notice" aria-labelledby="privacy-notice-title">
+      <header>
+        <div>
+          <p class="privacy-notice__eyebrow">
+            GameMaster Helper · Прозрачно о данных
+          </p>
+          <h2 id="privacy-notice-title">Ваши миры. Ваши данные.</h2>
+        </div>
+        <button
+          class="privacy-notice__close"
+          type="button"
+          aria-label="Закрыть уведомление"
+          (click)="notice.dismiss()"
+        >
+          ×
+        </button>
+      </header>
+
+      <wm-tabs
+        [tabs]="tabs"
+        [activeTab]="activeTab()"
+        ariaLabel="Информация о данных"
+        (tabChange)="activeTab.set($event)"
+      />
+
+      <div class="privacy-notice__content" aria-live="polite">
+        @switch (activeTab()) {
+          @case ('overview') {
+            <h3>Чтобы сайт помнил вас</h3>
+            <p>
+              Мы используем cookies для входа, хранилище браузера для настроек и
+              черновиков, а также регистрируем посещения сайта.
+            </p>
+            <p>
+              Здесь можно узнать, какие данные использует приложение и зачем.
+            </p>
+            <a routerLink="/privacy" (click)="notice.dismiss()"
+              >Открыть политику конфиденциальности →</a
+            >
+          }
+          @case ('cookies') {
+            <h3>Не только cookies</h3>
+            <dl>
+              <div>
+                <dt>Вход и безопасность</dt>
+                <dd>Cookies поддерживают авторизацию и обновление сессии.</dd>
+              </div>
+              <div>
+                <dt>Настройки и черновики</dt>
+                <dd>
+                  localStorage и IndexedDB сохраняют тему, локальные настройки и
+                  черновики редакторов.
+                </dd>
+              </div>
+              <div>
+                <dt>Статистика посещений</dt>
+                <dd>
+                  Идентификаторы в localStorage и sessionStorage используются
+                  для учёта посетителей и посещений.
+                </dd>
+              </div>
+            </dl>
+            <a
+              routerLink="/privacy"
+              fragment="cookies"
+              (click)="notice.dismiss()"
+              >Подробнее о хранилищах →</a
+            >
+          }
+          @case ('data') {
+            <h3>Что связано с вашим аккаунтом</h3>
+            <p>
+              При регистрации обрабатываются email и логин, пароль хранится в
+              виде хеша. Сессии могут содержать IP-адрес и сведения о браузере.
+            </p>
+            <p>
+              Профиль, карты и сообщения обрабатываются при использовании
+              соответствующих разделов. Опубликованные материалы доступны другим
+              посетителям.
+            </p>
+            <a routerLink="/privacy" fragment="data" (click)="notice.dismiss()"
+              >Подробнее о данных →</a
+            >
+          }
+        }
+      </div>
+
+      <footer>
+        <p>
+          Подробнее об использовании данных и сроках хранения — в политике
+          конфиденциальности. Это уведомление можно снова открыть через футер
+          сайта.
+        </p>
+        <button
+          class="privacy-notice__confirm"
+          type="button"
+          (click)="notice.dismiss()"
+        >
+          Понятно
+        </button>
+      </footer>
+    </aside>
+  }
+}

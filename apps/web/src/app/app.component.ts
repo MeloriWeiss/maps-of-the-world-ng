@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { NavigationManagerComponent } from '@wm/web/shared';
+import {
+  NavigationManagerComponent,
+  PrivacyNoticeComponent,
+} from '@wm/web/shared';
 import { ModalHostComponent, ToastHostComponent } from '@wm/web/common-ui';
 import { SiteVisitTrackerService } from '@wm/web/data-access/site-visits';
 import { RouterScrollService } from '@wm/web/shared';
@@ -13,6 +16,7 @@ import { RouterScrollService } from '@wm/web/shared';
     NavigationManagerComponent,
     ModalHostComponent,
     ToastHostComponent,
+    PrivacyNoticeComponent,
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',

@@ -4,7 +4,7 @@ import {
   input,
   output,
 } from '@angular/core';
-import { SvgComponent } from '../index';
+import { SvgComponent } from '../svg/svg.component';
 import { CommentItem } from '@wm/web/data-access/shared';
 import { DatePipe } from '@angular/common';
 

@@ -9,7 +9,7 @@ import {
   withInMemoryScrolling,
 } from '@angular/router';
 import { routes } from './consts/app.routes';
-import { provideAnimations } from '@angular/platform-browser/animations';
+import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import {
   HttpInterceptorFn,
   provideHttpClient,
@@ -44,7 +44,7 @@ export const appConfig: ApplicationConfig = {
     ),
     provideHttpClient(withInterceptors(appHttpInterceptors), withFetch()),
     provideAppInitializer(authInitializer),
-    provideAnimations(),
+    provideAnimationsAsync(),
     provideApiConfig(),
     {
       provide: SEO_CONFIG,

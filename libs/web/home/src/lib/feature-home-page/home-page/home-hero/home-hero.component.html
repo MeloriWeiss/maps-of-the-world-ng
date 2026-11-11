@@ -1,0 +1,92 @@
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero__glow" aria-hidden="true"></div>
+  <div class="hero__aurora" aria-hidden="true"></div>
+  <div class="container hero__layout">
+    <div class="hero__content">
+      <p class="eyebrow"><span></span> Карты, в которых начинаются истории</p>
+      <h1 id="hero-title">
+        Создай мир,<br />
+        <em>который запомнят</em>
+      </h1>
+      <p class="hero__lead">
+        Собирайте атмосферные карты для настольных ролевых игр из готовых
+        текстур, делитесь ими с сообществом и ведите игроков навстречу
+        приключениям.
+      </p>
+      <div class="hero__actions">
+        <a class="button button--primary" routerLink="/workshop">
+          Открыть мастерскую
+          <svg icon="arrow" aria-hidden="true"></svg>
+        </a>
+        <a class="button button--ghost" routerLink="/maps">Исследовать карты</a>
+      </div>
+      <ul class="hero__proof" aria-label="Возможности редактора">
+        <li><span aria-hidden="true">✦</span> Работает в браузере</li>
+        <li><span aria-hidden="true">✦</span> Экспорт в высоком качестве</li>
+      </ul>
+    </div>
+
+    <div class="atlas" aria-label="Интерактивный атлас возможностей">
+      <div class="atlas__orbit atlas__orbit--outer" aria-hidden="true"></div>
+      <div class="atlas__orbit atlas__orbit--inner" aria-hidden="true"></div>
+      <div class="atlas__map">
+        <img
+          src="/assets/imgs/old-map-card.png"
+          width="590"
+          height="590"
+          alt="Фэнтезийная карта, созданная в GameMaster Helper"
+        />
+        <span class="atlas__fog" aria-hidden="true"></span>
+        <svg
+          class="atlas__routes"
+          viewBox="0 0 100 100"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path
+            class="atlas__route"
+            d="M30 29 C32 12 76 20 72 47 S26 59 43 75"
+          />
+          <circle class="atlas__destination" cx="43" cy="75" r="3" />
+        </svg>
+        <a
+          class="hotspot hotspot--one"
+          routerLink="/maps"
+          aria-label="Посмотреть карты сообщества"
+        >
+          <span></span>
+          <strong>Карты сообщества</strong>
+        </a>
+        <a
+          class="hotspot hotspot--two"
+          routerLink="/texture-packs"
+          aria-label="Открыть наборы текстур"
+        >
+          <span></span>
+          <strong>Текстур-паки</strong>
+        </a>
+        <a
+          class="hotspot hotspot--three"
+          routerLink="/workshop"
+          aria-label="Начать создание карты"
+        >
+          <span></span>
+          <strong>Начать здесь</strong>
+        </a>
+      </div>
+      <div class="atlas__badge atlas__badge--top" aria-hidden="true">
+        <span>01</span> МИР СОЗДАН
+      </div>
+      <div class="atlas__badge atlas__badge--bottom" aria-hidden="true">
+        <span>∞</span> ИСТОРИЙ ВПЕРЕДИ
+      </div>
+    </div>
+  </div>
+
+  <div class="container hero__stats" aria-label="Преимущества платформы">
+    <div><strong>4K</strong><span>экспорт карт</span></div>
+    <div><strong>∞</strong><span>пространство для идей</span></div>
+    <div><strong>1</strong><span>живое сообщество</span></div>
+    <p>От первого наброска<br />до целого мира</p>
+  </div>
+</section>
