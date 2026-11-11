@@ -4,7 +4,11 @@ import { HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { createTransientMessage } from '@wm/web/common-ui';
+import {
+  createTransientMessage,
+  SuccessToastComponent,
+  ToastService,
+} from '@wm/web/common-ui';
 import { MapsService, MapSummary, SaveMap } from '@wm/web/data-access/maps';
 import { BYPASS_GLOBAL_ERROR } from '@wm/web/data-access/shared';
 import { WorkshopCanvasManagerService } from './workshop-canvas-manager.service';
@@ -46,6 +50,7 @@ export class WorkshopMapPersistenceService {
   #route = inject(ActivatedRoute);
   #router = inject(Router);
   #authService = inject(AuthService);
+  #toasts = inject(ToastService);
   #mapIdKey = 'workshop-map-id';
   #statusMessage = createTransientMessage();
 
@@ -155,7 +160,9 @@ export class WorkshopMapPersistenceService {
       this.#rememberMap(map);
       await this.#setRoute(map.id);
       await this.#chunks.save(map.id, !this.#chunks.hasSceneFor(map.id));
-      this.#statusMessage.show(`Карта «${map.name}» сохранена`);
+      const message = `Карта «${map.name}» сохранена`;
+      this.#statusMessage.show(message);
+      this.#toasts.show(SuccessToastComponent, { message });
     } catch (error) {
       this.#statusMessage.show(saveFailure(error));
     } finally {
@@ -188,9 +195,9 @@ export class WorkshopMapPersistenceService {
       await this.#setRoute(map.id);
       await this.#chunks.save(map.id, true);
       await this.#resizeAndFitContent();
-      this.#statusMessage.show(
-        `Карта «${map.name}» сохранена в ваши черновики`,
-      );
+      const message = `Карта «${map.name}» сохранена в ваши черновики`;
+      this.#statusMessage.show(message);
+      this.#toasts.show(SuccessToastComponent, { message });
     } catch (error) {
       this.#statusMessage.show(saveFailure(error));
     } finally {

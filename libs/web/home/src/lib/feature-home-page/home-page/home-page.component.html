@@ -1,6 +1,7 @@
 <main class="home">
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero__glow" aria-hidden="true"></div>
+    <div class="hero__aurora" aria-hidden="true"></div>
     <div class="container hero__layout">
       <div class="hero__content">
         <p class="eyebrow"><span></span> Карты, в которых начинаются истории</p>
@@ -39,6 +40,18 @@
             alt="Фэнтезийная карта, созданная в GameMaster Helper"
           />
           <span class="atlas__fog" aria-hidden="true"></span>
+          <svg
+            class="atlas__routes"
+            viewBox="0 0 100 100"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              class="atlas__route"
+              d="M30 29 C32 12 76 20 72 47 S26 59 43 75"
+            />
+            <circle class="atlas__destination" cx="43" cy="75" r="3" />
+          </svg>
           <a
             class="hotspot hotspot--one"
             routerLink="/maps"

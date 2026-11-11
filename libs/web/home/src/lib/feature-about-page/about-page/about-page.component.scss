@@ -52,19 +52,7 @@ em {
 .intro {
   min-height: calc(100svh - rem(66));
   padding: rem(42) 0 rem(55);
-
-  background:
-    linear-gradient(
-      rgb(from var(--page-line-color) r g b / 25%) rem(1),
-      transparent rem(1)
-    ),
-    linear-gradient(
-      90deg,
-      rgb(from var(--page-line-color) r g b / 25%) rem(1),
-      transparent rem(1)
-    );
-
-  background-size: rem(48) rem(48);
+  background: var(--page-paper-color);
 }
 
 .intro__top {
@@ -473,7 +461,239 @@ blockquote {
   }
 }
 
+// Световые слои находятся за содержимым и не перехватывают взаимодействие.
+.intro h1 em,
+.invitation h2 em {
+  background: linear-gradient(
+    110deg,
+    var(--accent-main-color) 15%,
+    var(--page-ink-color) 42%,
+    var(--accent-main-color) 68%
+  );
+  background-size: 240% 100%;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: about-title-shimmer 10s ease-in-out infinite;
+}
+
+.intro__symbol > span {
+  animation: about-symbol-float 8s ease-in-out infinite alternate;
+}
+
+.intro__symbol > span:last-child {
+  animation-direction: alternate-reverse;
+  animation-duration: 10s;
+}
+
+.intro__horizon {
+  isolation: isolate;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: rem(-1);
+    left: 0;
+    width: 20%;
+    height: rem(3);
+    border-radius: rem(3);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--accent-main-color),
+      transparent
+    );
+    box-shadow: 0 0 rem(18) rgb(from var(--accent-main-color) r g b / 35%);
+    pointer-events: none;
+    animation: about-horizon-travel 9s ease-in-out infinite alternate;
+  }
+}
+
+.principles li {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(
+      ellipse at 15% 20%,
+      rgb(from var(--accent-main-color) r g b / 16%),
+      transparent 65%
+    );
+    opacity: 0;
+    transition: opacity 400ms ease;
+    pointer-events: none;
+  }
+
+  &:hover::before {
+    opacity: 1;
+  }
+}
+
+.ecosystem__orbit {
+  isolation: isolate;
+  background: radial-gradient(
+    circle,
+    rgb(from var(--accent-main-color) r g b / 10%),
+    transparent 58%
+  );
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 7%;
+    z-index: -1;
+    border: rem(1) solid rgb(from var(--accent-main-color) r g b / 35%);
+    border-radius: 44%;
+    pointer-events: none;
+    animation: orbit 60s linear infinite reverse;
+  }
+}
+
+.ecosystem__orbit::before {
+  border-color: rgb(from var(--accent-main-color) r g b / 50%);
+}
+
+.ecosystem__core::before {
+  content: '';
+  position: absolute;
+  inset: rem(-28);
+  z-index: -1;
+  border: rem(1) solid rgb(from var(--accent-main-color) r g b / 25%);
+  border-radius: 50%;
+  box-shadow: 0 0 rem(45) rgb(from var(--accent-main-color) r g b / 12%);
+  pointer-events: none;
+  animation: about-core-breathe 6s ease-in-out infinite alternate;
+}
+
+.ecosystem__item {
+  transition:
+    transform 200ms ease,
+    border-color 200ms ease,
+    box-shadow 300ms ease;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--accent-main-color);
+    box-shadow: 0 0 rem(28) rgb(from var(--accent-main-color) r g b / 18%);
+  }
+
+  &:focus-visible {
+    outline: rem(2) solid var(--accent-main-color);
+    outline-offset: rem(4);
+  }
+}
+
+.invitation {
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse at 50% 70%,
+      rgb(from var(--accent-main-color) r g b / 14%),
+      transparent 65%
+    );
+    animation: about-core-breathe 9s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes about-title-shimmer {
+  0%,
+  100% {
+    background-position: 100% 50%;
+  }
+  50% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes about-symbol-float {
+  from {
+    transform: translateY(rem(-6)) rotate(-2deg);
+  }
+  to {
+    transform: translateY(rem(6)) rotate(2deg);
+  }
+}
+
+@keyframes about-horizon-travel {
+  from {
+    transform: translateX(0);
+    opacity: 0.35;
+  }
+  to {
+    transform: translateX(400%);
+    opacity: 0.9;
+  }
+}
+
+@keyframes about-core-breathe {
+  from {
+    transform: scale(0.96);
+    opacity: 0.45;
+  }
+  to {
+    transform: scale(1.04);
+    opacity: 0.9;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (min-width: 801px) and (prefers-reduced-motion: no-preference) {
+    .intro {
+      view-timeline-name: --about-intro;
+    }
+
+    .intro__symbol {
+      animation: about-horizon-parallax linear both;
+      animation-timeline: --about-intro;
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+
+@keyframes about-horizon-parallax {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(rem(45));
+  }
+}
+
+@media (max-width: 600px) {
+  .ecosystem__orbit::after,
+  .ecosystem__core::before {
+    display: none;
+  }
+
+  .intro__symbol > span {
+    animation: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .intro__symbol,
+  .intro__symbol > span,
+  .intro__horizon::after,
+  .intro h1 em,
+  .invitation h2 em,
+  .invitation::before,
+  .ecosystem__orbit::before,
+  .ecosystem__orbit::after,
+  .ecosystem__core::before {
+    animation: none !important;
+  }
+
   *,
   *::before,
   *::after {
