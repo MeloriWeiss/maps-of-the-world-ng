@@ -1,6 +1,6 @@
 import {
   TextureStroke,
-  TextureStrokeCreateData,
+  TextureStrokeConstructorData,
 } from './texture-stroke.interface';
 import { BaseShapeShape } from '../shape';
 import { ShapesTypes } from '../../consts';
@@ -27,7 +27,7 @@ export class TextureStrokeShape
   textureColor: string;
 
   #selectThreshold = 6;
-  constructor(data: TextureStrokeCreateData) {
+  constructor(data: TextureStrokeConstructorData) {
     super(
       {
         name: data.name,
@@ -79,6 +79,11 @@ export class TextureStrokeShape
       ctx.strokeStyle = context.color('--btn-primary-bg-color');
     }
 
+    if (this.#fillHorizontalStroke(ctx)) {
+      ctx.restore();
+      return;
+    }
+
     ctx.beginPath();
     ctx.moveTo(this.points[0].x, this.points[0].y);
     for (let i = 1; i < this.points.length; i++) {
@@ -96,6 +101,35 @@ export class TextureStrokeShape
       ctx.fill();
     } else ctx.stroke();
     ctx.restore();
+  }
+
+  /**
+   * Заливает прямой горизонтальный мазок без растеризации широкой линии stroke.
+   *
+   * Контур совпадает с линией с круглыми торцами, включая случай совпавших точек.
+   * Координаты узора остаются мировыми: размер и фаза текстуры не меняются.
+   */
+  #fillHorizontalStroke(ctx: CanvasRenderingContext2D): boolean {
+    if (this.points.length !== 2) return false;
+
+    const [from, to] = this.points;
+    if (from.y !== to.y || this.strokeWidth <= 0) return false;
+
+    const left = Math.min(from.x, to.x);
+    const right = Math.max(from.x, to.x);
+    const radius = this.strokeWidth / 2;
+    const y = from.y;
+
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.beginPath();
+    ctx.moveTo(left, y - radius);
+    ctx.lineTo(right, y - radius);
+    ctx.arc(right, y, radius, -Math.PI / 2, Math.PI / 2);
+    ctx.lineTo(left, y + radius);
+    ctx.arc(left, y, radius, Math.PI / 2, Math.PI * 1.5);
+    ctx.closePath();
+    ctx.fill();
+    return true;
   }
 
   clickOn(point: Point) {

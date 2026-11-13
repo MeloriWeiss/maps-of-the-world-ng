@@ -3,15 +3,69 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaMainService } from '@wm/api/database-main';
+import { Prisma, PrismaMainService } from '@wm/api/database-main';
 import { queueSceneBlobCleanup } from './scene-blob-cleanup.service';
 import { MapCatalogQueryDto, SaveMapDto } from './maps.dto';
-import { createEmptyMapSceneHeader } from '@wm/shared/workshop';
+import {
+  createEmptyMapSceneHeader,
+  WorldGenerationConfig,
+} from '@wm/shared/workshop';
 
 /** Выполняет запросы и операции API карт. */
 @Injectable()
 export class MapsService {
   constructor(private readonly prisma: PrismaMainService) {}
+
+  /** Проверяет доступность назначенных изображений и формирует JSON для Prisma. */
+  async #generationData(
+    config: WorldGenerationConfig | undefined,
+    accountId: number,
+  ) {
+    if (!config) return undefined;
+    const assignments = Object.entries(config.textures);
+    const ids = [
+      ...new Set(assignments.map(([, texture]) => texture.textureId)),
+    ];
+    const textures = await this.prisma.texture.findMany({
+      where: {
+        id: { in: ids },
+        accountId,
+        deletedAt: null,
+        pack: { deletedAt: null },
+      },
+      select: { id: true, kind: true },
+    });
+    const data: Record<string, Prisma.InputJsonValue> = {};
+    for (const [role, assignment] of assignments) {
+      const kind = role === 'water' || role === 'land' ? 'SURFACE' : 'STAMP';
+      if (
+        !textures.some(
+          (texture) =>
+            texture.id === assignment.textureId && texture.kind === kind,
+        )
+      ) {
+        throw new BadRequestException(
+          'Назначенная текстура недоступна или имеет неподходящий тип',
+        );
+      }
+      data[role] = {
+        textureId: assignment.textureId,
+        name: assignment.name,
+        scale: assignment.scale,
+        aspectRatio: assignment.aspectRatio,
+      };
+    }
+    return {
+      version: config.version,
+      algorithmVersion: config.algorithmVersion,
+      seed: config.seed,
+      width: config.width,
+      landPercent: config.landPercent,
+      continents: config.continents,
+      forestPercent: config.forestPercent,
+      textures: data,
+    };
+  }
 
   async listPublicCatalog(query: MapCatalogQueryDto, accountId?: number) {
     const where = { isPublished: true, isHidden: false };
@@ -137,11 +191,16 @@ export class MapsService {
     return { isLiked: false, likesCount: result.likesCount };
   }
 
-  create(accountId: number, dto: SaveMapDto) {
+  async create(accountId: number, dto: SaveMapDto) {
     if (dto.body)
       throw new BadRequestException('Map scene is saved separately');
+    const generationConfig = await this.#generationData(
+      dto.generationConfig,
+      accountId,
+    );
     return this.prisma.map.create({
       data: {
+        generationConfig,
         name: dto.name,
         description: dto.description,
         body: JSON.stringify(createEmptyMapSceneHeader()),
@@ -172,9 +231,13 @@ export class MapsService {
   async update(id: number, accountId: number, dto: SaveMapDto) {
     if (dto.body)
       throw new BadRequestException('Map scene is saved separately');
+    const generationConfig = await this.#generationData(
+      dto.generationConfig,
+      accountId,
+    );
     const result = await this.prisma.map.updateMany({
       where: { id, accountId },
-      data: { name: dto.name, description: dto.description },
+      data: { name: dto.name, description: dto.description, generationConfig },
     });
     if (result.count === 0) throw new NotFoundException('Map not found');
     return this.prisma.map.findUniqueOrThrow({
@@ -194,6 +257,7 @@ export class MapsService {
     const map = await this.prisma.map.findFirst({
       where: { id, accountId },
       select: {
+        generationConfig: true,
         id: true,
         name: true,
         description: true,

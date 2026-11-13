@@ -1,4 +1,4 @@
-import { Text, TextCreateData } from './text.interface';
+import { Text, TextConstructorData } from './text.interface';
 import { BaseShapeShape } from '../shape';
 import { ShapesTypes } from '../../consts';
 import { Bounds, Point } from '../../interfaces';
@@ -19,7 +19,7 @@ export class TextShape extends BaseShapeShape implements Text {
   fontFamily: string;
   fillColor: string;
 
-  constructor(data: TextCreateData) {
+  constructor(data: TextConstructorData) {
     super(
       {
         name: data.name,

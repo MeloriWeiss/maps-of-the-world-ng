@@ -1,5 +1,8 @@
 node_modules
 
+# Исходники текстур используются локальным сидом и импортом, не сборкой API.
+/assets/texture-packs/
+
 dist/
 !dist/apps
 !dist/apps/api

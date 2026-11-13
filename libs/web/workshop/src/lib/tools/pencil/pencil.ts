@@ -3,7 +3,6 @@ import { Tool } from '../shared';
 import { WorkshopSettingsService, WorkshopShapesService } from '../../services';
 import { Line, LineShape } from '../../shapes';
 import { Point } from '../../interfaces';
-import { ShapesTypes } from '../../consts';
 import { splitStrokePoints } from '../shared/split-stroke-points';
 
 /** Инструмент рисования свободной линии на холсте. */
@@ -40,7 +39,6 @@ export class PencilTool implements Tool {
     ctx.lineCap = 'round';
 
     this.#currentLine = new LineShape({
-      type: ShapesTypes.LINE,
       points: [{ x: worldX, y: worldY }],
       strokeWidth: style.strokeWidth,
       strokeColor: style.strokeColor,

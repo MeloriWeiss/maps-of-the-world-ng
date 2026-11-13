@@ -46,6 +46,15 @@
               <span>{{ pack()!.likesCount }} отметок</span>
             }
           </div>
+          @if (isAuthorized() && total() > 0) {
+            <button
+              class="save-pack-button"
+              type="button"
+              (click)="addPackToLibrary()"
+            >
+              Сохранить весь набор
+            </button>
+          }
         </div>
       </header>
 
@@ -88,6 +97,37 @@
               <div class="texture-grid">
                 @for (texture of section.items; track texture.id) {
                   <article class="texture-card">
+                    @if (isAuthorized()) {
+                      <wm-popover
+                        class="texture-card__actions"
+                        #actions
+                        alignment="end"
+                        ariaLabel="Действия с текстурой"
+                      >
+                        <button
+                          wmPopoverTrigger
+                          class="texture-actions-trigger"
+                          type="button"
+                          [attr.aria-label]="
+                            'Действия с текстурой «' + texture.name + '»'
+                          "
+                          aria-haspopup="menu"
+                          [attr.aria-expanded]="actions.isOpen()"
+                        >
+                          <span aria-hidden="true">⋯</span>
+                        </button>
+                        <div wmPopoverContent>
+                          <button
+                            class="texture-action"
+                            type="button"
+                            role="menuitem"
+                            (click)="addToLibrary(texture)"
+                          >
+                            Добавить к себе
+                          </button>
+                        </div>
+                      </wm-popover>
+                    }
                     <div class="texture-card__preview">
                       <img [src]="texture.fileUrl" [alt]="texture.name" />
                     </div>

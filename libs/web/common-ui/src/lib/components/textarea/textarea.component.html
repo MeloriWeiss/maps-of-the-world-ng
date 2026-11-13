@@ -1,0 +1,12 @@
+<textarea
+  #field
+  [id]="fieldId()"
+  [value]="value()"
+  [rows]="rows()"
+  [placeholder]="placeholder()"
+  [attr.maxlength]="maxLength()"
+  [readOnly]="readOnly()"
+  [disabled]="disabled()"
+  (input)="updateValue(field.value)"
+  (blur)="markTouched()"
+></textarea>

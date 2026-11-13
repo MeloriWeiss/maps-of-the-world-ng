@@ -7,6 +7,7 @@ import { seedForum } from './seed/forum';
 import { seedSessions } from './seed/sessions';
 import { printSeedSummary } from './seed/summary';
 import { assertDevelopmentSeedAllowed } from './seed/seed-environment';
+import { importDevelopmentTextures } from './texture-import/import-textures';
 
 async function main() {
   assertDevelopmentSeedAllowed();
@@ -16,6 +17,7 @@ async function main() {
   const accounts = await seedUsers(prisma);
   await seedMaps(prisma, accounts);
   await seedTexturePacks(prisma, accounts);
+  await importDevelopmentTextures(prisma);
   await seedForum(prisma, accounts);
   await seedSessions(prisma, accounts);
   await printSeedSummary(prisma);

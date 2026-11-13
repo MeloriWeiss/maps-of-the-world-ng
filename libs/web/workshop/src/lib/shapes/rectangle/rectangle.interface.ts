@@ -10,3 +10,6 @@ export interface Rectangle extends Shape, Point {
 
 /** Данные прямоугольника для создания до назначения идентификатора и методов. */
 export type RectangleCreateData = Omit<Rectangle, keyof ShapeActions | 'id'>;
+
+/** Параметры конструктора: тип прямоугольника назначается самим классом. */
+export type RectangleConstructorData = Omit<RectangleCreateData, 'type'>;

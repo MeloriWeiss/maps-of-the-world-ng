@@ -32,6 +32,8 @@ import { WorkshopWorkspaceComponent } from './workshop-workspace/workshop-worksp
 import { WorkshopLeftSidebarComponent } from './workshop-left-sidebar/workshop-left-sidebar.component';
 import { WorkshopRightSidebarComponent } from './workshop-right-sidebar/workshop-right-sidebar.component';
 import { WorkshopHeaderComponent } from './workshop-header/workshop-header.component';
+import type { HasChanges } from '@wm/web/shared';
+import { WorldGenerationDialogStateService } from '../../world-generation/services/world-generation-dialog-state.service';
 
 /** Корневая страница редактора: соединяет холст, панели и состояние карты. */
 @Component({
@@ -66,15 +68,22 @@ import { WorkshopHeaderComponent } from './workshop-header/workshop-header.compo
     WorkshopMapPersistenceService,
     WorkshopTexturesService,
     WorkshopModeService,
+    WorldGenerationDialogStateService,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class WorkshopPageComponent implements AfterViewInit {
+export class WorkshopPageComponent implements AfterViewInit, HasChanges {
   #canvasSizeService = inject(WorkshopCanvasSizeService);
   #panningService = inject(WorkshopPanningService);
   #canvasManagerService = inject(WorkshopCanvasManagerService);
   #canvasSetupFacade = inject(WorkshopCanvasSetupFacade);
   #mapPersistence = inject(WorkshopMapPersistenceService);
+  #generationDialog = inject(WorldGenerationDialogStateService);
+
+  /** Готовый признак изменений формы генерации; детали состояния guard не получает. */
+  hasChanges() {
+    return this.#generationDialog.hasChanges();
+  }
 
   isReady = this.#canvasSetupFacade.isReady;
   loadingMessage = this.#canvasSetupFacade.loadingMessage;

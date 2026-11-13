@@ -63,6 +63,7 @@ model SiteVisit {
 }
 
 model Map {
+  generationConfig Json? @map("generation_config")
   revision      Int     @default(0)
   overviewKey   String? @map("overview_key")
   chunks        MapChunk[]
@@ -91,11 +92,17 @@ model Map {
 }
 
 model Texture {
+  fileId    String @map("file_id")
+  file      TextureFile @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  isCopy    Boolean @default(false) @map("is_copy")
+  sourceTextureId String? @map("source_texture_id")
+  sourceTexture Texture? @relation("TextureCopies", fields: [sourceTextureId], references: [id], onDelete: SetNull)
+  savedCopies Texture[] @relation("TextureCopies")
   kind      TextureKind @default(SURFACE)
   deletedAt DateTime? @map("deleted_at")
   id        String   @id @default(uuid())
   name      String
-  objectKey String   @unique @map("object_key")
+  objectKey String   @map("object_key")
   mimeType  String   @map("mime_type")
   size      Int
   width     Int?
@@ -111,7 +118,24 @@ model Texture {
   @@index([accountId, createdAt])
   @@index([packId, createdAt])
   @@index([deletedAt])
+  @@index([fileId])
+  @@index([sourceTextureId])
   @@map("textures")
+}
+
+model TextureFile {
+  id String @id @default(uuid())
+  objectKey String @unique @map("object_key")
+  sha256 String?
+  deletedAt DateTime? @map("deleted_at")
+  publicationOwnerId Int? @map("publication_owner_id")
+  publicationOwner PersonalAccount? @relation("TextureFilePublisher", fields: [publicationOwnerId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now()) @map("created_at")
+  textures Texture[]
+
+  @@index([sha256])
+  @@index([publicationOwnerId])
+  @@map("texture_files")
 }
 
 model MapChunk {
@@ -158,12 +182,12 @@ model MapSceneTextureRef {
   @@map("map_scene_texture_refs")
 }
 
-model TextureBlobCleanup {
+model TextureFileCleanup {
   objectKey String @id @map("object_key")
   notBefore DateTime @map("not_before")
 
   @@index([notBefore])
-  @@map("texture_blob_cleanup")
+  @@map("texture_file_cleanup")
 }
 
 model MapSceneObject {
@@ -443,6 +467,7 @@ model ForumLike {
 }
 
 model PersonalAccount {
+  publishedTextureFiles TextureFile[] @relation("TextureFilePublisher")
   id Int @id @default(autoincrement())
 
   nickname String

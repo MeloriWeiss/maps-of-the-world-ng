@@ -3,7 +3,6 @@ import { Tool } from '../shared';
 import { WorkshopSettingsService, WorkshopShapesService } from '../../services';
 import { TextShape } from '../../shapes';
 import { Point } from '../../interfaces';
-import { ShapesTypes } from '../../consts';
 
 /** Инструмент создания текстовых фигур на холсте. */
 export class TextTool implements Tool {
@@ -18,7 +17,6 @@ export class TextTool implements Tool {
     const shapeStyle = this.#settingsService.shapeStyle;
 
     const textShape = new TextShape({
-      type: ShapesTypes.TEXT,
       text: style.defaultText,
       x: startPoint.x,
       y: startPoint.y,

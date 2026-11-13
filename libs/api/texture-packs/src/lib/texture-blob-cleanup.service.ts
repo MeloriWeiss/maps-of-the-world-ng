@@ -5,10 +5,18 @@ import {
   OnApplicationBootstrap,
   OnModuleDestroy,
 } from '@nestjs/common';
-import { PrismaMainService } from '@wm/api/database-main';
-import { OBJECT_STORAGE, ObjectStorage } from '@wm/api/shared';
+import { createHash } from 'node:crypto';
+import { Prisma, PrismaMainService } from '@wm/api/database-main';
+import { OBJECT_STORAGE } from '@wm/api/shared';
+import type { ObjectStorage } from '@wm/api/shared';
+import {
+  TEXTURE_CLEANUP_BATCH_SIZE,
+  TEXTURE_CLEANUP_GRACE_MS,
+  TEXTURE_CLEANUP_INTERVAL_MS,
+} from './consts/texture-cleanup';
+import { lockTextureHash } from './utils/texture-locks';
 
-/** Удаляет неиспользуемые файлы текстур из объектного хранилища. */
+/** Освобождает файлы только после удаления всех библиотечных записей и ссылок сохранённых сцен. */
 @Injectable()
 export class TextureBlobCleanupService
   implements OnApplicationBootstrap, OnModuleDestroy
@@ -23,14 +31,14 @@ export class TextureBlobCleanupService
   ) {}
 
   onApplicationBootstrap() {
-    void this.#sweep().catch(() =>
+    void this.runCleanup().catch(() =>
       this.#logger.warn('Texture cleanup will be retried'),
     );
     this.#timer = setInterval(() => {
-      void this.#sweep().catch(() =>
+      void this.runCleanup().catch(() =>
         this.#logger.warn('Texture cleanup will be retried'),
       );
-    }, 10 * 60_000);
+    }, TEXTURE_CLEANUP_INTERVAL_MS);
     this.#timer.unref();
   }
 
@@ -38,54 +46,106 @@ export class TextureBlobCleanupService
     if (this.#timer) clearInterval(this.#timer);
   }
 
-  async #sweep() {
+  /**
+   * Один ограниченный проход. Удаление записи текстуры не означает удаления её файла.
+   * Перед обращением к MinIO файл блокируется и ссылки проверяются заново.
+   * После удаления байтов сохраняется хеш и первоначальный владелец права публикации.
+   */
+  async runCleanup() {
     if (this.#running) return;
     this.#running = true;
     try {
       const textures = await this.prisma.texture.findMany({
         where: { deletedAt: { not: null }, sceneReferences: { none: {} } },
         orderBy: { deletedAt: 'asc' },
-        take: 20,
-        select: { id: true, objectKey: true },
+        take: TEXTURE_CLEANUP_BATCH_SIZE,
+        select: { id: true },
       });
       for (const texture of textures) {
-        try {
-          await this.prisma.$transaction(async (tx) => {
-            const deleted = await tx.texture.deleteMany({
-              where: {
-                id: texture.id,
-                deletedAt: { not: null },
-                sceneReferences: { none: {} },
-              },
-            });
-            if (!deleted.count) return;
-            await tx.textureBlobCleanup.upsert({
-              where: { objectKey: texture.objectKey },
-              create: {
-                objectKey: texture.objectKey,
-                notBefore: new Date(Date.now() + 300_000),
-              },
-              update: {},
-            });
-          });
-        } catch {
-          this.#logger.warn('A texture cleanup will be retried');
-        }
+        await this.prisma.texture.deleteMany({
+          where: {
+            id: texture.id,
+            deletedAt: { not: null },
+            sceneReferences: { none: {} },
+          },
+        });
       }
       await this.prisma.texturePack.deleteMany({
         where: { deletedAt: { not: null }, textures: { none: {} } },
       });
-      const blobs = await this.prisma.textureBlobCleanup.findMany({
+      const unused = await this.prisma.textureFile.findMany({
+        where: { deletedAt: null, textures: { none: {} } },
+        take: TEXTURE_CLEANUP_BATCH_SIZE,
+        select: { objectKey: true },
+      });
+      for (const file of unused) {
+        await this.prisma.textureFileCleanup.upsert({
+          where: { objectKey: file.objectKey },
+          update: {},
+          create: {
+            objectKey: file.objectKey,
+            notBefore: new Date(Date.now() + TEXTURE_CLEANUP_GRACE_MS),
+          },
+        });
+      }
+      const queued = await this.prisma.textureFileCleanup.findMany({
         where: { notBefore: { lte: new Date() } },
         orderBy: { notBefore: 'asc' },
-        take: 20,
+        take: TEXTURE_CLEANUP_BATCH_SIZE,
       });
-      for (const blob of blobs) {
+      for (const item of queued) {
         try {
-          await this.storage.delete(blob.objectKey);
-          await this.prisma.textureBlobCleanup.deleteMany({
-            where: { objectKey: blob.objectKey },
-          });
+          await this.prisma.$transaction(
+            async (tx) => {
+              const hint = await tx.textureFile.findUnique({
+                where: { objectKey: item.objectKey },
+                select: { sha256: true },
+              });
+              const sha256Hint =
+                hint?.sha256 ??
+                /^texture-files\/([a-f0-9]{64})\./.exec(item.objectKey)?.[1];
+              if (sha256Hint) await lockTextureHash(tx, sha256Hint);
+              await tx.$queryRaw(
+                Prisma.sql`SELECT id FROM texture_files WHERE object_key = ${item.objectKey} FOR UPDATE`,
+              );
+              const file = await tx.textureFile.findUnique({
+                where: { objectKey: item.objectKey },
+              });
+              if (
+                file &&
+                (await tx.texture.count({ where: { fileId: file.id } }))
+              ) {
+                await tx.textureFileCleanup.deleteMany({
+                  where: { objectKey: item.objectKey },
+                });
+                return;
+              }
+              if (!file?.deletedAt) {
+                if (file && !file.sha256) {
+                  const sha256 = createHash('sha256')
+                    .update(await this.storage.get(item.objectKey))
+                    .digest('hex');
+                  await tx.textureFile.update({
+                    where: { id: file.id },
+                    data: { sha256 },
+                  });
+                  // Сначала фиксируем происхождение в БД. Если процесс прервётся
+                  // после удаления MinIO, следующий проход уже знает хеш файла.
+                  return;
+                }
+                await this.storage.delete(item.objectKey);
+                if (file)
+                  await tx.textureFile.update({
+                    where: { id: file.id },
+                    data: { deletedAt: new Date() },
+                  });
+              }
+              await tx.textureFileCleanup.deleteMany({
+                where: { objectKey: item.objectKey },
+              });
+            },
+            { timeout: 30_000 },
+          );
         } catch {
           this.#logger.warn('A texture file cleanup will be retried');
         }

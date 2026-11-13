@@ -6,6 +6,7 @@ import { TexturesService } from './textures.service';
 
 describe('TexturePacksService', () => {
   const prisma = {
+    $queryRaw: jest.fn().mockResolvedValue([]),
     texturePack: {
       create: jest.fn(),
       findFirst: jest.fn(),
@@ -180,6 +181,9 @@ describe('TexturePacksService', () => {
   });
 
   it('does not publish an empty texture pack', async () => {
+    prisma.$transaction.mockImplementationOnce(
+      (operation: (tx: typeof prisma) => Promise<unknown>) => operation(prisma),
+    );
     prisma.texturePack.findFirst.mockResolvedValue({
       id: 'pack-id',
       _count: { textures: 0 },

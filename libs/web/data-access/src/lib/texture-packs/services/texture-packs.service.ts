@@ -149,6 +149,22 @@ export class TexturePacksService {
     );
   }
 
+  /** Добавляет личную запись публичной текстуры со ссылкой на общий файл. */
+  addCopy(packId: string, sourceTextureId: string) {
+    return this.#http.post<TextureItem & { alreadyExists: boolean }>(
+      `${this.#apiConfig.baseUrl}texture-packs/${packId}/texture-copies`,
+      { sourceTextureId },
+    );
+  }
+
+  /** Изменяет вид текстуры внутри набора. */
+  addPackCopy(packId: string, sourcePackId: string) {
+    return this.#http.post<{ packId: string; added: number; skipped: number }>(
+      `${this.#apiConfig.baseUrl}texture-packs/${packId}/pack-copies`,
+      { sourcePackId },
+    );
+  }
+
   /** Изменяет вид текстуры внутри набора. */
   updateTextureKind(packId: string, textureId: string, kind: TextureKind) {
     return this.#http.patch<{ id: string; kind: TextureKind }>(

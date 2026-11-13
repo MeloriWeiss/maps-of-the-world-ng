@@ -1,5 +1,5 @@
 import { RectangleShape } from './rectangle';
-import { Rectangle } from './rectangle.interface';
+import { Rectangle, RectangleConstructorData } from './rectangle.interface';
 
 export { RectangleShape };
-export type { Rectangle };
+export type { Rectangle, RectangleConstructorData };

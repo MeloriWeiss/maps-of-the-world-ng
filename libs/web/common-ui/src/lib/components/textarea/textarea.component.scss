@@ -1,0 +1,33 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+textarea {
+  @include field-focus;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow-y: hidden;
+  resize: none;
+  padding: 12px;
+  border: 1px solid var(--border-input-color);
+  border-radius: 12px;
+  background: var(--bg-input-color);
+  color: var(--text-primary-color);
+  font: inherit;
+  line-height: 1.65;
+
+  &::placeholder {
+    color: var(--text-secondary-color);
+    opacity: 1;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}

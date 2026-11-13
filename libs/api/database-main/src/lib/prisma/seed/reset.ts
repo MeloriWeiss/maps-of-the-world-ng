@@ -11,6 +11,8 @@ export const resetDatabase = (prisma: SeedPrismaClient) =>
       "forum_categories",
       "texture_pack_likes",
       "textures",
+      "texture_file_cleanup",
+      "texture_files",
       "texture_packs",
       "map_likes",
       "map_comments",

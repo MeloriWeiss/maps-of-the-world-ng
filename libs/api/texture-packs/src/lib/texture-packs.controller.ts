@@ -22,6 +22,8 @@ import {
 } from '@wm/api/auth';
 import {
   CreateTexturePackDto,
+  CreateTextureCopyDto,
+  CreateTexturePackCopyDto,
   TextureKindDto,
   TexturePackCatalogQueryDto,
   TexturePageQueryDto,
@@ -151,6 +153,43 @@ export class TexturePacksController {
     @Body() dto: UpdateTexturePackDto,
   ) {
     return this.texturePacks.update(request.user.profileId, id, dto);
+  }
+
+  @Post(':id/pack-copies')
+  @UseGuards(JwtAccessGuard)
+  @ApiOperation({
+    summary:
+      'Save all textures from a published pack into an owned unpublished pack',
+  })
+  addPackCopy(
+    @Req() request: AccessRequest,
+    @Param('id') id: string,
+    @Body() dto: CreateTexturePackCopyDto,
+  ) {
+    return this.texturePacks.addPackCopy(
+      request.user.profileId,
+      id,
+      dto.sourcePackId,
+    );
+  }
+
+  @Post(':id/texture-copies')
+  @UseGuards(JwtAccessGuard)
+  @ApiOperation({
+    summary:
+      'Add a public original to an owned private pack without copying image bytes',
+  })
+  @ApiConsumes('application/json')
+  addCopy(
+    @Req() request: AccessRequest,
+    @Param('id') id: string,
+    @Body() dto: CreateTextureCopyDto,
+  ) {
+    return this.texturePacks.addCopy(
+      request.user.profileId,
+      id,
+      dto.sourceTextureId,
+    );
   }
 
   @Post(':id/textures')

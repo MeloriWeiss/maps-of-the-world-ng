@@ -1,4 +1,4 @@
-import { Line, LineCreateData } from './line.interface';
+import { Line, LineConstructorData } from './line.interface';
 import { BaseShapeShape } from '../shape';
 import { ShapesTypes } from '../../consts';
 import { Bounds, Point } from '../../interfaces';
@@ -17,7 +17,7 @@ export class LineShape extends BaseShapeShape implements Line {
 
   #selectThreshold = 4;
 
-  constructor(line: LineCreateData) {
+  constructor(line: LineConstructorData) {
     super(
       {
         name: line.name,

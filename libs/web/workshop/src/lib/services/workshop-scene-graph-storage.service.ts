@@ -468,7 +468,6 @@ export class WorkshopSceneGraphStorageService {
         graphNode = new ShapeNode(
           this.shapes.get(node.shapeId) ??
             new RectangleShape({
-              type: ShapesTypes.RECTANGLE,
               x: 0,
               y: 0,
               width: 0,
@@ -667,7 +666,6 @@ export class WorkshopSceneGraphStorageService {
 
       if (isRect) {
         shape = new RectangleShape({
-          type: ShapesTypes.RECTANGLE,
           x: Math.random() * canvasWidth,
           y: Math.random() * canvasHeight,
           width: 10 + Math.random() * 40,
@@ -684,7 +682,6 @@ export class WorkshopSceneGraphStorageService {
         });
       } else {
         shape = new LineShape({
-          type: ShapesTypes.LINE,
           points: [
             { x: Math.random() * canvasWidth, y: Math.random() * canvasHeight },
             { x: Math.random() * canvasWidth, y: Math.random() * canvasHeight },

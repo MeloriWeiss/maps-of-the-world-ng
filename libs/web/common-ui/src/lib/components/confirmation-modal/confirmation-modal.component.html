@@ -5,6 +5,8 @@
     aria-modal="true"
     aria-labelledby="confirmation-title"
     aria-describedby="confirmation-description"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
   >
     <div class="layers__modal-title" id="confirmation-title">{{ title() }}</div>
     <div class="layers__modal-text" id="confirmation-description">

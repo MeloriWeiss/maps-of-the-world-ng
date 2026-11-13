@@ -4,6 +4,7 @@ import {
   computed,
   inject,
   signal,
+  DestroyRef,
 } from '@angular/core';
 import {
   WorkshopCanvasManagerService,
@@ -19,7 +20,13 @@ import {
   SearchableSelectOption,
   SvgComponent,
   PopoverComponent,
+  ModalService,
 } from '@wm/web/common-ui';
+import { firstValueFrom } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { WorldGenerationConfig } from '@wm/shared/workshop';
+import { WorldGenerationModalComponent } from './world-generation-modal/world-generation-modal.component';
+import { WorldGenerationDialogStateService } from '../../../world-generation/services/world-generation-dialog-state.service';
 
 /** Заголовок Workshop с действиями карты и сохранения. */
 @Component({
@@ -39,11 +46,14 @@ export class WorkshopHeaderComponent {
   readonly history = inject(WorkshopShapesService);
   readonly mode = inject(WorkshopModeService);
   #worldGenerator = inject(WorkshopWorldGeneratorService);
+  #modal = inject(ModalService);
+  #generationDialog = inject(WorldGenerationDialogStateService);
+  #destroyRef = inject(DestroyRef);
   persistence = inject(WorkshopMapPersistenceService);
 
   #generationMessage = createTransientMessage();
   generationStatus = this.#generationMessage.value;
-  seed = signal('middle-earth');
+  generating = signal(false);
   mapOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
     this.persistence.maps().map((map) => ({
       value: map.id,
@@ -68,13 +78,51 @@ export class WorkshopHeaderComponent {
     this.#workshopCanvasManagerService.requestRedraw();
   }
 
-  generateWorld() {
-    const result = this.#worldGenerator.generate(
-      this.seed().trim() || undefined,
+  /** Открывает общую модалку и применяет рецепт только после подтверждения формы. */
+  async generateWorld() {
+    if (
+      this.mode.isReadOnly() ||
+      this.persistence.busy() ||
+      this.generating() ||
+      this.#generationDialog.isOpen()
+    )
+      return;
+    const mapId = this.persistence.mapId();
+    const config = await firstValueFrom(
+      this.#modal
+        .show<WorldGenerationConfig>(WorldGenerationModalComponent, {
+          initialConfig: this.persistence.generationConfig(),
+          dialogState: this.#generationDialog,
+        })
+        .pipe(takeUntilDestroyed(this.#destroyRef)),
+      { defaultValue: undefined },
     );
-    this.#generationMessage.show(
-      `Seed ${result.seed}: ${result.objects.toLocaleString('ru-RU')} объектов`,
-    );
+    if (
+      !config ||
+      this.mode.isReadOnly() ||
+      this.persistence.busy() ||
+      this.persistence.mapId() !== mapId
+    )
+      return;
+    this.generating.set(true);
+    this.persistence.busy.set(true);
+    this.#generationMessage.show('Подготовка мира…', 0);
+    try {
+      const result = await this.#worldGenerator.apply(
+        this.#worldGenerator.preview(config),
+      );
+      this.persistence.generationConfig.set(config);
+      this.#generationMessage.show(
+        `Seed ${result.seed}: ${result.objects.toLocaleString('ru-RU')} объектов. Сохраните карту.`,
+      );
+    } catch {
+      this.#generationMessage.show(
+        'Не удалось создать мир. Проверьте доступность выбранных текстур.',
+      );
+    } finally {
+      this.generating.set(false);
+      this.persistence.busy.set(false);
+    }
   }
 
   saveMap() {

@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "images": [
+    {
+      "id": "grass",
+      "tool": "image_gen.imagegen",
+      "transparentBackground": false,
+      "prompt": "Production bitmap asset for a fantasy WORLD MAP editor, consistent naturalistic hand-painted cartography, subdued earthy palette, fine crisp brush detail, no text, watermark, border, grid or UI. One asset only, square 1024x1024. Seamlessly tileable grassland SURFACE, perfectly overhead orthographic flat ground. Uniform small-scale muted olive/sage green meadow grass with sparse fine earth grain, gentle organic variation. Flat diffuse illumination, equal visual density to all four edges, no focal feature, no trees flowers paths rocks shadows or perspective. Opposite edges must match for repetition in both axes, no vignette. Fill entire image opaque."
+    },
+    {
+      "id": "water",
+      "tool": "image_gen.imagegen",
+      "transparentBackground": false,
+      "prompt": "Production bitmap asset for a fantasy WORLD MAP editor, consistent naturalistic hand-painted cartography, subdued earthy palette, fine crisp brush detail, no text, watermark, border, grid or UI. One asset only, square 1024x1024. Seamlessly tileable ocean WATER SURFACE for a world map. Perfectly overhead orthographic flat expanse of muted deep teal blue water, restrained tiny painterly current ripples and softly mottled marine grain. Flat diffuse light, equal density to all four edges, no horizon coast foam boats islands reflections light beams or large waves. Opposite edges must match for repetition in both axes, no vignette. Fill entire image opaque."
+    },
+    {
+      "id": "tree",
+      "tool": "image_gen.imagegen",
+      "transparentBackground": true,
+      "prompt": "Production bitmap asset for a fantasy WORLD MAP editor, consistent naturalistic hand-painted cartography, subdued earthy palette, fine crisp brush detail, no text, watermark, border, grid or UI. One asset only, square 1024x1024. A single isolated mature oak tree canopy STAMP viewed strictly vertically from above, broad irregular rounded crown with distinguishable clustered foliage, subdued olive forest greens and small warm sunlit leaf tips. Naturalistic hand-painted miniature map symbol, detailed but readable when reduced. Entire canopy silhouette inside frame with 12 percent transparent margin, no cut edges. Genuine transparent alpha background, no ground tile, no grass patch, no backdrop, no cast shadow beyond canopy, no checkerboard."
+    },
+    {
+      "id": "mountain",
+      "tool": "image_gen.imagegen",
+      "transparentBackground": true,
+      "prompt": "Production bitmap asset for a fantasy WORLD MAP editor, consistent naturalistic hand-painted cartography, subdued earthy palette, fine crisp brush detail, no text, watermark, border, grid or UI. One asset only, square 1024x1024. A single isolated craggy rocky mountain massif STAMP, viewed from high overhead for fantasy world cartography, compact irregular roughly triangular rocky footprint, sharp ridgeline with several connected facets, slate grey warm stone and restrained pale weathered summit, diffuse light from upper left, readable at small size. Naturalistic hand-painted miniature map symbol, no surrounding landscape. Entire silhouette inside frame with 12 percent transparent margin. Genuine transparent alpha background, no ground patch, no square base, no backdrop, no cast shadow outside silhouette, no checkerboard."
+    },
+    {
+      "id": "snow-mountain",
+      "tool": "image_gen.imagegen",
+      "transparentBackground": true,
+      "prompt": "Production bitmap STAMP for a fantasy map editor. One isolated object only. Naturalistic finely hand-painted digital game asset, subdued earthy palette, crisp readable silhouette at small size, diffuse upper-left light. Square composition, entire object within canvas and at least 12 percent clear padding. Genuine transparent alpha background. No text watermark grid checkerboard baseplate background or surrounding scene. A single rugged snowy mountain massif viewed from high overhead, angular slate-grey rock ridges with ivory snow on summit and crevices; compact organic silhouette, no distant peaks or horizon. Match realistic painterly cartography."
+    },
+    {
+      "id": "river-straight",
+      "tool": "image_gen.imagegen",
+      "transparentBackground": true,
+      "prompt": "Production bitmap STAMP for a fantasy map editor. One isolated object only. Naturalistic finely hand-painted digital game asset, subdued earthy palette, crisp readable silhouette at small size, diffuse upper-left light. Square composition, entire object within canvas and at least 12 percent clear padding. Genuine transparent alpha background. No text watermark grid checkerboard baseplate background or surrounding scene. A straight vertical stretch of a moderately wide river seen strictly from above, muted teal-blue water with fine ripples, narrow irregular pale sand and earthy moss-green banks. River enters center top edge and exits center bottom edge intentionally flush to those two edges so segments can join, same water width at both ends. Side banks fade with natural irregular alpha contour, empty transparent outer side margins; no bridge boats stones trees or scenery. No perspective. Exception to padding: water and banks reach top and bottom."
+    },
+    {
+      "id": "river-bend",
+      "tool": "image_gen.imagegen",
+      "transparentBackground": true,
+      "prompt": "Production bitmap STAMP for a fantasy map editor. One isolated object only. Naturalistic finely hand-painted digital game asset, subdued earthy palette, crisp readable silhouette at small size, diffuse upper-left light. Square composition, entire object within canvas and at least 12 percent clear padding. Genuine transparent alpha background. No text watermark grid checkerboard baseplate background or surrounding scene. A smooth ninety-degree river bend seen strictly from above. Muted teal-blue water with fine ripples, narrow irregular pale sand and earthy moss-green banks. River enters center top edge and curves gently to exit center right edge, same width at both ends, each endpoint flush with canvas edge to join other segments. Transparent outside banks and inside elbow; no bridge boats trees or scenery. No perspective. Exception to padding: water and banks reach entry and exit edges."
+    },
+    {
+      "id": "cottage",
+      "tool": "image_gen.imagegen",
+      "transparentBackground": true,
+      "prompt": "Production bitmap STAMP for a fantasy map editor. One isolated object only. Naturalistic finely hand-painted digital game asset, subdued earthy palette, crisp readable silhouette at small size, diffuse upper-left light. Square composition, entire object within canvas and at least 12 percent clear padding. Genuine transparent alpha background. No text watermark grid checkerboard baseplate background or surrounding scene. A single small medieval timber-and-stone cottage viewed STRICTLY VERTICALLY FROM ABOVE. Complete rectangular warm weathered brown clay-tile pitched ROOF with ridge, one small stone chimney and subtle wooden eaves, small attached entrance porch clearly part of house. Show roof plan, not front facade. No ground grass fence garden or shadow extending outside the object."
+    },
+    {
+      "id": "table",
+      "tool": "image_gen.imagegen",
+      "transparentBackground": true,
+      "prompt": "Production bitmap STAMP for a fantasy map editor. One isolated object only. Naturalistic finely hand-painted digital game asset, subdued earthy palette, crisp readable silhouette at small size, diffuse upper-left light. Square composition, entire object within canvas and at least 12 percent clear padding. Genuine transparent alpha background. No text watermark grid checkerboard baseplate background or surrounding scene. A single rectangular medieval oak dining TABLE viewed STRICTLY VERTICALLY FROM ABOVE. Warm medium brown timber tabletop of five parallel planks with worn beveled edges and subtle grain. Empty tabletop, no chairs, no food or props, no floor, no shadows beyond outline. Readable realistic painterly furniture symbol."
+    },
+    {
+      "id": "chair",
+      "tool": "image_gen.imagegen",
+      "transparentBackground": true,
+      "prompt": "Production bitmap STAMP for a fantasy map editor. One isolated object only. Naturalistic finely hand-painted digital game asset, subdued earthy palette, crisp readable silhouette at small size, diffuse upper-left light. Square composition, entire object within canvas and at least 12 percent clear padding. Genuine transparent alpha background. No text watermark grid checkerboard baseplate background or surrounding scene. A single medieval oak dining CHAIR viewed STRICTLY VERTICALLY FROM ABOVE. Small square warm medium brown wood seat with visible planks and simple wooden backrest along the top edge; visible short hints of structural legs underneath, zero perspective facade. No other furniture, no floor, no shadow beyond silhouette. Match warm worn oak dining table."
+    },
+    {
+      "id": "bed",
+      "tool": "image_gen.imagegen",
+      "transparentBackground": true,
+      "prompt": "Production bitmap STAMP for a fantasy map editor. One isolated object only. Naturalistic finely hand-painted digital game asset, subdued earthy palette, crisp readable silhouette at small size, diffuse upper-left light. Square composition, entire object within canvas and at least 12 percent clear padding. Genuine transparent alpha background. No text watermark grid checkerboard baseplate background or surrounding scene. A single narrow medieval wooden BED viewed STRICTLY VERTICALLY FROM ABOVE. Warm brown oak frame, simple headboard at top and footboard bottom, one ivory linen pillow, muted moss-green wool blanket with natural soft folds, full rectangular bed footprint. No person, no floor, no other props, no shadows beyond silhouette."
+    },
+    {
+      "id": "wardrobe",
+      "tool": "image_gen.imagegen",
+      "transparentBackground": true,
+      "prompt": "Production bitmap STAMP for a fantasy map editor. One isolated object only. Naturalistic finely hand-painted digital game asset, subdued earthy palette, crisp readable silhouette at small size, diffuse upper-left light. Square composition, entire object within canvas and at least 12 percent clear padding. Genuine transparent alpha background. No text watermark grid checkerboard baseplate background or surrounding scene. A single medieval oak WARDROBE viewed STRICTLY VERTICALLY FROM ABOVE as a map furniture symbol. Compact broad rectangular wooden cabinet top with weathered warm medium brown planks, thin dark trim, front door edge and tiny brass hardware suggested along bottom edge. Strict top-down plan view, no eye-level facade or isometric perspective. No floor, no props, no shadows beyond outline."
+    }
+  ]
+}

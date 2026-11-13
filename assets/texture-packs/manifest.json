@@ -1,0 +1,934 @@
+{
+  "version": 1,
+  "description": "Исходники покрытий и штампов; runtime-файлы загружаются отдельно в MinIO.",
+  "defaultsUnits": {
+    "textureScale": "множитель масштаба поверхности",
+    "stampWidth": "ширина изображения в мировых координатах, включая прозрачные поля"
+  },
+  "sources": [
+    {
+      "file": "sources/fantasy-texture-atlas.png",
+      "uploadAsTexture": false
+    }
+  ],
+  "assets": [
+    {
+      "id": "desert-sandstone",
+      "name": "desert-sandstone",
+      "file": "surfaces/desert-sandstone.png",
+      "kind": "SURFACE",
+      "width": 314,
+      "height": 418,
+      "bytes": 346360,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "desert-sandstone-v2",
+      "name": "desert-sandstone-v2",
+      "file": "surfaces/desert-sandstone-v2.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 314,
+      "bytes": 346136,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "desert-sandstone-v3",
+      "name": "desert-sandstone-v3",
+      "file": "surfaces/desert-sandstone-v3.png",
+      "kind": "SURFACE",
+      "width": 314,
+      "height": 418,
+      "bytes": 346277,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "desert-sandstone-v4",
+      "name": "desert-sandstone-v4",
+      "file": "surfaces/desert-sandstone-v4.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 314,
+      "bytes": 345974,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "dwarven-basalt",
+      "name": "dwarven-basalt",
+      "file": "surfaces/dwarven-basalt.png",
+      "kind": "SURFACE",
+      "width": 313,
+      "height": 418,
+      "bytes": 270079,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "dwarven-basalt-v2",
+      "name": "dwarven-basalt-v2",
+      "file": "surfaces/dwarven-basalt-v2.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 313,
+      "bytes": 269058,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "dwarven-basalt-v3",
+      "name": "dwarven-basalt-v3",
+      "file": "surfaces/dwarven-basalt-v3.png",
+      "kind": "SURFACE",
+      "width": 313,
+      "height": 418,
+      "bytes": 270296,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "dwarven-basalt-v4",
+      "name": "dwarven-basalt-v4",
+      "file": "surfaces/dwarven-basalt-v4.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 313,
+      "bytes": 268812,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "elven-paving",
+      "name": "elven-paving",
+      "file": "surfaces/elven-paving.png",
+      "kind": "SURFACE",
+      "width": 313,
+      "height": 418,
+      "bytes": 338141,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "elven-paving-v2",
+      "name": "elven-paving-v2",
+      "file": "surfaces/elven-paving-v2.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 313,
+      "bytes": 338422,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "elven-paving-v3",
+      "name": "elven-paving-v3",
+      "file": "surfaces/elven-paving-v3.png",
+      "kind": "SURFACE",
+      "width": 313,
+      "height": 418,
+      "bytes": 338134,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "elven-paving-v4",
+      "name": "elven-paving-v4",
+      "file": "surfaces/elven-paving-v4.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 313,
+      "bytes": 338352,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "forest-ground",
+      "name": "forest-ground",
+      "file": "surfaces/forest-ground.png",
+      "kind": "SURFACE",
+      "width": 313,
+      "height": 418,
+      "bytes": 321005,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "forest-ground-v2",
+      "name": "forest-ground-v2",
+      "file": "surfaces/forest-ground-v2.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 313,
+      "bytes": 320818,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "forest-ground-v3",
+      "name": "forest-ground-v3",
+      "file": "surfaces/forest-ground-v3.png",
+      "kind": "SURFACE",
+      "width": 313,
+      "height": 418,
+      "bytes": 320955,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "forest-ground-v4",
+      "name": "forest-ground-v4",
+      "file": "surfaces/forest-ground-v4.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 313,
+      "bytes": 320623,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "grass",
+      "name": "Равнинная трава",
+      "file": "surfaces/grass.png",
+      "kind": "SURFACE",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 3409292,
+      "origin": "imagegen",
+      "usedByCurrentSeed": false,
+      "roles": ["land"],
+      "defaults": {
+        "textureScale": 1
+      },
+      "tiling": {
+        "intended": true,
+        "validation": "needs-editor-check"
+      }
+    },
+    {
+      "id": "imperial-road",
+      "name": "imperial-road",
+      "file": "surfaces/imperial-road.png",
+      "kind": "SURFACE",
+      "width": 314,
+      "height": 418,
+      "bytes": 320269,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "imperial-road-v2",
+      "name": "imperial-road-v2",
+      "file": "surfaces/imperial-road-v2.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 314,
+      "bytes": 320831,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "imperial-road-v3",
+      "name": "imperial-road-v3",
+      "file": "surfaces/imperial-road-v3.png",
+      "kind": "SURFACE",
+      "width": 314,
+      "height": 418,
+      "bytes": 320461,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "imperial-road-v4",
+      "name": "imperial-road-v4",
+      "file": "surfaces/imperial-road-v4.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 314,
+      "bytes": 320762,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "medieval-cobblestone",
+      "name": "medieval-cobblestone",
+      "file": "surfaces/medieval-cobblestone.png",
+      "kind": "SURFACE",
+      "width": 314,
+      "height": 418,
+      "bytes": 330562,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "medieval-cobblestone-v2",
+      "name": "medieval-cobblestone-v2",
+      "file": "surfaces/medieval-cobblestone-v2.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 314,
+      "bytes": 330635,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "medieval-cobblestone-v3",
+      "name": "medieval-cobblestone-v3",
+      "file": "surfaces/medieval-cobblestone-v3.png",
+      "kind": "SURFACE",
+      "width": 314,
+      "height": 418,
+      "bytes": 330353,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "medieval-cobblestone-v4",
+      "name": "medieval-cobblestone-v4",
+      "file": "surfaces/medieval-cobblestone-v4.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 314,
+      "bytes": 330773,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "necromancer-floor",
+      "name": "necromancer-floor",
+      "file": "surfaces/necromancer-floor.png",
+      "kind": "SURFACE",
+      "width": 313,
+      "height": 418,
+      "bytes": 275174,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "necromancer-floor-v2",
+      "name": "necromancer-floor-v2",
+      "file": "surfaces/necromancer-floor-v2.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 313,
+      "bytes": 276705,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "necromancer-floor-v3",
+      "name": "necromancer-floor-v3",
+      "file": "surfaces/necromancer-floor-v3.png",
+      "kind": "SURFACE",
+      "width": 313,
+      "height": 418,
+      "bytes": 275334,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "necromancer-floor-v4",
+      "name": "necromancer-floor-v4",
+      "file": "surfaces/necromancer-floor-v4.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 313,
+      "bytes": 276492,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "ship-deck",
+      "name": "ship-deck",
+      "file": "surfaces/ship-deck.png",
+      "kind": "SURFACE",
+      "width": 314,
+      "height": 418,
+      "bytes": 298720,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "ship-deck-v2",
+      "name": "ship-deck-v2",
+      "file": "surfaces/ship-deck-v2.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 314,
+      "bytes": 308917,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "ship-deck-v3",
+      "name": "ship-deck-v3",
+      "file": "surfaces/ship-deck-v3.png",
+      "kind": "SURFACE",
+      "width": 314,
+      "height": 418,
+      "bytes": 298667,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "ship-deck-v4",
+      "name": "ship-deck-v4",
+      "file": "surfaces/ship-deck-v4.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 314,
+      "bytes": 308882,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "snow-ice",
+      "name": "snow-ice",
+      "file": "surfaces/snow-ice.png",
+      "kind": "SURFACE",
+      "width": 313,
+      "height": 418,
+      "bytes": 328168,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "snow-ice-v2",
+      "name": "snow-ice-v2",
+      "file": "surfaces/snow-ice-v2.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 313,
+      "bytes": 327059,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "snow-ice-v3",
+      "name": "snow-ice-v3",
+      "file": "surfaces/snow-ice-v3.png",
+      "kind": "SURFACE",
+      "width": 313,
+      "height": 418,
+      "bytes": 328185,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "snow-ice-v4",
+      "name": "snow-ice-v4",
+      "file": "surfaces/snow-ice-v4.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 313,
+      "bytes": 326822,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "swamp-ground",
+      "name": "swamp-ground",
+      "file": "surfaces/swamp-ground.png",
+      "kind": "SURFACE",
+      "width": 313,
+      "height": 418,
+      "bytes": 305741,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "swamp-ground-v2",
+      "name": "swamp-ground-v2",
+      "file": "surfaces/swamp-ground-v2.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 313,
+      "bytes": 306065,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "swamp-ground-v3",
+      "name": "swamp-ground-v3",
+      "file": "surfaces/swamp-ground-v3.png",
+      "kind": "SURFACE",
+      "width": 313,
+      "height": 418,
+      "bytes": 305684,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "swamp-ground-v4",
+      "name": "swamp-ground-v4",
+      "file": "surfaces/swamp-ground-v4.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 313,
+      "bytes": 305963,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "tavern-wood",
+      "name": "tavern-wood",
+      "file": "surfaces/tavern-wood.png",
+      "kind": "SURFACE",
+      "width": 314,
+      "height": 418,
+      "bytes": 284575,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "tavern-wood-v2",
+      "name": "tavern-wood-v2",
+      "file": "surfaces/tavern-wood-v2.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 314,
+      "bytes": 296030,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "tavern-wood-v3",
+      "name": "tavern-wood-v3",
+      "file": "surfaces/tavern-wood-v3.png",
+      "kind": "SURFACE",
+      "width": 314,
+      "height": 418,
+      "bytes": 284450,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "tavern-wood-v4",
+      "name": "tavern-wood-v4",
+      "file": "surfaces/tavern-wood-v4.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 314,
+      "bytes": 295697,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "volcanic-rock",
+      "name": "volcanic-rock",
+      "file": "surfaces/volcanic-rock.png",
+      "kind": "SURFACE",
+      "width": 314,
+      "height": 418,
+      "bytes": 287692,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "volcanic-rock-v2",
+      "name": "volcanic-rock-v2",
+      "file": "surfaces/volcanic-rock-v2.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 314,
+      "bytes": 287792,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "volcanic-rock-v3",
+      "name": "volcanic-rock-v3",
+      "file": "surfaces/volcanic-rock-v3.png",
+      "kind": "SURFACE",
+      "width": 314,
+      "height": 418,
+      "bytes": 287596,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "volcanic-rock-v4",
+      "name": "volcanic-rock-v4",
+      "file": "surfaces/volcanic-rock-v4.png",
+      "kind": "SURFACE",
+      "width": 418,
+      "height": 314,
+      "bytes": 287769,
+      "origin": "existing-seed",
+      "usedByCurrentSeed": true,
+      "tiling": {
+        "intended": true,
+        "validation": "not-rechecked"
+      }
+    },
+    {
+      "id": "water",
+      "name": "Океанская вода",
+      "file": "surfaces/water.png",
+      "kind": "SURFACE",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 2096178,
+      "origin": "imagegen",
+      "usedByCurrentSeed": false,
+      "roles": ["water"],
+      "defaults": {
+        "textureScale": 1
+      },
+      "tiling": {
+        "intended": true,
+        "validation": "needs-editor-check"
+      }
+    },
+    {
+      "id": "bed",
+      "name": "Деревянная кровать",
+      "file": "stamps/bed.png",
+      "kind": "STAMP",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 1236771,
+      "origin": "imagegen",
+      "usedByCurrentSeed": false,
+      "roles": ["bed"],
+      "defaults": {
+        "stampWidth": 60
+      },
+      "transparentBackground": true
+    },
+    {
+      "id": "chair",
+      "name": "Дубовый стул",
+      "file": "stamps/chair.png",
+      "kind": "STAMP",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 1257166,
+      "origin": "imagegen",
+      "usedByCurrentSeed": false,
+      "roles": ["chair"],
+      "defaults": {
+        "stampWidth": 20
+      },
+      "transparentBackground": true
+    },
+    {
+      "id": "cottage",
+      "name": "Средневековый дом",
+      "file": "stamps/cottage.png",
+      "kind": "STAMP",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 1505512,
+      "origin": "imagegen",
+      "usedByCurrentSeed": false,
+      "roles": ["house"],
+      "defaults": {
+        "stampWidth": 180
+      },
+      "transparentBackground": true
+    },
+    {
+      "id": "mountain",
+      "name": "Скальные горы",
+      "file": "stamps/mountain.png",
+      "kind": "STAMP",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 1263870,
+      "origin": "imagegen",
+      "usedByCurrentSeed": false,
+      "roles": ["mountain"],
+      "defaults": {
+        "stampWidth": 240
+      },
+      "transparentBackground": true
+    },
+    {
+      "id": "river-bend",
+      "name": "Река: изгиб",
+      "file": "stamps/river-bend.png",
+      "kind": "STAMP",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 1419110,
+      "origin": "imagegen",
+      "usedByCurrentSeed": false,
+      "roles": ["river"],
+      "defaults": {
+        "stampWidth": 1000
+      },
+      "transparentBackground": true
+    },
+    {
+      "id": "river-straight",
+      "name": "Река: прямой участок",
+      "file": "stamps/river-straight.png",
+      "kind": "STAMP",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 1162212,
+      "origin": "imagegen",
+      "usedByCurrentSeed": false,
+      "roles": ["river"],
+      "defaults": {
+        "stampWidth": 1000
+      },
+      "transparentBackground": true
+    },
+    {
+      "id": "snow-mountain",
+      "name": "Снежные горы",
+      "file": "stamps/snow-mountain.png",
+      "kind": "STAMP",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 1891080,
+      "origin": "imagegen",
+      "usedByCurrentSeed": false,
+      "roles": ["mountain"],
+      "defaults": {
+        "stampWidth": 240
+      },
+      "transparentBackground": true
+    },
+    {
+      "id": "table",
+      "name": "Дубовый стол",
+      "file": "stamps/table.png",
+      "kind": "STAMP",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2320259,
+      "origin": "imagegen",
+      "usedByCurrentSeed": false,
+      "roles": ["table"],
+      "defaults": {
+        "stampWidth": 50
+      },
+      "transparentBackground": true
+    },
+    {
+      "id": "tree",
+      "name": "Дуб: крона сверху",
+      "file": "stamps/tree.png",
+      "kind": "STAMP",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 2203910,
+      "origin": "imagegen",
+      "usedByCurrentSeed": false,
+      "roles": ["forest"],
+      "defaults": {
+        "stampWidth": 140
+      },
+      "transparentBackground": true
+    },
+    {
+      "id": "wardrobe",
+      "name": "Деревянный шкаф",
+      "file": "stamps/wardrobe.png",
+      "kind": "STAMP",
+      "width": 1261,
+      "height": 1247,
+      "bytes": 1255524,
+      "origin": "imagegen",
+      "usedByCurrentSeed": false,
+      "roles": ["wardrobe"],
+      "defaults": {
+        "stampWidth": 45
+      },
+      "transparentBackground": true
+    }
+  ]
+}

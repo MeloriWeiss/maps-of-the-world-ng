@@ -1,3 +1,5 @@
+export * from './world-generation';
+
 /** Виды текстур, доступные для использования в Workshop. */
 export const textureKinds = ['SURFACE', 'STAMP'] as const;
 

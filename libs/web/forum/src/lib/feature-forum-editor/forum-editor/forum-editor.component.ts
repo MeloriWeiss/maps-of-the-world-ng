@@ -1,9 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import {
   ActivatedRoute,
   CanDeactivateFn,
@@ -13,13 +8,12 @@ import {
 import { ReactiveFormsModule } from '@angular/forms';
 import { ForumEditorStore } from '@wm/web/data-access/forum';
 import {
-  ConfirmationModalComponent,
-  ModalService,
   UnsavedChangesDirective,
   SelectComponent,
   SelectOptionComponent,
 } from '@wm/web/common-ui';
-import { map, take } from 'rxjs';
+import { confirmUnsavedChanges } from '@wm/web/shared';
+import type { HasChanges } from '@wm/web/shared';
 
 /** Редактор создания и изменения темы форума. */
 @Component({
@@ -37,12 +31,12 @@ import { map, take } from 'rxjs';
   styleUrl: './forum-editor.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ForumEditorComponent {
+export class ForumEditorComponent implements HasChanges {
   readonly store = inject(ForumEditorStore);
+  readonly hasChanges = this.store.dirty;
   readonly #route = inject(ActivatedRoute);
   readonly #router = inject(Router);
   readonly id = Number(this.#route.snapshot.paramMap.get('id')) || null;
-  readonly showPreview = signal(false);
   constructor() {
     this.reload();
   }
@@ -68,18 +62,8 @@ export class ForumEditorComponent {
 /** Спрашивает подтверждение перед уходом со страницы с несохранённой темой. */
 export const confirmForumEditorExit: CanDeactivateFn<ForumEditorComponent> = (
   component,
+  ...args
 ) => {
   if (component.store.pending()) return false;
-  if (!component.store.dirty()) return true;
-  return inject(ModalService)
-    .show<boolean>(ConfirmationModalComponent, {
-      title: 'Выйти из редактора?',
-      subtitle: 'Изменения ещё не опубликованы.',
-      agreeBtnText: 'Выйти',
-      rejectBtnText: 'Продолжить писать',
-    })
-    .pipe(
-      take(1),
-      map((confirmed) => confirmed === true),
-    );
+  return confirmUnsavedChanges(component, ...args);
 };

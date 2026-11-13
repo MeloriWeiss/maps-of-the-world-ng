@@ -7,7 +7,6 @@ import {
 } from '../../services';
 import { Rectangle, RectangleShape } from '../../shapes';
 import { Point } from '../../interfaces/point.interface';
-import { ShapesTypes } from '../../consts';
 
 /** Инструмент создания прямоугольников на холсте. */
 export class RectangleTool implements Tool {
@@ -41,7 +40,6 @@ export class RectangleTool implements Tool {
     this.#startY = startPoint.y;
 
     this.#currentRect = new RectangleShape({
-      type: ShapesTypes.RECTANGLE,
       x: startPoint.x,
       y: startPoint.y,
       width: 0,

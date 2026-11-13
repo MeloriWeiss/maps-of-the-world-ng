@@ -3,18 +3,48 @@ import { PrismaMainService } from '@wm/api/database-main';
 import { FakeObjectStorage } from '../testing/fake-object-storage';
 import { OBJECT_STORAGE } from '@wm/api/shared';
 import { TexturesService } from './textures.service';
+import { TextureFilesService } from './texture-files.service';
 
 describe('TexturesService', () => {
-  it('removes the uploaded object when metadata persistence fails', async () => {
+  it('queues failed uploads instead of blindly deleting shared image bytes', async () => {
     const storage = new FakeObjectStorage();
-    const prisma = {
+    const tx = {
+      $queryRaw: jest.fn().mockResolvedValue([]),
+      texturePack: {
+        findFirst: jest.fn().mockResolvedValue({ isPublished: false }),
+      },
       texture: {
+        findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockRejectedValue(new Error('Database unavailable')),
       },
+    };
+    const prisma = {
+      $transaction: jest
+        .fn()
+        .mockImplementation(
+          (operation: (client: typeof tx) => Promise<unknown>) => operation(tx),
+        ),
+    };
+    const files = {
+      ensureHashes: jest.fn().mockResolvedValue(undefined),
+      forUpload: jest.fn().mockImplementation(async () => {
+        await storage.put({
+          key: 'shared.png',
+          body: png,
+          contentType: 'image/png',
+        });
+        return {
+          id: 'file-id',
+          objectKey: 'shared.png',
+          publicationOwnerId: 1,
+        };
+      }),
+      queueFailedUpload: jest.fn().mockResolvedValue(undefined),
     };
     const moduleRef = await Test.createTestingModule({
       providers: [
         TexturesService,
+        { provide: TextureFilesService, useValue: files },
         { provide: PrismaMainService, useValue: prisma },
         { provide: OBJECT_STORAGE, useValue: storage },
       ],
@@ -36,7 +66,10 @@ describe('TexturesService', () => {
       ),
     ).rejects.toThrow('Database unavailable');
 
-    expect(storage.objects.size).toBe(0);
+    expect(storage.objects.size).toBe(1);
+    expect(files.queueFailedUpload).toHaveBeenCalledWith(
+      expect.objectContaining({ buffer: png }),
+    );
   });
 
   it('soft deletes only an owned texture from its pack', async () => {
@@ -51,6 +84,7 @@ describe('TexturesService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         TexturesService,
+        { provide: TextureFilesService, useValue: {} },
         { provide: PrismaMainService, useValue: prisma },
         { provide: OBJECT_STORAGE, useValue: new FakeObjectStorage() },
       ],

@@ -1,5 +1,5 @@
 import { BaseShapeShape } from '../shape';
-import { Rectangle, RectangleCreateData } from './rectangle.interface';
+import { Rectangle, RectangleConstructorData } from './rectangle.interface';
 import { ShapesTypes } from '../../consts';
 import { SelectionRect } from '../../tools';
 import { Bounds, Point } from '../../interfaces';
@@ -18,7 +18,7 @@ export class RectangleShape extends BaseShapeShape implements Rectangle {
   x: number;
   y: number;
 
-  constructor(rect: RectangleCreateData) {
+  constructor(rect: RectangleConstructorData) {
     super(
       {
         name: rect.name,

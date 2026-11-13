@@ -1,6 +1,7 @@
 /** Поля записи текстуры, выбираемые из базы данных. */
 export const textureSelect = {
   kind: true,
+  isCopy: true,
   id: true,
   name: true,
   mimeType: true,

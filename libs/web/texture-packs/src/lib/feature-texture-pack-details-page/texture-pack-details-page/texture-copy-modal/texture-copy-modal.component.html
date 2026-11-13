@@ -1,0 +1,78 @@
+<wm-base-modal>
+  <section
+    class="copy-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="copy-texture-title"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <h2 id="copy-texture-title">
+      {{ sourcePackId() ? 'Сохранить весь набор' : 'Добавить к себе' }}
+    </h2>
+    <p class="copy-modal__texture-name">{{ textureName() }}</p>
+    <p>
+      {{
+        sourcePackId() ? 'Все текстуры набора останутся' : 'Текстура останется'
+      }}
+      у вас после удаления или снятия оригинала с публикации. Набор с
+      сохранёнными чужими текстурами нельзя публиковать.
+    </p>
+    @if (store.loading()) {
+      <p role="status">Загрузка ваших наборов…</p>
+    }
+    @if (store.error()) {
+      <p role="alert">{{ store.error() }}</p>
+    }
+    @if (!store.loading()) {
+      @if (!store.creatingNew()) {
+        <wm-searchable-select
+          [options]="store.options()"
+          [value]="store.selectedPackId()"
+          [disabled]="store.busy()"
+          ariaLabel="Личный неопубликованный набор"
+          (valueChange)="store.selectedPackId.set($event)"
+        />
+      } @else {
+        <div class="copy-modal__name-field">
+          <span>Название нового набора</span>
+          <wm-input
+            [formControl]="store.newPackName"
+            ariaLabel="Название нового набора"
+          />
+        </div>
+      }
+      <button
+        class="copy-modal__toggle"
+        type="button"
+        [disabled]="store.busy()"
+        (click)="store.creatingNew.set(!store.creatingNew())"
+      >
+        {{
+          store.creatingNew()
+            ? 'Выбрать существующий набор'
+            : 'Создать новый набор'
+        }}
+      </button>
+    }
+    <footer>
+      <button type="button" [disabled]="store.busy()" (click)="cancel()">
+        Отмена
+      </button>
+      <button
+        class="copy-modal__primary"
+        type="button"
+        [disabled]="
+          store.busy() ||
+          store.loading() ||
+          (store.creatingNew()
+            ? store.newPackName.invalid
+            : !store.selectedPackId())
+        "
+        (click)="save()"
+      >
+        {{ store.busy() ? 'Добавление…' : 'Добавить' }}
+      </button>
+    </footer>
+  </section>
+</wm-base-modal>

@@ -5,7 +5,9 @@ import {
   input,
   OnDestroy,
   output,
+  HostListener,
 } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { ModalService } from '../base-modal/modal.service';
 import { BaseModalComponent } from '../base-modal/base-modal.component';
 import { ModalClose } from '@wm/web/data-access/shared';
@@ -13,7 +15,7 @@ import { ModalClose } from '@wm/web/data-access/shared';
 /** Запрашивает подтверждение перед выполнением действия. */
 @Component({
   selector: 'wm-confirmation-modal',
-  imports: [BaseModalComponent],
+  imports: [BaseModalComponent, A11yModule],
   templateUrl: './confirmation-modal.component.html',
   styleUrl: './confirmation-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,7 +32,15 @@ export class ConfirmationModalComponent implements ModalClose, OnDestroy {
 
   confirm(result: boolean) {
     this.closed.emit(result);
-    this.#modalService.close();
+    this.#modalService.close(this);
+  }
+
+  /** Escape отменяет подтверждение и не передаётся расположенной ниже форме. */
+  @HostListener('keydown.escape', ['$event'])
+  cancel(event: KeyboardEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.confirm(false);
   }
 
   ngOnDestroy() {

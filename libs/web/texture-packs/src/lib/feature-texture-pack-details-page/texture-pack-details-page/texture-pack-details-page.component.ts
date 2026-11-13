@@ -8,7 +8,14 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { SvgComponent } from '@wm/web/common-ui';
+import {
+  ModalService,
+  InfoToastComponent,
+  PopoverComponent,
+  SuccessToastComponent,
+  SvgComponent,
+  ToastService,
+} from '@wm/web/common-ui';
 import { TextureKind } from '@wm/shared/workshop';
 import { AuthService } from '@wm/web/data-access/auth';
 import {
@@ -25,11 +32,12 @@ import {
   toTextureSections,
   toTextureGallery,
 } from '../../utils/texture-gallery.mapper';
+import { TextureCopyModalComponent } from './texture-copy-modal/texture-copy-modal.component';
 
 /** Публичная страница набора: галерея, отметки и SEO-метаданные. */
 @Component({
   selector: 'wm-texture-pack-details-page',
-  imports: [RouterLink, SvgComponent],
+  imports: [RouterLink, SvgComponent, PopoverComponent],
   templateUrl: './texture-pack-details-page.component.html',
   styleUrl: './texture-pack-details-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,6 +49,8 @@ export class TexturePackDetailsPageComponent {
   #destroyRef = inject(DestroyRef);
   #authService = inject(AuthService);
   #seoService = inject(SeoService);
+  #modal = inject(ModalService);
+  #toastService = inject(ToastService);
   #pageSize = 48;
 
   readonly packId = this.#route.snapshot.paramMap.get('id') ?? '';
@@ -70,6 +80,55 @@ export class TexturePackDetailsPageComponent {
   readonly isAuthorized = signal(false);
   readonly isLiked = signal(false);
   readonly isUpdatingLike = signal(false);
+
+  /** Открывает выбор личного набора; HTTP-сценарием владеет store модалки. */
+  addToLibrary(texture: TextureCard) {
+    if (!this.isAuthorized()) return;
+    this.#modal
+      .show<number>(TextureCopyModalComponent, {
+        sourceTextureId: texture.id,
+        textureName: texture.name,
+      })
+      .pipe(takeUntilDestroyed(this.#destroyRef))
+      .subscribe((added) => {
+        if (added !== undefined) {
+          this.#toastService.show(
+            added > 0 ? SuccessToastComponent : InfoToastComponent,
+            {
+              message:
+                added > 0
+                  ? `«${texture.name}» добавлена в ваш набор`
+                  : `«${texture.name}» уже есть в этом наборе`,
+            },
+          );
+        }
+      });
+  }
+
+  /** Сохраняет всё содержимое пака через тот же выбор личного набора. */
+  addPackToLibrary() {
+    const pack = this.pack();
+    if (!this.isAuthorized() || !pack) return;
+    this.#modal
+      .show<number>(TextureCopyModalComponent, {
+        sourcePackId: pack.id,
+        textureName: pack.name,
+      })
+      .pipe(takeUntilDestroyed(this.#destroyRef))
+      .subscribe((added) => {
+        if (added !== undefined) {
+          this.#toastService.show(
+            added > 0 ? SuccessToastComponent : InfoToastComponent,
+            {
+              message:
+                added > 0
+                  ? `Набор «${pack.name}» сохранён в вашу библиотеку`
+                  : 'Все текстуры уже есть в этом наборе',
+            },
+          );
+        }
+      });
+  }
 
   constructor() {
     this.load();

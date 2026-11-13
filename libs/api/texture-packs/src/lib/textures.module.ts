@@ -7,11 +7,17 @@ import { TexturesService } from './textures.service';
 import { TexturePacksController } from './texture-packs.controller';
 import { TexturePacksService } from './texture-packs.service';
 import { TextureBlobCleanupService } from './texture-blob-cleanup.service';
+import { TextureFilesService } from './texture-files.service';
 
 /** Подключает контроллер и сервис для работы с файлами текстур. */
 @Module({
   imports: [DatabaseMainModule, ApiAuthModule, ObjectStorageModule],
   controllers: [TexturesController, TexturePacksController],
-  providers: [TexturesService, TexturePacksService, TextureBlobCleanupService],
+  providers: [
+    TexturesService,
+    TextureFilesService,
+    TexturePacksService,
+    TextureBlobCleanupService,
+  ],
 })
 export class TexturesModule {}

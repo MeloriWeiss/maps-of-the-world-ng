@@ -15,6 +15,7 @@ import { MapCardComponent } from './map-card/map-card.component';
 import { DiscussionCardComponent } from './discussion-card/discussion-card.component';
 import { ConfirmationModalComponent } from './confirmation-modal/confirmation-modal.component';
 import { ModalService } from './base-modal/modal.service';
+import { BaseModalComponent } from './base-modal/base-modal.component';
 import { ModalHostComponent } from './modal-host/modal-host.component';
 import { ToastHostComponent } from './toasts/toast-host/toast-host.component';
 import { ToastService } from './toasts/toast.service';
@@ -49,6 +50,7 @@ export {
   DiscussionCardComponent,
   ConfirmationModalComponent,
   ModalService,
+  BaseModalComponent,
   ModalHostComponent,
   ToastHostComponent,
   ToastService,
@@ -76,3 +78,4 @@ export type {
   PopoverAppearance,
   PopoverPosition,
 } from './popover/popover.component.types';
+export { TextareaComponent } from './textarea/textarea.component';

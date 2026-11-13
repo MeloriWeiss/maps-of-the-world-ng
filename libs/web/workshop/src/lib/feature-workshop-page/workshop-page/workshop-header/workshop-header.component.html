@@ -154,14 +154,13 @@
     </div>
 
     <div class="controls__generator">
-      <input
-        type="text"
-        aria-label="Seed мира"
-        title="Одинаковый seed создаёт одинаковый мир"
-        [value]="seed()"
-        (input)="seed.set($any($event.target).value)"
-      />
-      <button type="button" (click)="generateWorld()">Сгенерировать</button>
+      <button
+        type="button"
+        [disabled]="persistence.busy() || generating()"
+        (click)="generateWorld()"
+      >
+        Генерация мира
+      </button>
       @if (generationStatus()) {
         <span class="controls__status">{{ generationStatus() }}</span>
       }

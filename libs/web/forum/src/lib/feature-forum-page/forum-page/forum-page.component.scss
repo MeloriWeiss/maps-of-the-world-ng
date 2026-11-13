@@ -157,6 +157,20 @@ button.text-button {
   display: block;
   margin: 16px 0 10px;
 }
+.composer-actions {
+  margin-top: 12px;
+  justify-content: space-between;
+  align-items: center;
+
+  .edited {
+    margin: 0;
+  }
+
+  button {
+    margin-inline-start: auto;
+    flex-shrink: 0;
+  }
+}
 .composer > p {
   line-height: 1.7;
 }
@@ -166,10 +180,6 @@ button.text-button {
 .reply-context {
   border-left: 3px solid var(--accent-main-color);
   padding-left: 12px;
-}
-.preview {
-  border-top: 1px solid var(--border-separator-color);
-  padding-top: 16px;
 }
 @media (max-width: 700px) {
   .topic-post,

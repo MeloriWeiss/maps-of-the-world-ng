@@ -343,22 +343,22 @@
           }
           <form (submit)="$event.preventDefault(); submit()">
             <label for="reply-text">Сообщение</label
-            ><textarea
-              id="reply-text"
+            ><wm-textarea
+              fieldId="reply-text"
               [formControl]="text"
-              rows="5"
-              maxlength="5000"
+              [rows]="4"
+              [maxLength]="5000"
               [readOnly]="store.pending()"
               placeholder="Поделитесь опытом, задайте вопрос или поддержите автора."
               (keydown.control.enter)="submit()"
-            ></textarea>
-            <p class="edited">
-              {{ text.value.length }} / 5 000 · Ctrl + Enter — отправить
-            </p>
+            ></wm-textarea>
             @if (text.touched && (!text.value.trim() || text.invalid)) {
               <p class="error">Введите сообщение от 1 до 5 000 символов.</p>
             }
-            <div class="actions">
+            <div class="actions composer-actions">
+              <p class="edited">
+                {{ text.value.length }} / 5 000 · Ctrl + Enter — отправить
+              </p>
               <button
                 class="forum-button"
                 type="submit"
@@ -370,22 +370,9 @@
                     : store.editing()
                       ? 'Сохранить'
                       : 'Отправить ответ'
-                }}</button
-              ><button
-                class="forum-button"
-                type="button"
-                [attr.aria-expanded]="showPreview()"
-                aria-controls="reply-preview"
-                (click)="showPreview.set(!showPreview())"
-              >
-                {{ showPreview() ? 'Скрыть предпросмотр' : 'Предпросмотр' }}
+                }}
               </button>
             </div>
-            @if (showPreview()) {
-              <p class="message-text preview" id="reply-preview">
-                {{ text.value || 'Здесь появится ваш ответ.' }}
-              </p>
-            }
           </form>
         }
       </section>

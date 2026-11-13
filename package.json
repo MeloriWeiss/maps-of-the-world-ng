@@ -16,6 +16,7 @@
     "db:main:deploy": "nx run api-database-main:deploy",
     "db:main:generate": "nx run api-database-main:generate",
     "db:main:seed": "nx run api-database-main:seed",
+    "textures:import:dev": "tsx --tsconfig tsconfig.base.json libs/api/database-main/src/lib/prisma/import-dev-textures.ts",
     "admin:create-super": "nx run api-database-main:create-super-admin",
     "db:main:push": "nx run api-database-main:push",
     "lint": "yarn lint:workspace && nx run-many --target=lint --all",

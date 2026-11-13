@@ -1,5 +1,6 @@
 import {
   ApplicationConfig,
+  inject,
   provideAppInitializer,
   provideZoneChangeDetection,
 } from '@angular/core';
@@ -19,7 +20,7 @@ import {
 import { authInitializer, authInterceptor } from '@wm/web/auth';
 import { provideApiConfig } from '../provide-utils/provide-api-config';
 import { globalHttpErrorInterceptor } from '@wm/web/shared';
-import { SEO_CONFIG, SeoService } from '@wm/web/shared';
+import { SEO_CONFIG, SeoService, ThemeService } from '@wm/web/shared';
 import { TitleStrategy } from '@angular/router';
 import { environment } from '../environments/environment';
 
@@ -43,6 +44,9 @@ export const appConfig: ApplicationConfig = {
       }),
     ),
     provideHttpClient(withInterceptors(appHttpInterceptors), withFetch()),
+    provideAppInitializer(() => {
+      inject(ThemeService);
+    }),
     provideAppInitializer(authInitializer),
     provideAnimationsAsync(),
     provideApiConfig(),

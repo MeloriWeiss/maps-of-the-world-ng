@@ -16,3 +16,9 @@ export type TextureStrokeCreateData = Omit<
   TextureStroke,
   keyof ShapeActions | 'id'
 >;
+
+/** Параметры конструктора: тип текстурного мазка назначается самим классом. */
+export type TextureStrokeConstructorData = Omit<
+  TextureStrokeCreateData,
+  'type'
+>;

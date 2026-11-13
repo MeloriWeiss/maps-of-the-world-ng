@@ -7,7 +7,6 @@ import {
 } from '../../services';
 import { TextureStroke, TextureStrokeShape } from '../../shapes';
 import { Point } from '../../interfaces';
-import { ShapesTypes } from '../../consts';
 import { splitStrokePoints } from '../shared/split-stroke-points';
 
 /** Инструмент рисования мазков выбранной текстурой. */
@@ -34,7 +33,6 @@ export class TextureTool implements Tool {
     ctx.globalAlpha = shapeStyle.opacity;
 
     this.#currentStroke = new TextureStrokeShape({
-      type: ShapesTypes.TEXTURE,
       points: [{ x: startPoint.x, y: startPoint.y }],
       textureId: texture.textureId,
       textureUrl: texture.textureUrl,

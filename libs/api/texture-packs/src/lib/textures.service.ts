@@ -1,14 +1,17 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
-import { Prisma, PrismaMainService } from '@wm/api/database-main';
 import {
-  imageExtension,
-  OBJECT_STORAGE,
-  ObjectStorage,
-  validateUploadedImage,
-} from '@wm/api/shared';
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma, PrismaMainService } from '@wm/api/database-main';
+import { OBJECT_STORAGE, validateUploadedImage } from '@wm/api/shared';
+import type { ObjectStorage } from '@wm/api/shared';
 import { UploadedTextureFile } from './texture-file.interface';
 import { TextureKind } from '@wm/shared/workshop';
+import { TextureFilesService } from './texture-files.service';
+import { lockTexturePacks } from './utils/texture-locks';
+import { textureSelect } from './utils/texture-pack.select';
 
 /** Проверяет и сохраняет файлы текстур, а также предоставляет их содержимое. */
 @Injectable()
@@ -16,6 +19,7 @@ export class TexturesService {
   constructor(
     private readonly prisma: PrismaMainService,
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage,
+    private readonly files: TextureFilesService,
   ) {}
 
   async upload(
@@ -27,37 +31,54 @@ export class TexturesService {
   ) {
     this.validateFile(file);
 
-    const extension = imageExtension(file.mimetype);
-    const objectKey = `${accountId}-${randomUUID()}.${extension}`;
-    await this.storage.put({
-      key: objectKey,
-      body: file.buffer,
-      contentType: file.mimetype,
-    });
-
+    await this.files.ensureHashes();
     try {
-      return await this.prisma.texture.create({
-        data: {
-          name,
-          kind,
-          objectKey,
-          mimeType: file.mimetype,
-          size: file.size,
-          accountId,
-          packId,
+      return await this.prisma.$transaction(
+        async (tx) => {
+          await lockTexturePacks(tx, [packId]);
+          const pack = await tx.texturePack.findFirst({
+            where: { id: packId, accountId, deletedAt: null },
+            select: { isPublished: true },
+          });
+          if (!pack) throw new NotFoundException('Texture pack not found');
+          const shared = await this.files.forUpload(tx, accountId, file);
+          const isCopy = shared.publicationOwnerId !== accountId;
+          if (isCopy && pack.isPublished) {
+            throw new BadRequestException(
+              'Этот файл принадлежит другому автору. Добавьте его в личный неопубликованный набор.',
+            );
+          }
+          const existing = await tx.texture.findFirst({
+            where: { packId, accountId, fileId: shared.id, deletedAt: null },
+            select: textureSelect,
+          });
+          if (existing) return existing;
+          const source = isCopy
+            ? await tx.texture.findFirst({
+                where: { fileId: shared.id, isCopy: false },
+                select: { id: true },
+              })
+            : null;
+          return tx.texture.create({
+            data: {
+              name,
+              kind,
+              objectKey: shared.objectKey,
+              fileId: shared.id,
+              isCopy,
+              sourceTextureId: source?.id,
+              mimeType: file.mimetype,
+              size: file.size,
+              accountId,
+              packId,
+            },
+            select: textureSelect,
+          });
         },
-        select: {
-          id: true,
-          kind: true,
-          name: true,
-          mimeType: true,
-          size: true,
-          width: true,
-          height: true,
-        },
-      });
-    } catch (error) {
-      await this.storage.delete(objectKey).catch(() => undefined);
+        { timeout: 30_000 },
+      );
+    } catch (error: unknown) {
+      await this.files.queueFailedUpload(file).catch(() => undefined);
       throw error;
     }
   }
@@ -100,12 +121,12 @@ export class TexturesService {
   async getFile(id: string, accountId?: number) {
     const texture = await this.prisma.texture.findFirst({
       where: this.#readableTexture(id, accountId),
-      select: { objectKey: true, mimeType: true },
+      select: { file: { select: { objectKey: true } }, mimeType: true },
     });
     if (!texture) throw new NotFoundException('Texture not found');
 
     return {
-      body: await this.storage.get(texture.objectKey),
+      body: await this.storage.get(texture.file.objectKey),
       mimeType: texture.mimeType,
     };
   }

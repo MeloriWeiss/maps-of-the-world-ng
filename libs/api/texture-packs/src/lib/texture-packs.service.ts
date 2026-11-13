@@ -18,6 +18,7 @@ import {
 import { UploadedTextureFile } from './texture-file.interface';
 import { TextureKind } from '@wm/shared/workshop';
 import { TexturesService } from './textures.service';
+import { lockTextureFile, lockTexturePacks } from './utils/texture-locks';
 
 /** Выполняет операции с наборами текстур и их публикацией. */
 @Injectable()
@@ -339,31 +340,212 @@ export class TexturePacksService {
     packId: string,
     isPublished: boolean,
   ) {
-    const pack = await this.prisma.texturePack.findFirst({
-      where: { id: packId, accountId, deletedAt: null },
-      select: {
-        id: true,
-        _count: { select: { textures: { where: { deletedAt: null } } } },
-      },
+    return this.prisma.$transaction(async (tx) => {
+      await lockTexturePacks(tx, [packId]);
+      const pack = await tx.texturePack.findFirst({
+        where: { id: packId, accountId, deletedAt: null },
+        select: {
+          id: true,
+          _count: { select: { textures: { where: { deletedAt: null } } } },
+        },
+      });
+      if (!pack) throw new NotFoundException('Texture pack not found');
+      if (isPublished && pack._count.textures === 0) {
+        throw new BadRequestException(
+          'An empty texture pack cannot be published',
+        );
+      }
+      if (isPublished) {
+        const copies = await tx.texture.findMany({
+          where: {
+            packId,
+            deletedAt: null,
+            OR: [
+              { isCopy: true },
+              { file: { publicationOwnerId: { not: accountId } } },
+              { file: { publicationOwnerId: null } },
+            ],
+          },
+          select: { name: true },
+          take: 5,
+        });
+        if (copies.length)
+          throw new BadRequestException(
+            `Набор содержит сохранённые чужие текстуры и не может быть опубликован: ${copies.map((texture) => texture.name).join(', ')}`,
+          );
+      }
+      return tx.texturePack.update({
+        where: { id: packId },
+        data: {
+          isPublished,
+          publishedAt: isPublished ? new Date() : null,
+        },
+        select: {
+          id: true,
+          isPublished: true,
+          publishedAt: true,
+        },
+      });
     });
-    if (!pack) throw new NotFoundException('Texture pack not found');
-    if (isPublished && pack._count.textures === 0) {
-      throw new BadRequestException(
-        'An empty texture pack cannot be published',
+  }
+
+  /**
+   * Добавляет публичный оригинал в личный неопубликованный набор.
+   * Запись принадлежит получателю; файл и право публикации остаются общими.
+   * Повторное добавление того же файла в этот набор возвращает существующую запись.
+   */
+  async addCopy(accountId: number, packId: string, sourceTextureId: string) {
+    const hint = await this.prisma.texture.findUnique({
+      where: { id: sourceTextureId },
+      select: { packId: true },
+    });
+    if (!hint)
+      throw new NotFoundException('Опубликованная текстура не найдена');
+    return this.prisma.$transaction(async (tx) => {
+      await lockTexturePacks(tx, [packId, hint.packId]);
+      await tx.$queryRaw(
+        Prisma.sql`SELECT id FROM textures WHERE id = ${sourceTextureId} FOR SHARE`,
       );
-    }
-    return this.prisma.texturePack.update({
-      where: { id: packId },
-      data: {
-        isPublished,
-        publishedAt: isPublished ? new Date() : null,
-      },
-      select: {
-        id: true,
-        isPublished: true,
-        publishedAt: true,
-      },
+      const destination = await tx.texturePack.findFirst({
+        where: { id: packId, accountId, deletedAt: null, isHidden: false },
+      });
+      if (!destination) throw new NotFoundException('Личный набор не найден');
+      if (destination.isPublished)
+        throw new BadRequestException(
+          'Сохранённые текстуры можно добавлять только в неопубликованный набор',
+        );
+      const source = await tx.texture.findFirst({
+        where: {
+          id: sourceTextureId,
+          packId: hint.packId,
+          isCopy: false,
+          deletedAt: null,
+          pack: { isPublished: true, isHidden: false, deletedAt: null },
+        },
+      });
+      if (!source)
+        throw new NotFoundException(
+          'Опубликованная оригинальная текстура недоступна',
+        );
+      await lockTextureFile(tx, source.fileId);
+      const existing = await tx.texture.findFirst({
+        where: { packId, accountId, fileId: source.fileId, deletedAt: null },
+        select: textureSelect,
+      });
+      if (existing) return { ...existing, alreadyExists: true };
+      const texture = await tx.texture.create({
+        data: {
+          name: source.name,
+          kind: source.kind,
+          accountId,
+          packId,
+          fileId: source.fileId,
+          objectKey: source.objectKey,
+          isCopy: true,
+          sourceTextureId: source.id,
+          mimeType: source.mimeType,
+          size: source.size,
+          width: source.width,
+          height: source.height,
+        },
+        select: textureSelect,
+      });
+      return { ...texture, alreadyExists: false };
     });
+  }
+
+  /**
+   * Сохраняет все активные оригиналы публичного пака в личный неопубликованный набор.
+   *
+   * Блокировки защищают от снятия источника с публикации и изменения получателя.
+   * Общие файлы не копируются; повторная операция пропускает уже сохранённые файлы.
+   * Новые записи всегда помечаются копиями и проверяются существующим запретом публикации.
+   */
+  async addPackCopy(accountId: number, packId: string, sourcePackId: string) {
+    return this.prisma.$transaction(
+      async (tx) => {
+        await lockTexturePacks(tx, [packId, sourcePackId]);
+        const destination = await tx.texturePack.findFirst({
+          where: { id: packId, accountId, deletedAt: null, isHidden: false },
+        });
+        if (!destination) throw new NotFoundException('Личный набор не найден');
+        if (destination.isPublished)
+          throw new BadRequestException(
+            'Сохранённые текстуры можно добавлять только в неопубликованный набор',
+          );
+        const source = await tx.texturePack.findFirst({
+          where: {
+            id: sourcePackId,
+            isPublished: true,
+            isHidden: false,
+            deletedAt: null,
+          },
+          select: { id: true },
+        });
+        if (!source)
+          throw new NotFoundException('Опубликованный набор недоступен');
+
+        await tx.$queryRaw(
+          Prisma.sql`SELECT id FROM textures WHERE pack_id = ${sourcePackId} AND deleted_at IS NULL ORDER BY id FOR SHARE`,
+        );
+        const originals = await tx.texture.findMany({
+          where: { packId: sourcePackId, deletedAt: null },
+          orderBy: { id: 'asc' },
+        });
+        if (originals.some((texture) => texture.isCopy))
+          throw new BadRequestException(
+            'Набор содержит сохранённые чужие текстуры',
+          );
+        if (!originals.length)
+          throw new BadRequestException('Набор не содержит текстур');
+        const fileIds = [
+          ...new Set(originals.map((texture) => texture.fileId)),
+        ].sort();
+        await tx.$queryRaw(
+          Prisma.sql`SELECT id FROM texture_files WHERE id IN (${Prisma.join(fileIds)}) ORDER BY id FOR UPDATE`,
+        );
+        const existing = await tx.texture.findMany({
+          where: {
+            packId,
+            accountId,
+            deletedAt: null,
+            fileId: { in: fileIds },
+          },
+          select: { fileId: true },
+        });
+        const known = new Set(existing.map((texture) => texture.fileId));
+        const copies: Prisma.TextureCreateManyInput[] = [];
+        for (const texture of originals) {
+          if (known.has(texture.fileId)) continue;
+          known.add(texture.fileId);
+          copies.push({
+            accountId,
+            packId,
+            name: texture.name,
+            kind: texture.kind,
+            fileId: texture.fileId,
+            objectKey: texture.objectKey,
+            isCopy: true,
+            sourceTextureId: texture.id,
+            mimeType: texture.mimeType,
+            size: texture.size,
+            width: texture.width,
+            height: texture.height,
+          });
+        }
+        const batchSize = 500;
+        for (let offset = 0; offset < copies.length; offset += batchSize)
+          await tx.texture.createMany({
+            data: copies.slice(offset, offset + batchSize),
+          });
+        return {
+          packId,
+          added: copies.length,
+          skipped: originals.length - copies.length,
+        };
+      },
+      { timeout: 30_000 },
+    );
   }
 
   async upload(

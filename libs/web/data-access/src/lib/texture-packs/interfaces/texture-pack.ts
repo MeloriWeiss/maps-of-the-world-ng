@@ -2,6 +2,7 @@ import { TextureKind } from '@wm/shared/workshop';
 
 /** Метаданные одной текстуры, полученные от API. */
 export interface TextureItem {
+  isCopy?: boolean;
   kind?: TextureKind;
   id: string;
   name: string;

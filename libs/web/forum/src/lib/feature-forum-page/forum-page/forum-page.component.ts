@@ -24,6 +24,7 @@ import {
   ConfirmationModalComponent,
   ModalService,
   RouteAnchorDirective,
+  TextareaComponent,
 } from '@wm/web/common-ui';
 import { CurrentAccountStore } from '@wm/web/data-access/profile';
 import { SeoService } from '@wm/web/shared';
@@ -40,6 +41,7 @@ import { SeoService } from '@wm/web/shared';
     AvatarComponent,
     PaginationComponent,
     RouteAnchorDirective,
+    TextareaComponent,
   ],
   providers: [ForumThreadStore, PaginationService],
   templateUrl: './forum-page.component.html',
@@ -62,7 +64,6 @@ export class ForumPageComponent {
   readonly id = signal(0);
   readonly page = signal(1);
   readonly commentId = signal<number | undefined>(undefined);
-  readonly showPreview = signal(false);
   readonly composerMessageId = computed(() => {
     const id = (this.store.editing() ?? this.store.replyTo())?.id;
     return id &&
@@ -190,7 +191,6 @@ export class ForumPageComponent {
     if (this.text.invalid || !this.text.value.trim()) return;
     this.store.publish(this.text.value, (id) => {
       this.text.reset();
-      this.showPreview.set(false);
       if (this.commentId() === id) {
         this.reload();
         return;

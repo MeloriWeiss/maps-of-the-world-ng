@@ -19,6 +19,7 @@ import {
   TexturePackDetails,
   TexturePacksService,
   TexturePackDetailsFacade,
+  texturePackError,
 } from '@wm/web/data-access/texture-packs';
 import { finalize, firstValueFrom } from 'rxjs';
 
@@ -271,7 +272,7 @@ export class TexturePackEditPageComponent {
       this.#modalService.show<boolean>(ConfirmationModalComponent, {
         title: `Удалить текстуру «${texture.name}»?`,
         subtitle:
-          'Текстура исчезнет из пака. На уже созданных картах она сохранится; файл удалится автоматически, когда ссылок на него не останется.',
+          'Текстура исчезнет из вашего набора. В сохранённых копиях других пользователей и на картах она останется.',
         agreeBtnText: 'Удалить',
         rejectBtnText: 'Отмена',
       }),
@@ -315,11 +316,14 @@ export class TexturePackEditPageComponent {
             current ? { ...current, isPublished, publishedAt } : current,
           );
         },
-        error: () =>
+        error: (error: unknown) =>
           this.errorMessage.set(
-            pack.isPublished
-              ? 'Не удалось снять пак с публикации.'
-              : 'Добавьте хотя бы одну текстуру перед публикацией.',
+            texturePackError(
+              error,
+              pack.isPublished
+                ? 'Не удалось снять пак с публикации.'
+                : 'Не удалось опубликовать набор.',
+            ),
           ),
       });
   }
@@ -332,7 +336,7 @@ export class TexturePackEditPageComponent {
       this.#modalService.show<boolean>(ConfirmationModalComponent, {
         title: `Удалить текстур-пак «${pack.name}»?`,
         subtitle:
-          'Пак и его текстуры исчезнут из каталога. На уже созданных картах изображения сохранятся до удаления последних ссылок.',
+          'Набор исчезнет из каталога. Сохранённые копии других пользователей и изображения на картах останутся доступны.',
         agreeBtnText: 'Удалить пак',
         rejectBtnText: 'Отмена',
       }),

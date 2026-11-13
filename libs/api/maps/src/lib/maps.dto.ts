@@ -7,7 +7,11 @@ import {
   MinLength,
   Max,
   Min,
+  ValidateBy,
 } from 'class-validator';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { isWorldGenerationConfig } from '@wm/shared/workshop';
+import type { WorldGenerationConfig } from '@wm/shared/workshop';
 import { Type } from 'class-transformer';
 
 /** Проверяет параметры поиска и пагинации каталога карт. */
@@ -26,6 +30,20 @@ export class MapCatalogQueryDto {
 
 /** Проверяет поля карты, передаваемые при создании или обновлении. */
 export class SaveMapDto {
+  @ApiPropertyOptional({
+    description: 'Версионированный рецепт генерации мира',
+    type: Object,
+  })
+  @IsOptional()
+  @ValidateBy({
+    name: 'worldGenerationConfig',
+    validator: {
+      validate: (value: unknown) => isWorldGenerationConfig(value),
+      defaultMessage: () => 'Некорректные настройки генерации мира',
+    },
+  })
+  generationConfig?: WorldGenerationConfig;
+
   @IsString()
   @MinLength(1)
   @MaxLength(120)

@@ -1,0 +1,97 @@
+import type { WorldGenerationConfig } from '@wm/shared/workshop';
+import type { WorldGeography } from '../interfaces/world-geography';
+import {
+  WORLD_GRID_COLUMNS,
+  WORLD_GRID_ROWS,
+} from '../consts/world-generation';
+import { hashSeed, mulberry32 } from '../../services/utils/seeded-random';
+
+/** Плавный воспроизводимый шум без зависимости от размеров текстур. */
+function noise(x: number, y: number, seed: number) {
+  const cellX = Math.floor(x);
+  const cellY = Math.floor(y);
+  const smooth = (value: number) => value * value * (3 - 2 * value);
+  const u = smooth(x - cellX);
+  const v = smooth(y - cellY);
+  const sample = (dx: number, dy: number) =>
+    mulberry32(
+      (seed ^
+        Math.imul(cellX + dx, 374761393) ^
+        Math.imul(cellY + dy, 668265263)) >>>
+        0,
+    )();
+  const top = sample(0, 0) * (1 - u) + sample(1, 0) * u;
+  const bottom = sample(0, 1) * (1 - u) + sample(1, 1) * u;
+  return top * (1 - v) + bottom * v;
+}
+
+/**
+ * Строит стартовую географию мира: материковые массы, леса и горные области.
+ *
+ * Доля суши определяется порогом поля высот. Число материков задаёт число
+ * центров формирования суши: соединение и разделение берегов может изменить
+ * фактическое число островов. Реки и климатическая модель сюда пока не входят.
+ */
+export function generateWorldGeography(
+  config: WorldGenerationConfig,
+): WorldGeography {
+  const columns = WORLD_GRID_COLUMNS;
+  const rows = WORLD_GRID_ROWS;
+  const seed = hashSeed(config.seed);
+  const random = mulberry32(seed);
+  const centers = Array.from({ length: config.continents }, (_, index) => ({
+    x:
+      ((index + 0.5) / config.continents) * columns +
+      (((random() - 0.5) * columns) / config.continents) * 0.6,
+    y: rows * (0.3 + random() * 0.4),
+  }));
+  const heights: number[] = [];
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < columns; x++) {
+      const distance = Math.min(
+        ...centers.map((center) =>
+          Math.hypot(
+            (x - center.x) / (columns / Math.sqrt(config.continents)),
+            (y - center.y) / rows,
+          ),
+        ),
+      );
+      const edge = Math.min(x, y, columns - 1 - x, rows - 1 - y) / 12;
+      heights.push(
+        1 -
+          distance * 1.5 +
+          noise(x / 19, y / 19, seed) * 0.45 +
+          noise(x / 6, y / 6, seed + 1) * 0.16 -
+          Math.max(0, 1 - edge) * 2,
+      );
+    }
+  }
+  const sorted = [...heights].sort((a, b) => b - a);
+  const threshold =
+    sorted[Math.floor((sorted.length * config.landPercent) / 100)];
+  const geography: WorldGeography = { columns, rows, land: [], markers: [] };
+  for (let y = 0; y < rows; y++) {
+    let start = -1;
+    for (let x = 0; x <= columns; x++) {
+      const land = x < columns && heights[y * columns + x] > threshold;
+      if (land && start < 0) start = x;
+      if (!land && start >= 0) {
+        geography.land.push({ x: start, y, length: x - start });
+        start = -1;
+      }
+      if (!land || x % 2 || y % 2) continue;
+      const elevation = noise(x / 11, y / 11, seed + 2);
+      const mountain = elevation > 0.67;
+      const forest =
+        noise(x / 15, y / 15, seed + 3) < config.forestPercent / 100;
+      if (!mountain && !forest) continue;
+      geography.markers.push({
+        x: x + 0.5 + (random() - 0.5) * 0.7,
+        y: y + 0.5 + (random() - 0.5) * 0.7,
+        role: mountain ? 'mountain' : 'forest',
+        size: 0.8 + random() * 0.4,
+      });
+    }
+  }
+  return geography;
+}

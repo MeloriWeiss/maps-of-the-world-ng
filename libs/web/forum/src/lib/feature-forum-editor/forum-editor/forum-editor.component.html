@@ -89,25 +89,9 @@
                   ? 'Сохранить изменения'
                   : 'Опубликовать тему'
             }}</button
-          ><button
-            class="forum-button"
-            type="button"
-            [attr.aria-expanded]="showPreview()"
-            aria-controls="topic-preview"
-            (click)="showPreview.set(!showPreview())"
-          >
-            {{ showPreview() ? 'Скрыть предпросмотр' : 'Предпросмотр' }}</button
           ><a routerLink="/forum">Отмена</a>
         </div>
         <p class="hint" role="status">{{ store.draftStatus() }}</p>
-        @if (showPreview()) {
-          <section class="preview" id="topic-preview">
-            <h2>{{ store.preview().title || 'Название темы' }}</h2>
-            <p>
-              {{ store.preview().post || 'Здесь появится текст вашей темы.' }}
-            </p>
-          </section>
-        }
       </form>
       <aside class="tips">
         <h2>Чтобы разговор получился</h2>

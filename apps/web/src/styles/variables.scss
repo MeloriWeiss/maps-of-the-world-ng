@@ -32,6 +32,10 @@
 [data-theme='steampunk'],
 [data-theme='neon-sunset'] {
   --workshop-map-bg-color: #d8d3c8;
+  --world-water-color: #70a8bd;
+  --world-land-color: #b8bc86;
+  --world-forest-color: #476c43;
+  --world-mountain-color: #77746c;
   --workshop-grid-ink-color: #4b453d;
   --workshop-grid-color: rgb(from var(--workshop-grid-ink-color) r g b / 28%);
   --btn-forum-primary-bg-color: var(--page-ink-color);

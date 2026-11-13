@@ -18,6 +18,10 @@ import { WorkshopCanvasSizeService } from './workshop-canvas-size.service';
 import { WorkshopModeService } from './workshop-mode.service';
 import { AuthService } from '@wm/web/data-access/auth';
 import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  isWorldGenerationConfig,
+  WorldGenerationConfig,
+} from '@wm/shared/workshop';
 
 /** Формирует ограниченное по длине сообщение для ошибки сохранения карты. */
 function saveFailure(error: unknown) {
@@ -58,6 +62,7 @@ export class WorkshopMapPersistenceService {
   readonly mapId = signal<number | null>(this.#readMapId());
   readonly mapName = signal('Новая карта');
   readonly mapDescription = signal('');
+  readonly generationConfig = signal<WorldGenerationConfig | null>(null);
   readonly isReadOnly = this.#mode.isReadOnly;
   readonly canSaveCopy = signal(false);
   readonly status = this.#statusMessage.value;
@@ -134,6 +139,7 @@ export class WorkshopMapPersistenceService {
     this.#statusMessage.show('Сохранение…', 0);
 
     const payload: SaveMap = {
+      generationConfig: this.generationConfig() ?? undefined,
       name: this.mapName().trim() || 'Новая карта',
       description: this.mapDescription().trim() || undefined,
     };
@@ -220,6 +226,7 @@ export class WorkshopMapPersistenceService {
 
       await this.#chunks.open(map.id, map.body, map.revision ?? 0);
       this.#shapes.resetHistory();
+      this.generationConfig.set(null);
 
       this.mapId.set(null);
       this.publishedMapId.set(map.id);
@@ -254,6 +261,11 @@ export class WorkshopMapPersistenceService {
 
       await this.#chunks.open(map.id, map.body, map.revision ?? 0);
       this.#shapes.resetHistory();
+      this.generationConfig.set(
+        isWorldGenerationConfig(map.generationConfig)
+          ? map.generationConfig
+          : null,
+      );
       this.#resetPublishedMapState();
 
       this.#rememberMap(map);
@@ -280,6 +292,7 @@ export class WorkshopMapPersistenceService {
 
   /** Сбрасывает текущую сцену и начинает новый локальный черновик. */
   newMap() {
+    this.generationConfig.set(null);
     this.#chunks.reset();
     this.#shapes.resetHistory();
     this.isReadOnly.set(false);

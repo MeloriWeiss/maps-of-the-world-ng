@@ -10,7 +10,29 @@ import {
   MaxLength,
   Min,
   MinLength,
+  IsUUID,
 } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
+
+/** Добавляет независимую личную запись публичной текстуры без загрузки нового файла. */
+export class CreateTextureCopyDto {
+  @ApiProperty({
+    description: 'ID опубликованной оригинальной текстуры',
+    format: 'uuid',
+  })
+  @IsUUID()
+  sourceTextureId!: string;
+}
+
+/** Проверенные название и описание нового набора текстур. */
+export class CreateTexturePackCopyDto {
+  @ApiProperty({
+    description: 'ID опубликованного исходного набора',
+    format: 'uuid',
+  })
+  @IsUUID()
+  sourcePackId!: string;
+}
 
 /** Проверенные название и описание нового набора текстур. */
 export class CreateTexturePackDto {

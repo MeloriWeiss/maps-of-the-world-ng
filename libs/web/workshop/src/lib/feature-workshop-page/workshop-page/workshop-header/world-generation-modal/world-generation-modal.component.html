@@ -1,0 +1,250 @@
+<wm-base-modal>
+  <form
+    class="generator"
+    [formGroup]="form.settingsForm"
+    (ngSubmit)="apply()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="world-generator-title"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+    [wmUnsavedChanges]="form.hasChanges()"
+  >
+    <header>
+      <div>
+        <h2 id="world-generator-title">Генерация мира</h2>
+        <p>Материки, леса и горы — отдельным слоем в вашей карте.</p>
+      </div>
+      <button type="button" aria-label="Закрыть" (click)="cancel()">×</button>
+    </header>
+    <div
+      class="generator__body"
+      [class.generator__body--picking]="form.pickerOpen()"
+    >
+      <div class="generator__settings">
+        <fieldset>
+          <legend>Параметры мира</legend>
+          <label
+            >Seed
+            <wm-input formControlName="seed" ariaLabel="Seed мира" />
+          </label>
+          @if (
+            form.settingsForm.controls.seed.invalid &&
+            (form.settingsForm.controls.seed.dirty ||
+              form.settingsForm.controls.seed.touched)
+          ) {
+            <p role="alert">
+              Укажите seed: от 1 до {{ limits.seedMaxLength }} символов, не
+              только пробелы.
+            </p>
+          }
+          <button type="button" (click)="form.randomizeSeed()">
+            Другой seed
+          </button>
+          <label
+            >Ширина мира (4 000–48 000)
+            <input
+              type="number"
+              [min]="limits.width.min"
+              [max]="limits.width.max"
+              step="1000"
+              formControlName="width"
+            />
+          </label>
+          @if (
+            form.settingsForm.controls.width.invalid &&
+            (form.settingsForm.controls.width.dirty ||
+              form.settingsForm.controls.width.touched)
+          ) {
+            <p role="alert">
+              Укажите целую ширину от {{ limits.width.min }} до
+              {{ limits.width.max }}.
+            </p>
+          }
+          <label
+            >Доля суши: {{ form.config().landPercent }}%
+            <input
+              type="range"
+              [min]="limits.landPercent.min"
+              [max]="limits.landPercent.max"
+              formControlName="landPercent"
+            />
+          </label>
+          <label
+            >Центры материков: {{ form.config().continents }}
+            <input
+              type="range"
+              [min]="limits.continents.min"
+              [max]="limits.continents.max"
+              formControlName="continents"
+            />
+          </label>
+          <label
+            >Лесистость: {{ form.config().forestPercent }}%
+            <input
+              type="range"
+              [min]="limits.forestPercent.min"
+              [max]="limits.forestPercent.max"
+              formControlName="forestPercent"
+            />
+          </label>
+        </fieldset>
+        <fieldset>
+          <legend>Текстуры из ваших наборов</legend>
+          <p>
+            Можно выбрать позже: без текстур используется условное оформление.
+          </p>
+          @for (item of form.assignments(); track item.role) {
+            <div class="assignment">
+              <button
+                type="button"
+                class="assignment__select"
+                (click)="form.openPicker(item.role)"
+              >
+                @if (item.url) {
+                  <img [src]="item.url" alt="" />
+                }
+                <span
+                  ><strong>{{ item.label }}</strong
+                  ><br />{{ item.texture?.name ?? 'Выбрать текстуру' }}</span
+                >
+              </button>
+              @if (item.texture) {
+                <label
+                  >{{ item.kind === 'SURFACE' ? 'Масштаб' : 'Ширина штампа' }}
+                  <input
+                    #scale
+                    type="number"
+                    [min]="limits.textureScale.min"
+                    [max]="limits.textureScale.max"
+                    step="0.1"
+                    [value]="item.texture.scale"
+                    (input)="form.setScale(item.role, scale.value)"
+                  />
+                </label>
+                <button
+                  type="button"
+                  [attr.aria-label]="'Убрать текстуру: ' + item.label"
+                  (click)="form.clearTexture(item.role)"
+                >
+                  Убрать
+                </button>
+              }
+            </div>
+          }
+        </fieldset>
+      </div>
+      <aside class="generator__preview">
+        @if (form.pickerOpen()) {
+          <h3>Выбор текстуры: {{ form.selectedRole().label }}</h3>
+          <p>Здесь доступны ваши наборы, включая опубликованные.</p>
+          <a class="catalog-link" routerLink="/texture-packs">
+            Открыть каталог текстур
+          </a>
+          <wm-searchable-select
+            [options]="form.packOptions()"
+            [value]="form.catalog.selectedPackId()"
+            [disabled]="form.catalog.loading()"
+            ariaLabel="Набор текстур"
+            (valueChange)="form.catalog.loadPack($event)"
+          />
+          @if (form.catalog.loading()) {
+            <p role="status">Загрузка текстур…</p>
+          }
+          @if (form.catalog.error()) {
+            <p role="alert">{{ form.catalog.error() }}</p>
+            <button
+              type="button"
+              (click)="form.openPicker(form.selectedRole().role)"
+            >
+              Повторить
+            </button>
+          }
+          <div class="textures">
+            @for (texture of form.catalog.textures(); track texture.id) {
+              <button
+                type="button"
+                [disabled]="form.catalog.loading()"
+                (click)="form.selectTexture(texture)"
+              >
+                <img [src]="texture.imageUrl" alt="" loading="lazy" />
+                <span>{{ texture.name }}</span>
+              </button>
+            } @empty {
+              @if (!form.catalog.loading() && !form.catalog.error()) {
+                <p>
+                  Подходящих текстур пока нет. Их можно загрузить в набор и
+                  выбрать позже.
+                </p>
+              }
+            }
+          </div>
+          @if (form.catalog.hasMore()) {
+            <button
+              type="button"
+              [disabled]="form.catalog.loading()"
+              (click)="form.catalog.loadMore()"
+            >
+              Ещё текстуры
+            </button>
+          }
+          <button type="button" (click)="form.pickerOpen.set(false)">
+            Вернуться к предпросмотру
+          </button>
+        } @else {
+          <h3>Предпросмотр географии</h3>
+          @if (form.geography(); as geography) {
+            <svg
+              [attr.viewBox]="'0 0 ' + geography.columns + ' ' + geography.rows"
+              role="img"
+              aria-label="Схема материков, лесов и гор будущего мира"
+            >
+              <rect width="100%" height="100%" class="water" />
+              @for (run of geography.land; track $index) {
+                <rect
+                  [attr.x]="run.x"
+                  [attr.y]="run.y"
+                  [attr.width]="run.length"
+                  height="1.05"
+                  class="land"
+                />
+              }
+              @for (marker of geography.markers; track $index) {
+                <circle
+                  [attr.cx]="marker.x"
+                  [attr.cy]="marker.y"
+                  r="0.55"
+                  [class.forest]="marker.role === 'forest'"
+                  [class.mountain]="marker.role === 'mountain'"
+                />
+              }
+            </svg>
+          }
+          <p>
+            Это схема расположения. Выбранные изображения появятся после
+            применения. Берега первой версии строятся по сетке; реки и климат
+            пока не генерируются.
+          </p>
+        }
+      </aside>
+    </div>
+    <footer>
+      @if (!form.valid()) {
+        <p role="alert">
+          Заполните обязательные поля и проверьте масштабы: значения должны
+          попадать в указанные диапазоны.
+        </p>
+      }
+      <p>
+        Добавление сохранит существующие объекты. Результат можно отменить. Для
+        записи в профиль сохраните карту.
+      </p>
+      <div>
+        <button type="button" (click)="cancel()">Отмена</button>
+        <button type="submit" class="primary" [disabled]="!form.valid()">
+          Добавить мир в карту
+        </button>
+      </div>
+    </footer>
+  </form>
+</wm-base-modal>

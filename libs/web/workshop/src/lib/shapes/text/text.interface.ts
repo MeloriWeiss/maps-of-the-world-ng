@@ -11,3 +11,6 @@ export interface Text extends Shape, Point {
 
 /** Данные текстовой фигуры для создания до назначения идентификатора и методов. */
 export type TextCreateData = Omit<Text, keyof ShapeActions | 'id'>;
+
+/** Параметры конструктора: тип текста назначается самим классом. */
+export type TextConstructorData = Omit<TextCreateData, 'type'>;
