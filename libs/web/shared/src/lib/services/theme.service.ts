@@ -1,5 +1,6 @@
 import type { Theme } from '../interfaces/theme';
 import { effect, Injectable, signal } from '@angular/core';
+import { BROWSER_STORAGE_KEYS } from '@wm/web/data-access/shared';
 
 /** Загружает, сохраняет и применяет выбранную тему оформления. */
 @Injectable({
@@ -15,15 +16,13 @@ export class ThemeService {
 
   readonly currentTheme = signal<string>('light');
 
-  private STORAGE_THEME = 'theme';
-
   constructor() {
     this.initializeTheme();
 
     effect(() => {
       const themeId = this.currentTheme();
 
-      localStorage.setItem(this.STORAGE_THEME, themeId);
+      localStorage.setItem(BROWSER_STORAGE_KEYS.local.theme, themeId);
 
       document.documentElement.setAttribute('data-theme', themeId);
     });
@@ -34,7 +33,7 @@ export class ThemeService {
   }
 
   private initializeTheme() {
-    const savedTheme = localStorage.getItem(this.STORAGE_THEME);
+    const savedTheme = localStorage.getItem(BROWSER_STORAGE_KEYS.local.theme);
 
     if (savedTheme && this.themes.some((theme) => theme.id === savedTheme)) {
       this.setTheme(savedTheme);

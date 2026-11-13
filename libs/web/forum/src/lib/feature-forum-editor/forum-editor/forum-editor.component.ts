@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  TranslationsDirective,
+  TranslatePipe,
+  I18nService,
+} from '@wm/web/shared';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  signal,
+} from '@angular/core';
 import {
   ActivatedRoute,
   CanDeactivateFn,
@@ -17,9 +27,12 @@ import type { HasChanges } from '@wm/web/shared';
 
 /** Редактор создания и изменения темы форума. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-forum-editor',
   standalone: true,
   imports: [
+    TranslationsDirective,
+    TranslatePipe,
     ReactiveFormsModule,
     RouterLink,
     UnsavedChangesDirective,
@@ -32,6 +45,8 @@ import type { HasChanges } from '@wm/web/shared';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ForumEditorComponent implements HasChanges {
+  readonly uiLanguage = inject(I18nService).language;
+  readonly showPreview = signal(false);
   readonly store = inject(ForumEditorStore);
   readonly hasChanges = this.store.dirty;
   readonly #route = inject(ActivatedRoute);

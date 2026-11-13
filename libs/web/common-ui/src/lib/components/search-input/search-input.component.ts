@@ -32,6 +32,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 export class SearchInputComponent implements ControlValueAccessor {
   type = input('text');
   placeholder = input('Поиск');
+  /** Доступное имя поля; при отсутствии используется текст placeholder. */
+  ariaLabel = input<string>();
 
   disabled = signal(false);
 

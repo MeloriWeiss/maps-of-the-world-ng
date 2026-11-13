@@ -35,7 +35,7 @@
           <button
             class="searchable-select__clear"
             type="button"
-            aria-label="Очистить поиск"
+            [attr.aria-label]="clearSearchLabel()"
             (click)="clearSearch()"
           >
             <ng-content select="[wmSearchableSelectClearIcon]">×</ng-content>

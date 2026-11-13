@@ -7,24 +7,34 @@ const passwordConfig = authConfig.password;
 export const validatePassword: ValidatorFn = (control: AbstractControl) => {
   if (!control.value) {
     return {
-      [passwordConfig.errorName]: { message: passwordConfig.required.message },
+      [passwordConfig.errorName]: {
+        message: passwordConfig.required.message,
+        messageKey: 'common.validation.password.required',
+      },
     };
   }
   if (control.value.length < passwordConfig.minLength.value) {
     return {
-      [passwordConfig.errorName]: { message: passwordConfig.minLength.message },
+      [passwordConfig.errorName]: {
+        message: passwordConfig.minLength.message,
+        messageKey: 'common.validation.password.minLength',
+      },
     };
   }
   if (!passwordConfig.hasUppercase.pattern.test(control.value)) {
     return {
       [passwordConfig.errorName]: {
         message: passwordConfig.hasUppercase.message,
+        messageKey: 'common.validation.password.hasUppercase',
       },
     };
   }
   if (control.value.length > passwordConfig.maxLength.value) {
     return {
-      [passwordConfig.errorName]: { message: passwordConfig.maxLength.message },
+      [passwordConfig.errorName]: {
+        message: passwordConfig.maxLength.message,
+        messageKey: 'common.validation.password.maxLength',
+      },
     };
   }
   return null;

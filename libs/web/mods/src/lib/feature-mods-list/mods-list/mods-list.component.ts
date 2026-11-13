@@ -1,3 +1,8 @@
+import {
+  TranslationsDirective,
+  I18nService,
+  TranslatePipe,
+} from '@wm/web/shared';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import {
   DeskListComponent,
@@ -17,8 +22,11 @@ import { ModsListSidebarComponent } from './mods-list-sidebar';
 
 /** Список материалов режима с поиском и постраничной навигацией. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-mods-list',
   imports: [
+    TranslationsDirective,
+    TranslatePipe,
     DeskListComponent,
     SearchInputComponent,
     SvgComponent,
@@ -34,6 +42,7 @@ import { ModsListSidebarComponent } from './mods-list-sidebar';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ModsListComponent {
+  readonly uiLanguage = inject(I18nService).language;
   #activatedRoute = inject(ActivatedRoute);
   #router = inject(Router);
   #mockService = inject(MockService);

@@ -6,8 +6,11 @@
       type="button"
       [disabled]="deletingDisabled()"
       (click)="removed.emit(texture())"
-      [attr.aria-label]="'Удалить текстуру «' + texture().name + '»'"
-      title="Удалить текстуру"
+      [attr.aria-label]="
+        'texture-packs.texture.deleteLabel'
+          | translate: { name: texture().name }
+      "
+      [attr.title]="'texture-packs.deleteTexture2' | translate"
     >
       <svg icon="trash" class="svg20" aria-hidden="true"></svg>
     </button>

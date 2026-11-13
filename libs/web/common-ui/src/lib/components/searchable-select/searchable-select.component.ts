@@ -26,6 +26,8 @@ export class SearchableSelectComponent<T> {
   placeholder = input('Выберите элемент');
   searchPlaceholder = input('Поиск');
   emptyText = input('Ничего не найдено');
+  /** Доступная подпись кнопки сброса, локализуемая потребителем. */
+  clearSearchLabel = input('Очистить поиск');
   ariaLabel = input('Выбрать элемент');
   disabled = input(false);
   valueChange = output<T>();

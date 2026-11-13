@@ -1,123 +1,135 @@
-<div class="container profile-container">
-  <div class="profile-header-wrapper">
-    <div class="profile-header">
-      <div class="profile__user">
-        @if (isOwnProfile && isEditing()) {
-          <wm-popover
-            #avatarMenu
-            alignment="start"
-            ariaLabel="Действия с аватаром"
-          >
-            <button
-              wmPopoverTrigger
-              class="profile__avatar-button"
-              type="button"
-              aria-haspopup="menu"
-              [attr.aria-expanded]="avatarMenu.isOpen()"
-              [disabled]="isAvatarUpdating()"
+<ng-container *wmTranslations>
+  <div class="container profile-container">
+    <div class="profile-header-wrapper">
+      <div class="profile-header">
+        <div class="profile__user">
+          @if (isOwnProfile && isEditing()) {
+            <wm-popover
+              #avatarMenu
+              alignment="start"
+              [ariaLabel]="'profile.avatarActions' | translate"
             >
-              @if (summary().avatarUrl) {
-                <img
-                  class="profile__avatar"
-                  [src]="summary().avatarUrl"
-                  alt="Текущий аватар"
-                />
-              } @else {
-                <svg icon="avatar-light" class="svg120"></svg>
+              <button
+                wmPopoverTrigger
+                class="profile__avatar-button"
+                type="button"
+                aria-haspopup="menu"
+                [attr.aria-expanded]="avatarMenu.isOpen()"
+                [disabled]="isAvatarUpdating()"
+              >
+                @if (summary().avatarUrl) {
+                  <img
+                    class="profile__avatar"
+                    [src]="summary().avatarUrl"
+                    [attr.alt]="'profile.currentAvatar' | translate"
+                  />
+                } @else {
+                  <svg icon="avatar-light" class="svg120"></svg>
+                }
+                <span class="profile__avatar-edit">
+                  {{
+                    isAvatarUpdating()
+                      ? ('profile.updating' | translate)
+                      : ('profile.change' | translate)
+                  }}
+                </span>
+              </button>
+
+              <div wmPopoverContent class="profile__avatar-menu">
+                <button
+                  type="button"
+                  role="menuitem"
+                  (click)="avatarInput.click()"
+                >
+                  {{ 'profile.uploadImage' | translate }}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  [disabled]="!summary().avatarUrl"
+                  (click)="removeAvatar()"
+                >
+                  {{ 'profile.removeImage' | translate }}
+                </button>
+              </div>
+            </wm-popover>
+            <input
+              #avatarInput
+              class="profile__avatar-input"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              (change)="selectAvatar($event)"
+            />
+          } @else if (summary().avatarUrl) {
+            <img class="profile__avatar" [src]="summary().avatarUrl" alt="" />
+          } @else {
+            <svg icon="avatar-light" class="svg120"></svg>
+          }
+
+          <div class="profile__user-info">
+            <div class="profile__username-row">
+              <p class="profile__username">
+                {{
+                  summary().nickname || ('common.account.profile' | translate)
+                }}
+              </p>
+              @if (isOwnProfile && !isEditing()) {
+                <a
+                  class="profile__edit-link"
+                  [routerLink]="['edit']"
+                  [attr.aria-label]="'profile.editProfile' | translate"
+                >
+                  <span aria-hidden="true">✎</span>
+                  {{ 'profile.edit' | translate }}
+                </a>
               }
-              <span class="profile__avatar-edit">
-                {{ isAvatarUpdating() ? 'Обновляем…' : 'Изменить' }}
-              </span>
-            </button>
-
-            <div wmPopoverContent class="profile__avatar-menu">
-              <button
-                type="button"
-                role="menuitem"
-                (click)="avatarInput.click()"
-              >
-                Загрузить изображение
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                [disabled]="!summary().avatarUrl"
-                (click)="removeAvatar()"
-              >
-                Удалить изображение
-              </button>
             </div>
-          </wm-popover>
-          <input
-            #avatarInput
-            class="profile__avatar-input"
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            (change)="selectAvatar($event)"
-          />
-        } @else if (summary().avatarUrl) {
-          <img class="profile__avatar" [src]="summary().avatarUrl" alt="" />
-        } @else {
-          <svg icon="avatar-light" class="svg120"></svg>
-        }
 
-        <div class="profile__user-info">
-          <div class="profile__username-row">
-            <p class="profile__username">{{ summary().nickname }}</p>
-            @if (isOwnProfile && !isEditing()) {
-              <a
-                class="profile__edit-link"
-                [routerLink]="['edit']"
-                aria-label="Редактировать профиль"
-              >
-                <span aria-hidden="true">✎</span>
-                Редактировать
+            @if (summary().bio) {
+              <p class="profile__bio">{{ summary().bio }}</p>
+            } @else if (isOwnProfile) {
+              <a class="profile__bio-empty" [routerLink]="['edit']">
+                {{ 'profile.tellUsAboutYourself' | translate }}
               </a>
             }
+
+            @if (memberSince()) {
+              <p class="profile__member-since">
+                {{ 'profile.memberSince' | translate }} {{ memberSince() }}
+              </p>
+            }
+
+            <dl class="profile-summary">
+              <div class="profile-summary__item">
+                <dt>{{ 'profile.mapsPublished' | translate }}</dt>
+                <dd>{{ summary().publishedMapsCount }}</dd>
+              </div>
+              <div class="profile-summary__item">
+                <dt>{{ 'profile.packsPublished' | translate }}</dt>
+                <dd>{{ summary().publishedTexturePacksCount }}</dd>
+              </div>
+              <div class="profile-summary__item">
+                <dt>{{ 'profile.likesReceived' | translate }}</dt>
+                <dd>{{ summary().likesReceived }}</dd>
+              </div>
+            </dl>
           </div>
-
-          @if (summary().bio) {
-            <p class="profile__bio">{{ summary().bio }}</p>
-          } @else if (isOwnProfile) {
-            <a class="profile__bio-empty" [routerLink]="['edit']">
-              Расскажите о себе
-            </a>
-          }
-
-          @if (memberSince()) {
-            <p class="profile__member-since">На сайте с {{ memberSince() }}</p>
-          }
-
-          <dl class="profile-summary">
-            <div class="profile-summary__item">
-              <dt>Карт опубликовано</dt>
-              <dd>{{ summary().publishedMapsCount }}</dd>
-            </div>
-            <div class="profile-summary__item">
-              <dt>Паков опубликовано</dt>
-              <dd>{{ summary().publishedTexturePacksCount }}</dd>
-            </div>
-            <div class="profile-summary__item">
-              <dt>Лайков получено</dt>
-              <dd>{{ summary().likesReceived }}</dd>
-            </div>
-          </dl>
         </div>
       </div>
     </div>
-  </div>
 
-  @if (!isEditing()) {
-    <wm-tabs
-      class="profile__nav"
-      [tabs]="profileTabs"
-      ariaLabel="Разделы профиля"
-    />
-  }
+    @if (!isEditing()) {
+      <wm-tabs
+        class="profile__nav"
+        [tabs]="profileTabs()"
+        [ariaLabel]="'profile.profileSections' | translate"
+      />
+    }
 
-  <div class="profile-body">
-    <div class="page-content">
-      <router-outlet></router-outlet>
+    <div class="profile-body">
+      <div class="page-content">
+        <router-outlet></router-outlet>
+      </div>
     </div>
   </div>
-</div>
+</ng-container>

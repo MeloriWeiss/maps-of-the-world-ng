@@ -1,50 +1,70 @@
-<main class="pack-details">
-  <div class="container">
-    <a class="back-link" routerLink="/texture-packs">
-      <span aria-hidden="true">←</span>
-      Все текстур-паки
-    </a>
+<ng-container *wmTranslations>
+  <main class="pack-details">
+    <div class="container">
+      <a class="back-link" routerLink="/texture-packs">
+        <span aria-hidden="true">←</span>
+        {{ 'texture-packs.allTexturePacks' | translate }}
+      </a>
 
-    @if (isLoading()) {
-      <div class="page-state">Загружаем текстур-пак…</div>
-    } @else if (!pack()) {
-      <div class="page-state page-state--error">
-        <p>{{ errorMessage() }}</p>
-        <button type="button" (click)="load()">Повторить</button>
-      </div>
-    } @else {
-      <header class="pack-header">
-        <div class="pack-header__content">
-          <p class="eyebrow">Опубликованный текстур-пак</p>
-          <h1>{{ pack()!.name }}</h1>
-          @if (pack()!.description) {
-            <p class="pack-description">{{ pack()!.description }}</p>
-          }
-          <div class="pack-meta">
-            <a [routerLink]="['/profile', pack()!.author.id, 'texture-packs']">
-              {{ pack()!.author.nickname }}
-            </a>
-            <span>{{ total() }} текстур</span>
-            @if (isAuthorized()) {
-              <button
-                class="like-button"
-                type="button"
-                [class.active]="isLiked()"
-                [disabled]="isUpdatingLike()"
-                [attr.aria-pressed]="isLiked()"
-                (click)="toggleLike()"
-              >
-                <svg
-                  [icon]="isLiked() ? 'heart-filled' : 'heart'"
-                  class="svg16"
-                  aria-hidden="true"
-                ></svg>
-                {{ isLiked() ? 'Понравилось' : 'Нравится' }} ·
-                {{ pack()!.likesCount }}
-              </button>
-            } @else {
-              <span>{{ pack()!.likesCount }} отметок</span>
+      @if (isLoading()) {
+        <div class="page-state">
+          {{ 'texture-packs.loadingTexturePack' | translate }}
+        </div>
+      } @else if (!pack()) {
+        <div class="page-state page-state--error">
+          <p>{{ errorMessage() | translate }}</p>
+          <button type="button" (click)="load()">
+            {{ 'texture-packs.retry' | translate }}
+          </button>
+        </div>
+      } @else {
+        <header class="pack-header">
+          <div class="pack-header__content">
+            <p class="eyebrow">
+              {{ 'texture-packs.publishedTexturePack' | translate }}
+            </p>
+            <h1>{{ pack()!.name }}</h1>
+            @if (pack()!.description) {
+              <p class="pack-description">{{ pack()!.description }}</p>
             }
+            <div class="pack-meta">
+              <a
+                [routerLink]="['/profile', pack()!.author.id, 'texture-packs']"
+              >
+                {{ pack()!.author.nickname }}
+              </a>
+              <span
+                >{{ total() }} {{ 'texture-packs.textures2' | translate }}</span
+              >
+              @if (isAuthorized()) {
+                <button
+                  class="like-button"
+                  type="button"
+                  [class.active]="isLiked()"
+                  [disabled]="isUpdatingLike()"
+                  [attr.aria-pressed]="isLiked()"
+                  (click)="toggleLike()"
+                >
+                  <svg
+                    [icon]="isLiked() ? 'heart-filled' : 'heart'"
+                    class="svg16"
+                    aria-hidden="true"
+                  ></svg>
+                  {{
+                    isLiked()
+                      ? ('texture-packs.liked' | translate)
+                      : ('texture-packs.like' | translate)
+                  }}
+                  ·
+                  {{ pack()!.likesCount }}
+                </button>
+              } @else {
+                <span
+                  >{{ pack()!.likesCount }}
+                  {{ 'texture-packs.likes' | translate }}</span
+                >
+              }
+            </div>
           </div>
           @if (isAuthorized() && total() > 0) {
             <button
@@ -52,111 +72,129 @@
               type="button"
               (click)="addPackToLibrary()"
             >
-              Сохранить весь набор
+              ????????? ???? ?????
             </button>
           }
-        </div>
-      </header>
+        </header>
 
-      @if (errorMessage()) {
-        <div class="error-message" role="alert">{{ errorMessage() }}</div>
-      }
-
-      <section class="textures-section" aria-labelledby="textures-title">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">Содержимое набора</p>
-            <h2 id="textures-title">Все текстуры</h2>
+        @if (errorMessage()) {
+          <div class="error-message" role="alert">
+            {{ errorMessage() | translate }}
           </div>
-          <span>Показано {{ loadedTotal() }} из {{ total() }}</span>
-        </div>
+        }
 
-        @if (total() === 0) {
-          <p class="textures-section__empty">
-            Автор пока не добавил текстуры в этот набор.
-          </p>
-        }
-        @for (section of sections(); track section.kind) {
-          @if (section.total > 0) {
-            <section
-              class="texture-kind"
-              [attr.aria-labelledby]="'texture-kind-' + section.kind"
+        <section class="textures-section" aria-labelledby="textures-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">
+                {{ 'texture-packs.packContents' | translate }}
+              </p>
+              <h2 id="textures-title">
+                {{ 'texture-packs.allTextures' | translate }}
+              </h2>
+            </div>
+            <span
+              >{{ 'texture-packs.showing' | translate }} {{ loadedTotal() }}
+              {{ 'texture-packs.of' | translate }} {{ total() }}</span
             >
-              <div class="texture-kind__heading">
-                <div>
-                  <h3 [id]="'texture-kind-' + section.kind">
-                    {{ section.title }}
-                  </h3>
-                  <p>{{ section.description }}</p>
-                </div>
-                <span
-                  >Показано {{ section.items.length }} из
-                  {{ section.total }}</span
-                >
-              </div>
-              <div class="texture-grid">
-                @for (texture of section.items; track texture.id) {
-                  <article class="texture-card">
-                    @if (isAuthorized()) {
-                      <wm-popover
-                        class="texture-card__actions"
-                        #actions
-                        alignment="end"
-                        ariaLabel="Действия с текстурой"
-                      >
-                        <button
-                          wmPopoverTrigger
-                          class="texture-actions-trigger"
-                          type="button"
-                          [attr.aria-label]="
-                            'Действия с текстурой «' + texture.name + '»'
-                          "
-                          aria-haspopup="menu"
-                          [attr.aria-expanded]="actions.isOpen()"
-                        >
-                          <span aria-hidden="true">⋯</span>
-                        </button>
-                        <div wmPopoverContent>
-                          <button
-                            class="texture-action"
-                            type="button"
-                            role="menuitem"
-                            (click)="addToLibrary(texture)"
-                          >
-                            Добавить к себе
-                          </button>
-                        </div>
-                      </wm-popover>
-                    }
-                    <div class="texture-card__preview">
-                      <img [src]="texture.fileUrl" [alt]="texture.name" />
-                    </div>
-                    <div class="texture-card__body">
-                      <h4 [title]="texture.name">{{ texture.name }}</h4>
-                      <p>
-                        {{ texture.displaySize }}
-                        @if (texture.width && texture.height) {
-                          · {{ texture.width }}×{{ texture.height }}
-                        }
-                      </p>
-                    </div>
-                  </article>
-                }
-              </div>
-              @if (section.hasMore) {
-                <button
-                  class="load-more-button"
-                  type="button"
-                  [disabled]="loadingMoreKind() !== null"
-                  (click)="loadMore(section.kind)"
-                >
-                  {{ section.loadingMore ? 'Загружаем…' : 'Показать ещё' }}
-                </button>
-              }
-            </section>
+          </div>
+
+          @if (total() === 0) {
+            <p class="textures-section__empty">
+              {{
+                'texture-packs.theCreatorHasNotAddedAnyTexturesToThis'
+                  | translate
+              }}
+            </p>
           }
-        }
-      </section>
-    }
-  </div>
-</main>
+          @for (section of sections(); track section.kind) {
+            @if (section.total > 0) {
+              <section
+                class="texture-kind"
+                [attr.aria-labelledby]="'texture-kind-' + section.kind"
+              >
+                <div class="texture-kind__heading">
+                  <div>
+                    <h3 [id]="'texture-kind-' + section.kind">
+                      {{ section.title | translate }}
+                    </h3>
+                    <p>{{ section.description | translate }}</p>
+                  </div>
+                  <span
+                    >{{ 'texture-packs.showing' | translate }}
+                    {{ section.items.length }}
+                    {{ 'texture-packs.of' | translate }}
+                    {{ section.total }}</span
+                  >
+                </div>
+                <div class="texture-grid">
+                  @for (texture of section.items; track texture.id) {
+                    <article class="texture-card">
+                      @if (isAuthorized()) {
+                        <wm-popover
+                          class="texture-card__actions"
+                          #actions
+                          alignment="end"
+                          ariaLabel="Действия с текстурой"
+                        >
+                          <button
+                            wmPopoverTrigger
+                            class="texture-actions-trigger"
+                            type="button"
+                            [attr.aria-label]="
+                              'Действия с текстурой «' + texture.name + '»'
+                            "
+                            aria-haspopup="menu"
+                            [attr.aria-expanded]="actions.isOpen()"
+                          >
+                            <span aria-hidden="true">⋯</span>
+                          </button>
+                          <div wmPopoverContent>
+                            <button
+                              class="texture-action"
+                              type="button"
+                              role="menuitem"
+                              (click)="addToLibrary(texture)"
+                            >
+                              Добавить к себе
+                            </button>
+                          </div>
+                        </wm-popover>
+                      }
+                      <div class="texture-card__preview">
+                        <img [src]="texture.fileUrl" [alt]="texture.name" />
+                      </div>
+                      <div class="texture-card__body">
+                        <h4 [title]="texture.name">{{ texture.name }}</h4>
+                        <p>
+                          {{ texture.displaySize }}
+                          @if (texture.width && texture.height) {
+                            · {{ texture.width }}×{{ texture.height }}
+                          }
+                        </p>
+                      </div>
+                    </article>
+                  }
+                </div>
+                @if (section.hasMore) {
+                  <button
+                    class="load-more-button"
+                    type="button"
+                    [disabled]="loadingMoreKind() !== null"
+                    (click)="loadMore(section.kind)"
+                  >
+                    {{
+                      section.loadingMore
+                        ? ('texture-packs.loading' | translate)
+                        : ('texture-packs.showMore' | translate)
+                    }}
+                  </button>
+                }
+              </section>
+            }
+          }
+        </section>
+      }
+    </div>
+  </main>
+</ng-container>

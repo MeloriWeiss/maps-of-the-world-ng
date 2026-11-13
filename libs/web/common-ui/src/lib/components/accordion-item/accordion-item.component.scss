@@ -1,0 +1,46 @@
+:host {
+  display: block;
+}
+
+.accordion-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--bg-card-color);
+  color: var(--text-primary-color);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.accordion-trigger:hover {
+  opacity: 0.85;
+}
+
+.accordion-trigger:focus-visible {
+  outline: 2px solid var(--accent-main-color);
+  outline-offset: 3px;
+}
+
+.accordion-arrow {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-right: 2px solid var(--text-secondary-color);
+  border-bottom: 2px solid var(--text-secondary-color);
+  transform: rotate(-45deg);
+  transition: transform 0.3s ease;
+}
+
+.accordion-arrow.is-expanded {
+  transform: rotate(45deg);
+}

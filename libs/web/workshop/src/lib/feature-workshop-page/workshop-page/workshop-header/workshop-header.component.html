@@ -1,5 +1,5 @@
 <header class="controls__header">
-  <a routerLink="/" title="На главную">
+  <a routerLink="/" [attr.title]="'workshop.home' | translate">
     <img
       class="controls__logo"
       src="/assets/imgs/new-logo.png"
@@ -9,11 +9,13 @@
 
   @if (persistence.isReadOnly()) {
     <div class="controls__viewer">
-      <span class="controls__viewer-badge">Только просмотр</span>
+      <span class="controls__viewer-badge">{{
+        'workshop.viewOnly' | translate
+      }}</span>
       <strong>{{ persistence.mapName() }}</strong>
     </div>
     <div class="controls__viewer-actions">
-      <a routerLink="/maps">Вернуться к картам</a>
+      <a routerLink="/maps">{{ 'workshop.backToMaps' | translate }}</a>
       @if (persistence.isAuthorized()) {
         <button
           class="controls__like-button"
@@ -33,7 +35,10 @@
           {{ persistence.publishedMapLikesCount() }}
         </button>
       } @else {
-        <span>{{ persistence.publishedMapLikesCount() }} отметок</span>
+        <span
+          >{{ persistence.publishedMapLikesCount() }}
+          {{ 'workshop.likes' | translate }}</span
+        >
       }
       <button
         type="button"
@@ -41,7 +46,9 @@
         (click)="saveCopy()"
       >
         {{
-          persistence.busy() ? 'Сохраняем…' : 'Сохранить копию в мои черновики'
+          persistence.busy()
+            ? ('workshop.saving' | translate)
+            : ('workshop.saveACopyToMyDrafts' | translate)
         }}
       </button>
       @if (persistence.status()) {
@@ -51,24 +58,24 @@
   } @else {
     <wm-popover
       alignment="start"
-      ariaLabel="Меню карты"
+      [ariaLabel]="'workshop.mapMenu' | translate"
       [closeOnContentClick]="false"
     >
       <button
         wmPopoverTrigger
         class="controls__menu-trigger"
         type="button"
-        aria-label="Открыть меню карты"
-        title="Меню карты"
+        [attr.aria-label]="'workshop.openMapMenu' | translate"
+        [attr.title]="'workshop.mapMenu' | translate"
       >
         <span></span><span></span><span></span>
       </button>
 
       <section wmPopoverContent class="controls__map-menu">
-        <h2>Карта</h2>
+        <h2>{{ 'workshop.map' | translate }}</h2>
 
         <label>
-          <span>Название</span>
+          <span>{{ 'workshop.name' | translate }}</span>
           <input
             type="text"
             maxlength="120"
@@ -78,7 +85,7 @@
         </label>
 
         <label>
-          <span>Описание</span>
+          <span>{{ 'workshop.description' | translate }}</span>
           <textarea
             maxlength="1000"
             rows="4"
@@ -88,25 +95,29 @@
         </label>
 
         <div class="controls__map-menu-actions">
-          <button type="button" (click)="createMap()">Новая карта</button>
+          <button type="button" (click)="createMap()">
+            {{ 'workshop.newMap' | translate }}
+          </button>
           <button
             type="button"
             [disabled]="persistence.busy()"
             (click)="saveMap()"
           >
-            Сохранить
+            {{ 'workshop.save' | translate }}
           </button>
           <button
             type="button"
             [disabled]="persistence.busy() || !persistence.mapId()"
             (click)="loadMap()"
           >
-            Перезагрузить
+            {{ 'workshop.reload' | translate }}
           </button>
-          <button type="button" (click)="clearCanvas()">Очистить холст</button>
+          <button type="button" (click)="clearCanvas()">
+            {{ 'workshop.clearCanvas' | translate }}
+          </button>
         </div>
 
-        <a routerLink="/maps">Вернуться к картам</a>
+        <a routerLink="/maps">{{ 'workshop.backToMaps' | translate }}</a>
 
         @if (persistence.status()) {
           <p class="controls__map-menu-status">{{ persistence.status() }}</p>
@@ -117,8 +128,8 @@
     <div class="controls__history">
       <button
         type="button"
-        aria-label="Отменить"
-        title="Отменить"
+        [attr.aria-label]="'workshop.undo' | translate"
+        [attr.title]="'workshop.undo' | translate"
         [disabled]="mode.isReadOnly() || !history.canUndo()"
         (click)="undo()"
       >
@@ -126,8 +137,8 @@
       </button>
       <button
         type="button"
-        aria-label="Повторить"
-        title="Повторить"
+        [attr.aria-label]="'workshop.redo' | translate"
+        [attr.title]="'workshop.redo' | translate"
         [disabled]="mode.isReadOnly() || !history.canRedo()"
         (click)="redo()"
       >
@@ -139,9 +150,11 @@
 
     <div class="controls__map">
       <wm-searchable-select
-        ariaLabel="Выбрать карту для редактирования"
-        searchPlaceholder="Поиск карты"
-        emptyText="Карты не найдены"
+        [clearSearchLabel]="'common.select.clear' | translate"
+        [placeholder]="'common.select.placeholder' | translate"
+        [ariaLabel]="'workshop.selectAMapToEdit' | translate"
+        [searchPlaceholder]="'workshop.searchMaps' | translate"
+        [emptyText]="'workshop.noMapsFound' | translate"
         [options]="mapOptions()"
         [value]="persistence.mapId()"
         [disabled]="persistence.busy()"
@@ -159,7 +172,7 @@
         [disabled]="persistence.busy() || generating()"
         (click)="generateWorld()"
       >
-        Генерация мира
+        {{ 'workshop.generate' | translate }}
       </button>
       @if (generationStatus()) {
         <span class="controls__status">{{ generationStatus() }}</span>

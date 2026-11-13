@@ -10,7 +10,7 @@ import {
 import { A11yModule } from '@angular/cdk/a11y';
 import { ModalService } from '../base-modal/modal.service';
 import { BaseModalComponent } from '../base-modal/base-modal.component';
-import { ModalClose } from '@wm/web/data-access/shared';
+import type { ModalClose } from '../base-modal/modal.types';
 
 /** Запрашивает подтверждение перед выполнением действия. */
 @Component({

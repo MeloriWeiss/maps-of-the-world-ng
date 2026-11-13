@@ -2,20 +2,24 @@
   <div class="section-heading">
     <div>
       <span class="step-number">01</span>
-      <h2 id="pack-details-title">Название и описание</h2>
+      <h2 id="pack-details-title">
+        {{ 'texture-packs.nameAndDescription' | translate }}
+      </h2>
     </div>
     @if (form().dirty) {
-      <span class="unsaved-badge">Есть несохранённые изменения</span>
+      <span class="unsaved-badge">{{
+        'texture-packs.unsavedChanges' | translate
+      }}</span>
     }
   </div>
 
   <form class="details-form" [formGroup]="form()" (ngSubmit)="submitted.emit()">
     <label>
-      <span>Название</span>
+      <span>{{ 'texture-packs.name' | translate }}</span>
       <input formControlName="name" maxlength="120" />
     </label>
     <label>
-      <span>Описание</span>
+      <span>{{ 'texture-packs.description' | translate }}</span>
       <textarea
         formControlName="description"
         maxlength="500"
@@ -23,7 +27,11 @@
       ></textarea>
     </label>
     <button type="submit" [disabled]="form().invalid || saving()">
-      {{ saving() ? 'Сохраняем…' : 'Сохранить изменения' }}
+      {{
+        saving()
+          ? ('texture-packs.saving' | translate)
+          : ('texture-packs.saveChanges' | translate)
+      }}
     </button>
   </form>
 </section>

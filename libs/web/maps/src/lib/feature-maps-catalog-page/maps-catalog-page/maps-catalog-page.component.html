@@ -1,117 +1,148 @@
-<main class="maps-catalog">
-  <div class="container">
-    <header class="catalog-header">
-      <div>
-        <p class="eyebrow">Открытая библиотека</p>
-        <h1>Карты сообщества</h1>
-        <p class="catalog-description">
-          Исследуйте опубликованные миры других авторов и находите идеи для
-          собственных карт.
-        </p>
-      </div>
-      @if (total() > pageSize) {
-        <wm-pagination class="catalog-pagination--header"></wm-pagination>
-      }
-    </header>
+<ng-container *wmTranslations>
+  <main class="maps-catalog">
+    <div class="container">
+      <header class="catalog-header">
+        <div>
+          <p class="eyebrow">{{ 'maps.publicLibrary' | translate }}</p>
+          <h1>{{ 'maps.communityMaps' | translate }}</h1>
+          <p class="catalog-description">
+            {{
+              'maps.exploreWorldsPublishedByOtherCreatorsAndFindInspiration'
+                | translate
+            }}
+          </p>
+        </div>
+        @if (total() > pageSize) {
+          <wm-pagination
+            [pageLabel]="'common.pagination.page' | translate"
+            [omittedLabel]="'common.pagination.omitted' | translate"
+            [nextLabel]="'common.pagination.next' | translate"
+            [previousLabel]="'common.pagination.previous' | translate"
+            class="catalog-pagination--header"
+          ></wm-pagination>
+        }
+      </header>
 
-    @if (isLoading() && maps().length === 0) {
-      <div class="catalog-state">Загружаем опубликованные карты…</div>
-    } @else if (hasError() && maps().length === 0) {
-      <div class="catalog-state">
-        <span>Не удалось загрузить каталог.</span>
-        <button type="button" (click)="load()">Повторить</button>
-      </div>
-    } @else if (maps().length === 0) {
-      <wm-empty-state
-        title="Опубликованных карт пока нет"
-        description="Когда авторы поделятся своими мирами, они появятся в этой библиотеке."
-      >
-        <a [routerLink]="['/workshop']" [queryParams]="{ new: true }">
-          Создать первую карту
-        </a>
-      </wm-empty-state>
-    } @else {
-      <section
-        class="catalog-grid"
-        aria-label="Опубликованные карты"
-        [class.catalog-grid--loading]="isLoading()"
-        [attr.aria-busy]="isLoading()"
-      >
-        @for (map of maps(); track map.id) {
-          <article class="map-card">
-            <a
-              class="map-card__preview-link"
-              [routerLink]="['/workshop']"
-              [queryParams]="{ viewMapId: map.id }"
-              [attr.aria-label]="'Открыть карту «' + map.name + '»'"
-            >
-              <img
-                class="map-card__image"
-                src="/assets/imgs/old-map-card.png"
-                alt=""
-              />
-            </a>
-            <div class="map-card__body">
-              <div>
-                <h2>
+      @if (isLoading() && maps().length === 0) {
+        <div class="catalog-state">
+          {{ 'maps.loadingPublishedMaps' | translate }}
+        </div>
+      } @else if (hasError() && maps().length === 0) {
+        <div class="catalog-state">
+          <span>{{ 'maps.couldNotLoadTheCatalogue' | translate }}</span>
+          <button type="button" (click)="load()">
+            {{ 'maps.retry' | translate }}
+          </button>
+        </div>
+      } @else if (maps().length === 0) {
+        <wm-empty-state
+          [title]="'maps.noPublishedMapsYet' | translate"
+          [description]="
+            'maps.worldsWillAppearInThisLibraryWhenCreatorsShare' | translate
+          "
+        >
+          <a [routerLink]="['/workshop']" [queryParams]="{ new: true }">
+            {{ 'maps.createYourFirstMap' | translate }}
+          </a>
+        </wm-empty-state>
+      } @else {
+        <section
+          class="catalog-grid"
+          [attr.aria-label]="'maps.publishedMaps' | translate"
+          [class.catalog-grid--loading]="isLoading()"
+          [attr.aria-busy]="isLoading()"
+        >
+          @for (map of maps(); track map.id) {
+            <article class="map-card">
+              <a
+                class="map-card__preview-link"
+                [routerLink]="['/workshop']"
+                [queryParams]="{ viewMapId: map.id }"
+                [attr.aria-label]="
+                  'maps.map.openLabel' | translate: { name: map.name }
+                "
+              >
+                <img
+                  class="map-card__image"
+                  src="/assets/imgs/old-map-card.png"
+                  alt=""
+                />
+              </a>
+              <div class="map-card__body">
+                <div>
+                  <h2>
+                    <a
+                      [routerLink]="['/workshop']"
+                      [queryParams]="{ viewMapId: map.id }"
+                    >
+                      {{ map.name }}
+                    </a>
+                  </h2>
                   <a
+                    class="author-link"
+                    [routerLink]="['/profile', map.author.id, 'maps']"
+                  >
+                    {{ map.author.nickname }}
+                  </a>
+                </div>
+                @if (map.description) {
+                  <p>{{ map.description }}</p>
+                }
+                <footer class="map-card__footer">
+                  <a
+                    class="open-map-link"
                     [routerLink]="['/workshop']"
                     [queryParams]="{ viewMapId: map.id }"
                   >
-                    {{ map.name }}
+                    {{ 'maps.openMap2' | translate }}
                   </a>
-                </h2>
-                <a
-                  class="author-link"
-                  [routerLink]="['/profile', map.author.id, 'maps']"
-                >
-                  {{ map.author.nickname }}
-                </a>
-              </div>
-              @if (map.description) {
-                <p>{{ map.description }}</p>
-              }
-              <footer class="map-card__footer">
-                <a
-                  class="open-map-link"
-                  [routerLink]="['/workshop']"
-                  [queryParams]="{ viewMapId: map.id }"
-                >
-                  Открыть карту
-                </a>
-                <div class="map-card__metrics">
-                  @if (isAuthorized()) {
-                    <button
-                      class="map-card__like"
-                      type="button"
-                      [class.active]="map.isLiked"
-                      [disabled]="updatingLikeIds().has(map.id)"
-                      [attr.aria-pressed]="map.isLiked"
-                      (click)="toggleLike(map)"
-                    >
+                  <div class="map-card__metrics">
+                    @if (isAuthorized()) {
+                      <button
+                        class="map-card__like"
+                        type="button"
+                        [class.active]="map.isLiked"
+                        [disabled]="updatingLikeIds().has(map.id)"
+                        [attr.aria-pressed]="map.isLiked"
+                        (click)="toggleLike(map)"
+                      >
+                        <svg
+                          [icon]="map.isLiked ? 'heart-filled' : 'heart'"
+                          class="svg16"
+                          aria-hidden="true"
+                        ></svg>
+                        {{ map.likesCount }}
+                      </button>
+                    } @else {
+                      <span
+                        >{{ map.likesCount }}
+                        {{ 'maps.likes' | translate }}</span
+                      >
+                    }
+                    <div class="map-card__comments">
                       <svg
-                        [icon]="map.isLiked ? 'heart-filled' : 'heart'"
+                        icon="messages"
                         class="svg16"
                         aria-hidden="true"
                       ></svg>
-                      {{ map.likesCount }}
-                    </button>
-                  } @else {
-                    <span>{{ map.likesCount }} отметок</span>
-                  }
-                  <div class="map-card__comments">
-                    <svg icon="messages" class="svg16" aria-hidden="true"></svg>
-                    <span>{{ map.commentsCount }}</span>
+                      <span>{{ map.commentsCount }}</span>
+                    </div>
                   </div>
-                </div>
-              </footer>
-            </div>
-          </article>
+                </footer>
+              </div>
+            </article>
+          }
+        </section>
+        @if (total() > pageSize) {
+          <wm-pagination
+            [pageLabel]="'common.pagination.page' | translate"
+            [omittedLabel]="'common.pagination.omitted' | translate"
+            [nextLabel]="'common.pagination.next' | translate"
+            [previousLabel]="'common.pagination.previous' | translate"
+            class="catalog-pagination"
+          ></wm-pagination>
         }
-      </section>
-      @if (total() > pageSize) {
-        <wm-pagination class="catalog-pagination"></wm-pagination>
       }
-    }
-  </div>
-</main>
+    </div>
+  </main>
+</ng-container>

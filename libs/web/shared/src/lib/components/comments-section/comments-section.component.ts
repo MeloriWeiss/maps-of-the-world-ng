@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../i18n/pipes/translate.pipe';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,7 +13,12 @@ import { CommentItem } from '@wm/web/data-access/shared';
 /** Общий список комментариев с формой добавления и управлением ветками. */
 @Component({
   selector: 'wm-comments-section',
-  imports: [ReactiveFormsModule, CommentInputComponent, CommentComponent],
+  imports: [
+    TranslatePipe,
+    ReactiveFormsModule,
+    CommentInputComponent,
+    CommentComponent,
+  ],
   templateUrl: './comments-section.component.html',
   styleUrl: './comments-section.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,3 +1,4 @@
+import { TranslatePipe, I18nService, TranslationService } from '@wm/web/shared';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -22,13 +23,16 @@ import { SuccessToastComponent, ToastService } from '@wm/web/common-ui';
 
 /** Форма редактирования публичных данных профиля. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-profile-page-edit',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [TranslatePipe, ReactiveFormsModule, RouterLink],
   templateUrl: './profile-page-edit.component.html',
   styleUrl: './profile-page-edit.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfilePageEditComponent {
+  readonly translations = inject(TranslationService);
+  readonly uiLanguage = inject(I18nService).language;
   #profileService = inject(ProfileService);
   #currentAccountStore = inject(CurrentAccountStore);
   #toastService = inject(ToastService);
@@ -67,7 +71,10 @@ export class ProfilePageEditComponent {
             bio: account.bio ?? '',
           });
         },
-        error: () => this.statusMessage.set('Не удалось загрузить профиль.'),
+        error: () =>
+          this.statusMessage.set(
+            this.translations.translate('profile.couldNotLoadProfile'),
+          ),
       });
   }
 
@@ -97,13 +104,16 @@ export class ProfilePageEditComponent {
             bio: account.bio ?? null,
           });
           this.#toastService.show(SuccessToastComponent, {
-            message: 'Изменения профиля сохранены',
+            message: this.translations.translate('profile.profileChangesSaved'),
           });
           void this.#router.navigate(['../maps'], {
             relativeTo: this.#route,
           });
         },
-        error: () => this.statusMessage.set('Не удалось сохранить профиль.'),
+        error: () =>
+          this.statusMessage.set(
+            this.translations.translate('profile.couldNotSaveProfile'),
+          ),
       });
   }
 }

@@ -1,0 +1,60 @@
+import type { HomeTranslationKey } from './home-translations.types';
+
+/** Английский словарь главной с проверкой полноты относительно русского. */
+export const HOME_EN = {
+  'hero.eyebrow': 'Maps where stories begin',
+  'hero.title': 'Create a world',
+  'hero.titleAccent': 'they will remember',
+  'hero.description':
+    'Build atmospheric maps for tabletop role-playing games with ready-made textures, share them with the community, and lead your players into adventure.',
+  'hero.workshop': 'Open the workshop',
+  'hero.explore': 'Explore maps',
+  'hero.featuresLabel': 'Editor features',
+  'hero.browser': 'Works in your browser',
+  'hero.export': 'High-quality export',
+  'atlas.label': 'Interactive atlas of possibilities',
+  'atlas.imageAlt': 'A fantasy map created in GameMaster Helper',
+  'atlas.mapsLabel': 'Browse community maps',
+  'atlas.maps': 'Community maps',
+  'atlas.texturesLabel': 'Browse texture packs',
+  'atlas.textures': 'Texture packs',
+  'atlas.startLabel': 'Start creating a map',
+  'atlas.start': 'Start here',
+  'atlas.worldCreated': 'WORLD CREATED',
+  'atlas.storiesAhead': 'STORIES AHEAD',
+  'stats.label': 'Platform benefits',
+  'stats.export': 'map export',
+  'stats.ideas': 'room for ideas',
+  'stats.community': 'vibrant community',
+  'stats.journeyStart': 'From the first sketch',
+  'stats.journeyEnd': 'to an entire world',
+  'story.eyebrow': 'Your journey',
+  'story.title': 'Everything you need',
+  'story.titleAccent': 'to bring an idea to life',
+  'story.sketchTitle': 'Sketch your world',
+  'story.sketchDescription':
+    'Place landscapes, roads, and details in an easy-to-use online editor.',
+  'story.atmosphereTitle': 'Set the mood',
+  'story.atmosphereDescription':
+    'Use community texture packs for any setting and atmosphere.',
+  'story.shareTitle': 'Share your story',
+  'story.shareDescription':
+    'Publish your work, gather feedback, and inspire other game masters.',
+  'featured.eyebrow': 'Community atlas',
+  'featured.title': 'Worlds ready',
+  'featured.titleAccent': 'for adventure',
+  'featured.catalog': 'Browse the full catalog',
+  'featured.mapAlt': 'Map “{{name}}”',
+  'featured.likes': 'Likes',
+  'featured.comments': 'Comments',
+  'featured.emptyTitle': 'The atlas awaits its explorers',
+  'featured.emptyDescription':
+    'Create and publish a map — it could be the first in this collection.',
+  'featured.create': 'Create a map',
+  'manifesto.eyebrow': 'For those who lead the way',
+  'manifesto.title': 'Your story deserves',
+  'manifesto.titleAccent': 'a world of its own',
+  'manifesto.description':
+    'Whether you are preparing your first game or have run a campaign for years, GameMaster Helper gives you more time for what matters — your story.',
+  'manifesto.start': 'Begin your journey',
+} satisfies Readonly<Record<HomeTranslationKey, string>>;

@@ -6,7 +6,7 @@ import {
 } from '@angular/core';
 import { outputToObservable } from '@angular/core/rxjs-interop';
 import { Observable, of } from 'rxjs';
-import { BaseObject, ModalClose } from '@wm/web/data-access/shared';
+import type { ModalInputs, ModalClose } from './modal.types';
 
 /** Открывает модальные окна и возвращает результат взаимодействия с ними. */
 @Injectable({
@@ -20,7 +20,7 @@ export class ModalService {
     this.#container = vcr;
   }
 
-  show<T, R extends BaseObject = BaseObject>(
+  show<T, R extends ModalInputs = ModalInputs>(
     modalComponent: Type<ModalClose>,
     inputs?: R,
   ): Observable<T | undefined> {

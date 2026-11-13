@@ -48,9 +48,7 @@ export class AccountSettingsStore {
       .subscribe({
         next: ({ sessions }) => this.#sessions.set(sessions),
         error: () =>
-          this.sessionError.set(
-            'Не удалось загрузить сессии. Попробуйте ещё раз.',
-          ),
+          this.sessionError.set('profile.couldNotLoadSessionsPleaseTryAgain'),
       });
   }
 
@@ -74,13 +72,11 @@ export class AccountSettingsStore {
           );
           this.confirmationId.set(null);
           this.sessionSuccess.set(
-            'Сессия завершена. На этом устройстве потребуется войти заново.',
+            'profile.sessionEndedYouWillNeedToLogInAgain',
           );
         },
         error: () =>
-          this.sessionError.set(
-            'Не удалось завершить сессию. Попробуйте ещё раз.',
-          ),
+          this.sessionError.set('profile.couldNotEndSessionPleaseTryAgain'),
       });
   }
 
@@ -96,7 +92,7 @@ export class AccountSettingsStore {
           );
           this.confirmationId.set(null);
           this.passwordSuccess.set(
-            'Пароль изменён. Все остальные сессии завершены.',
+            'profile.passwordChangedAllOtherSessionsHaveEnded',
           );
         },
         error: (error: unknown) =>
@@ -119,5 +115,5 @@ function passwordErrorMessage(error: unknown) {
         return body.message.join('. ');
     }
   }
-  return 'Не удалось изменить пароль. Попробуйте ещё раз.';
+  return 'profile.couldNotChangePasswordPleaseTryAgain';
 }

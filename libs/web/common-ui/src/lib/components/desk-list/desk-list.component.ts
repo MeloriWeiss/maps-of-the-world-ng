@@ -18,6 +18,11 @@ import { NgTemplateOutlet } from '@angular/common';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DeskListComponent {
+  /** Подписи вложенной пагинации предоставляет владелец раздела. */
+  readonly previousPageLabel = input('Предыдущая страница');
+  readonly nextPageLabel = input('Следующая страница');
+  readonly omittedPagesLabel = input('Пропущенные страницы');
+  readonly pageLabel = input('Страница');
   @ContentChild('sidebar', { read: TemplateRef })
   sidebarTemplate: TemplateRef<unknown> | null = null;
 

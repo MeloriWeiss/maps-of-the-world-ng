@@ -1,3 +1,4 @@
+import { BROWSER_STORAGE_KEYS } from '@wm/web/data-access/shared';
 import { TestBed } from '@angular/core/testing';
 
 import { ThemeService } from './theme.service';
@@ -9,7 +10,7 @@ describe('ThemeService', () => {
   });
 
   it('uses the saved theme when it is supported', () => {
-    localStorage.setItem('theme', 'steampunk');
+    localStorage.setItem(BROWSER_STORAGE_KEYS.local.theme, 'steampunk');
     mockSystemDarkTheme(false);
 
     const service = TestBed.inject(ThemeService);
@@ -18,14 +19,14 @@ describe('ThemeService', () => {
   });
 
   it('uses the system theme when the saved theme is not supported', () => {
-    localStorage.setItem('theme', 'unknown-theme');
+    localStorage.setItem(BROWSER_STORAGE_KEYS.local.theme, 'unknown-theme');
     mockSystemDarkTheme(true);
 
     const service = TestBed.inject(ThemeService);
     TestBed.flushEffects();
 
     expect(service.currentTheme()).toBe('dark');
-    expect(localStorage.getItem('theme')).toBe('dark');
+    expect(localStorage.getItem(BROWSER_STORAGE_KEYS.local.theme)).toBe('dark');
     expect(document.documentElement.dataset['theme']).toBe('dark');
   });
 });

@@ -1,0 +1,10 @@
+@if (failed()) {
+  <div role="alert">
+    <p>{{ 'common.i18n.loadError' | translate }}</p>
+    <button type="button" (click)="retry.emit()">
+      {{ 'common.actions.retry' | translate }}
+    </button>
+  </div>
+} @else {
+  <p role="status">{{ 'common.status.loading' | translate }}</p>
+}

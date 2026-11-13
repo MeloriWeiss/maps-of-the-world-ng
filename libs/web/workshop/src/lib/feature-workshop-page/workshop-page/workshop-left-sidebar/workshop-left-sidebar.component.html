@@ -1,7 +1,11 @@
 <button
   class="sidebar-toggle"
   type="button"
-  [attr.aria-label]="collapsed() ? 'Открыть инструменты' : 'Скрыть инструменты'"
+  [attr.aria-label]="
+    collapsed()
+      ? ('workshop.openTools' | translate)
+      : ('workshop.hideTools' | translate)
+  "
   (click)="toggleSidebar($event)"
 >
   {{ collapsed() ? '›' : '‹' }}
@@ -14,8 +18,8 @@
       type="button"
       [class.secondary-start]="tool.name === WorkshopTools.PENCIL"
       [class.selected]="currentToolName() === tool.name"
-      [attr.aria-label]="tool.label"
-      [wmTooltip]="tool.label"
+      [attr.aria-label]="tool.label | translate"
+      [wmTooltip]="tool.label | translate"
       wmTooltipPosition="right"
       (click)="setCurrentTool(tool, $event)"
       (contextmenu)="openContextMenu($event, tool)"
@@ -27,7 +31,7 @@
 
 <wm-popover
   appearance="bare"
-  ariaLabel="Настройки инструмента"
+  [ariaLabel]="'workshop.toolSettings' | translate"
   [closeOnContentClick]="false"
   [position]="contextMenu ? { x: contextMenu.x, y: contextMenu.y } : null"
   (openedChange)="onPopoverOpenChange($event)"
@@ -37,21 +41,22 @@
       wmPopoverContent
       class="tool-context-menu"
       role="dialog"
-      aria-label="Настройки инструмента"
+      [attr.aria-label]="'workshop.toolSettings' | translate"
       (mousedown)="$event.stopPropagation()"
       (contextmenu)="$event.preventDefault()"
     >
       <div class="tool-context-menu__title">
-        <span>{{ menu.label }}</span>
+        <span>{{ menu.label | translate }}</span>
         <button type="button" (click)="closeContextMenu()">×</button>
       </div>
 
       <div class="tool-context-menu__content">
         @if (menu.tool === WorkshopTools.ERASER) {
           <div class="tool-context-menu__field">
-            <span>Стирание на активном слое</span>
+            <span>{{ 'workshop.eraseOnTheActiveLayer' | translate }}</span>
             <wm-select
-              ariaLabel="Режим стирания"
+              [placeholder]="'common.select.placeholder' | translate"
+              [ariaLabel]="'workshop.eraserMode' | translate"
               [value]="
                 workshopSettingsService.eraserObjectsOnly ? 'whole' : 'parts'
               "
@@ -59,25 +64,31 @@
             >
               <wm-option
                 value="parts"
-                label="Части мазков и отдельные изображения"
-                >Части мазков и отдельные изображения</wm-option
+                [label]="
+                  'workshop.partsOfStrokesAndIndividualImages' | translate
+                "
+                >{{
+                  'workshop.partsOfStrokesAndIndividualImages' | translate
+                }}</wm-option
               >
-              <wm-option value="whole" label="Объекты целиком"
-                >Объекты целиком</wm-option
+              <wm-option
+                value="whole"
+                [label]="'workshop.wholeObjects' | translate"
+                >{{ 'workshop.wholeObjects' | translate }}</wm-option
               >
             </wm-select>
           </div>
         }
         @if (menu.tool === WorkshopTools.TEXT) {
           <label class="tool-context-menu__field"
-            ><span>Текст</span>
+            ><span>{{ 'workshop.text' | translate }}</span>
             <input
               type="text"
               [(ngModel)]="workshopSettingsService.textStyle.defaultText"
             />
           </label>
           <label class="tool-context-menu__field"
-            ><span>Размер текста</span>
+            ><span>{{ 'workshop.textSize' | translate }}</span>
             <input
               type="number"
               min="1"
@@ -87,7 +98,7 @@
         }
 
         <label class="tool-context-menu__field">
-          <span>Размер кисти в единицах мира</span>
+          <span>{{ 'workshop.brushSizeInWorldUnits' | translate }}</span>
           <div class="tool-context-menu__range">
             <input
               type="range"
@@ -106,7 +117,7 @@
 
         <label class="tool-context-menu__field">
           <span>
-            Непрозрачность:
+            {{ 'workshop.opacity' | translate }}
             {{
               workshopSettingsService.shapeStyle.opacity * 100 | number: '1.0-0'
             }}
@@ -122,7 +133,7 @@
         </label>
 
         <label class="tool-context-menu__field tool-context-menu__color">
-          <span>Цвет линии</span>
+          <span>{{ 'workshop.lineColour' | translate }}</span>
           <input
             type="color"
             [ngModel]="
@@ -133,7 +144,7 @@
         </label>
 
         <label class="tool-context-menu__field tool-context-menu__color">
-          <span>Заливка</span>
+          <span>{{ 'workshop.fill' | translate }}</span>
           <input
             type="color"
             [ngModel]="workshopSettingsService.toolStyles[menu.tool].fillColor"
@@ -146,10 +157,13 @@
           menu.tool === WorkshopTools.STAMP
         ) {
           <div class="texture-pack-select">
-            <span>Текстур-пак</span>
+            <span>{{ 'workshop.texturePack' | translate }}</span>
             <wm-searchable-select
-              ariaLabel="Текстур-пак"
-              searchPlaceholder="Поиск текстур-пака"
+              [clearSearchLabel]="'common.select.clear' | translate"
+              [emptyText]="'common.select.empty' | translate"
+              [placeholder]="'common.select.placeholder' | translate"
+              [ariaLabel]="'workshop.texturePack' | translate"
+              [searchPlaceholder]="'workshop.searchTexturePacks' | translate"
               [options]="packOptions()"
               [value]="selectedTexturePackId()"
               (valueChange)="selectTexturePack($event)"
@@ -160,7 +174,7 @@
             <a
               class="texture-library__upload"
               routerLink="/texture-packs"
-              title="Управление текстур-паками"
+              [attr.title]="'workshop.manageTexturePacks' | translate"
             >
               <span>+</span>
             </a>
@@ -190,20 +204,24 @@
               [disabled]="texturesLoading()"
               (click)="loadMoreTextures()"
             >
-              Показать ещё
+              {{ 'workshop.showMore' | translate }}
             </button>
           }
 
           @if (texturesLoading()) {
-            <p class="texture-library__status">Загрузка библиотеки…</p>
+            <p class="texture-library__status">
+              {{ 'workshop.loadingLibrary' | translate }}
+            </p>
           } @else if (!textures().length) {
             <p class="texture-library__status">
-              Добавьте текстуры в текстур-пак
+              {{ 'workshop.addTexturesToATexturePack' | translate }}
             </p>
           }
 
           @if (textureError()) {
-            <p class="texture-library__error">{{ textureError() }}</p>
+            <p class="texture-library__error">
+              {{ textureError() | translate }}
+            </p>
           }
 
           @if (menu.tool === WorkshopTools.TEXTURE) {
@@ -213,14 +231,14 @@
             ) {
               <div
                 class="texture-preview"
-                aria-label="Предпросмотр текстуры"
+                [attr.aria-label]="'workshop.texturePreview' | translate"
                 [style.background-image]="'url(' + textureUrl + ')'"
               ></div>
             }
 
             <label class="tool-context-menu__field">
               <span>
-                Масштаб текстуры:
+                {{ 'workshop.textureScale' | translate }}
                 {{ workshopSettingsService.textureStyle.textureScale }}
               </span>
               <input
@@ -235,7 +253,7 @@
 
             <label class="tool-context-menu__field">
               <span>
-                Поворот:
+                {{ 'workshop.rotation' | translate }}
                 {{ workshopSettingsService.textureStyle.textureRotation }}°
               </span>
               <input
@@ -250,7 +268,7 @@
           }
           @if (menu.tool === WorkshopTools.STAMP) {
             <label class="tool-context-menu__field"
-              ><span>Ширина изображения</span>
+              ><span>{{ 'workshop.imageWidth' | translate }}</span>
               <input
                 type="number"
                 min="1"
@@ -259,22 +277,27 @@
               />
             </label>
             <div class="tool-context-menu__field">
-              <span>Размещение</span>
+              <span>{{ 'workshop.placement' | translate }}</span>
               <wm-select
-                ariaLabel="Режим размещения изображений"
+                [placeholder]="'common.select.placeholder' | translate"
+                [ariaLabel]="'workshop.imagePlacementMode' | translate"
                 [value]="workshopSettingsService.stampStyle.mode"
                 (valueChange)="setStampMode($event)"
               >
-                <wm-option value="distance" label="По расстоянию"
-                  >По расстоянию</wm-option
+                <wm-option
+                  value="distance"
+                  [label]="'workshop.byDistance' | translate"
+                  >{{ 'workshop.byDistance' | translate }}</wm-option
                 >
-                <wm-option value="time" label="По времени"
-                  >По времени</wm-option
+                <wm-option
+                  value="time"
+                  [label]="'workshop.byTime' | translate"
+                  >{{ 'workshop.byTime' | translate }}</wm-option
                 >
               </wm-select>
             </div>
             <label class="tool-context-menu__field"
-              ><span>Шаг относительно ширины</span>
+              ><span>{{ 'workshop.spacingRelativeToWidth' | translate }}</span>
               <input
                 type="number"
                 min="0.05"
@@ -285,7 +308,7 @@
             </label>
             @if (workshopSettingsService.stampStyle.mode === 'time') {
               <label class="tool-context-menu__field"
-                ><span>Интервал, мс</span>
+                ><span>{{ 'workshop.intervalMs' | translate }}</span>
                 <input
                   type="number"
                   min="40"
@@ -295,7 +318,7 @@
               </label>
             }
             <label class="tool-context-menu__field"
-              ><span>Разброс положения</span>
+              ><span>{{ 'workshop.positionVariation' | translate }}</span>
               <input
                 type="range"
                 min="0"
@@ -305,7 +328,7 @@
               />
             </label>
             <label class="tool-context-menu__field"
-              ><span>Разброс размера</span>
+              ><span>{{ 'workshop.sizeVariation' | translate }}</span>
               <input
                 type="range"
                 min="0"
@@ -315,7 +338,7 @@
               />
             </label>
             <label class="tool-context-menu__field"
-              ><span>Поворот</span>
+              ><span>{{ 'workshop.rotation2' | translate }}</span>
               <input
                 type="range"
                 min="0"
@@ -324,7 +347,7 @@
               />
             </label>
             <label class="tool-context-menu__field"
-              ><span>Разброс поворота</span>
+              ><span>{{ 'workshop.rotationVariation' | translate }}</span>
               <input
                 type="range"
                 min="0"

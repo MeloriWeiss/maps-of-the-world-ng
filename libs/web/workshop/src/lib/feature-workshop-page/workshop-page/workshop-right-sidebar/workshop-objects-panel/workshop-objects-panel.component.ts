@@ -1,3 +1,4 @@
+import { TranslatePipe, I18nService, TranslationService } from '@wm/web/shared';
 import type { LocalObject } from './workshop-objects-panel.component.types';
 import {
   collectVisibleObjects,
@@ -36,9 +37,11 @@ import type { SceneObjectSummary } from '../../../../interfaces/workshop-chunks'
 
 /** Панель поиска, фильтрации и выбора объектов сцены. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-workshop-objects-panel',
   standalone: true,
   imports: [
+    TranslatePipe,
     FormsModule,
     InputComponent,
     SelectComponent,
@@ -51,6 +54,8 @@ import type { SceneObjectSummary } from '../../../../interfaces/workshop-chunks'
   styleUrl: './workshop-objects-panel.component.scss',
 })
 export class WorkshopObjectsPanelComponent {
+  readonly translations = inject(TranslationService);
+  readonly uiLanguage = inject(I18nService).language;
   #storage = inject(WorkshopSceneGraphStorageService);
   #coords = inject(WorkshopCoordsService);
   #shapes = inject(WorkshopShapesService);
@@ -135,7 +140,7 @@ export class WorkshopObjectsPanelComponent {
           })
           .catch(() => {
             if (active && requestId === this.#remoteRequestId)
-              this.remoteError.set('Не удалось загрузить список объектов.');
+              this.remoteError.set('workshop.couldNotLoadObjectList');
           });
       }, 180);
       onCleanup(() => {
@@ -196,9 +201,7 @@ export class WorkshopObjectsPanelComponent {
       })
       .catch(() => {
         if (requestId === this.#remoteRequestId)
-          this.remoteError.set(
-            'Не удалось загрузить следующую страницу объектов.',
-          );
+          this.remoteError.set('workshop.couldNotLoadTheNextPageOfObjects');
       });
   }
 

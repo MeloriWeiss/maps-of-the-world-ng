@@ -1,3 +1,5 @@
+import { FORUM_TRANSLATIONS } from '../i18n/forum-translations';
+import { provideTranslations } from '@wm/web/shared';
 import type { BaseRoutes } from '@wm/web/shared';
 import { ForumPageComponent } from '../feature-forum-page';
 import { ForumDiscussionsListComponent } from '../feature-forum-discussions-list';
@@ -10,6 +12,7 @@ import {
 /** Маршруты страниц форума. */
 export const forumRoutes: BaseRoutes = [
   {
+    providers: [provideTranslations(FORUM_TRANSLATIONS)],
     path: 'sections/:slug',
     component: ForumDiscussionsListComponent,
     data: {
@@ -22,6 +25,7 @@ export const forumRoutes: BaseRoutes = [
     },
   },
   {
+    providers: [provideTranslations(FORUM_TRANSLATIONS)],
     path: 'new',
     component: ForumEditorComponent,
     canActivate: [canActivateAuth],
@@ -35,6 +39,7 @@ export const forumRoutes: BaseRoutes = [
     },
   },
   {
+    providers: [provideTranslations(FORUM_TRANSLATIONS)],
     path: ':id/edit',
     component: ForumEditorComponent,
     canActivate: [canActivateAuth],
@@ -48,6 +53,7 @@ export const forumRoutes: BaseRoutes = [
     },
   },
   {
+    providers: [provideTranslations(FORUM_TRANSLATIONS)],
     path: '',
     component: ForumDiscussionsListComponent,
     data: {
@@ -62,6 +68,7 @@ export const forumRoutes: BaseRoutes = [
     },
   },
   {
+    providers: [provideTranslations(FORUM_TRANSLATIONS)],
     path: ':id',
     component: ForumPageComponent,
     data: {

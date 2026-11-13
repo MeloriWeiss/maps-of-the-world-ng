@@ -4,7 +4,7 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { Mode } from '@wm/web/data-access/mods';
+import type { ModeCardView } from './mode-card.component.types';
 import { CollapsibleDirective } from '../../directives/collapsible.directive';
 import { ImagesSliderComponent } from '../images-slider/images-slider.component';
 import { SvgComponent } from '../svg/svg.component';
@@ -26,7 +26,12 @@ import { RouterLink } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ModeCardComponent {
-  mode = input.required<Mode>();
+  /** Текст демонстрационной карточки и резервный alt локализуются снаружи. */
+  readonly description = input(
+    'Текстуры домов, дорог, окружения и атрибутов деревни дварфов',
+  );
+  readonly imageAlt = input('Превью изображения');
+  mode = input.required<ModeCardView>();
 
   isOpened = signal(false);
 

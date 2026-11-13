@@ -1,16 +1,18 @@
 <header class="admin-content-header">
-  <p class="admin-content-header__eyebrow">Модерация</p>
-  <h1 class="admin-content-header__title">Контент</h1>
+  <p class="admin-content-header__eyebrow">
+    {{ 'admin.moderation' | translate }}
+  </p>
+  <h1 class="admin-content-header__title">{{ 'admin.content' | translate }}</h1>
   <p class="admin-content-header__description">
-    Скрытые материалы недоступны в публичных каталогах, но сохраняются.
+    {{ 'admin.hiddenContentIsUnavailableInPublicCataloguesButIs' | translate }}
   </p>
 </header>
 
 <wm-tabs
   class="admin-content__tabs tabs"
-  [tabs]="tabs"
+  [tabs]="tabs()"
   [activeTab]="activeTab()"
-  ariaLabel="Тип контента"
+  [ariaLabel]="'admin.contentType' | translate"
   (tabChange)="selectTab($event)"
 />
 
@@ -20,64 +22,80 @@
   (ngSubmit)="applyFilters()"
 >
   <label class="content-filters__field">
-    <span class="content-filters__label">Поиск</span>
+    <span class="content-filters__label">{{ 'admin.search' | translate }}</span>
     <input
       class="content-filters__input"
       formControlName="search"
-      placeholder="Название материала"
+      [placeholder]="'admin.contentTitle' | translate"
     />
   </label>
 
   <label class="content-filters__field">
-    <span class="content-filters__label">Автор</span>
+    <span class="content-filters__label">{{ 'admin.author' | translate }}</span>
     <input
       class="content-filters__input"
       formControlName="author"
-      placeholder="Ник автора"
+      [placeholder]="'admin.authorSNickname' | translate"
     />
   </label>
 
   <div class="content-filters__field">
-    <span class="content-filters__label">Видимость</span>
+    <span class="content-filters__label">{{
+      'admin.visibility' | translate
+    }}</span>
 
     <wm-select
       class="content-filters__select"
-      ariaLabel="Фильтр по видимости"
-      placeholder="Все материалы"
+      [ariaLabel]="'admin.filterByVisibility' | translate"
+      [placeholder]="'admin.allContent' | translate"
       [value]="filtersForm.controls.visibility.value"
       (valueChange)="selectVisibility($event)"
     >
-      <wm-option value="" label="Все материалы">Все материалы</wm-option>
-      <wm-option value="visible" label="Видимые">Видимые</wm-option>
-      <wm-option value="hidden" label="Скрытые">Скрытые</wm-option>
+      <wm-option value="" [label]="'admin.allContent' | translate">{{
+        'admin.allContent' | translate
+      }}</wm-option>
+      <wm-option value="visible" [label]="'admin.visible' | translate">{{
+        'admin.visible' | translate
+      }}</wm-option>
+      <wm-option value="hidden" [label]="'admin.hidden' | translate">{{
+        'admin.hidden' | translate
+      }}</wm-option>
     </wm-select>
   </div>
 
   @if (activeTab() !== 'discussions') {
     <div class="content-filters__field">
-      <span class="content-filters__label">Публикация</span>
+      <span class="content-filters__label">{{
+        'admin.publication' | translate
+      }}</span>
 
       <wm-select
         class="content-filters__select"
-        ariaLabel="Фильтр по публикации"
-        placeholder="Все статусы"
+        [ariaLabel]="'admin.filterByPublication' | translate"
+        [placeholder]="'admin.allStatuses' | translate"
         [value]="filtersForm.controls.publication.value"
         (valueChange)="selectPublication($event)"
       >
-        <wm-option value="" label="Все статусы">Все статусы</wm-option>
-        <wm-option value="published" label="Опубликованные"
-          >Опубликованные</wm-option
-        >
-        <wm-option value="draft" label="Черновики">Черновики</wm-option>
+        <wm-option value="" [label]="'admin.allStatuses' | translate">{{
+          'admin.allStatuses' | translate
+        }}</wm-option>
+        <wm-option value="published" [label]="'admin.published' | translate">{{
+          'admin.published' | translate
+        }}</wm-option>
+        <wm-option value="draft" [label]="'admin.drafts' | translate">{{
+          'admin.drafts' | translate
+        }}</wm-option>
       </wm-select>
     </div>
   } @else {
     <label class="content-filters__field">
-      <span class="content-filters__label">Категория</span>
+      <span class="content-filters__label">{{
+        'admin.category' | translate
+      }}</span>
       <input
         class="content-filters__input"
         formControlName="category"
-        placeholder="Название категории"
+        [placeholder]="'admin.categoryName' | translate"
       />
     </label>
   }
@@ -87,7 +105,7 @@
       class="content-filters__btn content-filters__btn--submit"
       type="submit"
     >
-      Применить
+      {{ 'admin.apply' | translate }}
     </button>
 
     <button
@@ -95,30 +113,34 @@
       type="button"
       (click)="resetFilters()"
     >
-      Сбросить
+      {{ 'admin.reset' | translate }}
     </button>
   </div>
 </form>
 
 @if (loadError(); as error) {
   <div class="content-error-banner" role="alert">
-    <span class="content-error-banner__message">{{ error }}</span>
+    <span class="content-error-banner__message">{{ error | translate }}</span>
     <button
       class="content-error-banner__btn"
       type="button"
       (click)="retryLoad()"
     >
-      Повторить
+      {{ 'admin.retry' | translate }}
     </button>
   </div>
 }
 
 @if (actionError(); as error) {
-  <p class="admin-content__action-error" role="alert">{{ error }}</p>
+  <p class="admin-content__action-error" role="alert">
+    {{ error | translate }}
+  </p>
 }
 
 @if (isLoading() && !hasActiveItems()) {
-  <p class="admin-content__loading-text">Загрузка контента…</p>
+  <p class="admin-content__loading-text">
+    {{ 'admin.loadingContent' | translate }}
+  </p>
 }
 
 @if (!isLoading() || hasActiveItems()) {
@@ -129,7 +151,9 @@
       [class.admin-content__section--loading]="isLoading()"
       [attr.aria-busy]="isLoading()"
     >
-      <h2 class="admin-content__section-title">Карты</h2>
+      <h2 class="admin-content__section-title">
+        {{ 'admin.maps' | translate }}
+      </h2>
 
       <div class="admin-content__grid">
         @for (item of maps(); track item.id) {
@@ -145,9 +169,13 @@
             </div>
 
             <div class="content-card__meta">
-              {{ item.isPublished ? 'Опубликована' : 'Черновик' }} ·
-              {{ item.likesCount }} отметок ·
-              {{ item.commentsCount }} комментариев
+              {{
+                item.isPublished
+                  ? ('admin.published2' | translate)
+                  : ('admin.draft' | translate)
+              }}
+              · {{ item.likesCount }} {{ 'admin.likes' | translate }}
+              {{ item.commentsCount }} {{ 'admin.comments' | translate }}
             </div>
 
             <button
@@ -158,15 +186,17 @@
             >
               {{
                 pendingMapId() === item.id
-                  ? 'Сохранение…'
+                  ? ('admin.saving' | translate)
                   : item.isHidden
-                    ? 'Вернуть'
-                    : 'Скрыть'
+                    ? ('admin.restore' | translate)
+                    : ('admin.hide' | translate)
               }}
             </button>
           </article>
         } @empty {
-          <p class="admin-content__empty-text">Карт пока нет.</p>
+          <p class="admin-content__empty-text">
+            {{ 'admin.noMapsYet' | translate }}
+          </p>
         }
       </div>
     </section>
@@ -179,7 +209,9 @@
       [class.admin-content__section--loading]="isLoading()"
       [attr.aria-busy]="isLoading()"
     >
-      <h2 class="admin-content__section-title">Наборы текстур</h2>
+      <h2 class="admin-content__section-title">
+        {{ 'admin.texturePacks' | translate }}
+      </h2>
 
       <div class="admin-content__grid">
         @for (item of texturePacks(); track item.id) {
@@ -195,8 +227,13 @@
             </div>
 
             <div class="content-card__meta">
-              {{ item.isPublished ? 'Опубликован' : 'Черновик' }} ·
-              {{ item._count.textures }} текстур · {{ item.likesCount }} отметок
+              {{
+                item.isPublished
+                  ? ('admin.published3' | translate)
+                  : ('admin.draft' | translate)
+              }}
+              · {{ item._count.textures }} {{ 'admin.textures' | translate }}
+              {{ item.likesCount }} {{ 'admin.likes2' | translate }}
             </div>
 
             <button
@@ -207,15 +244,17 @@
             >
               {{
                 pendingTexturePackId() === item.id
-                  ? 'Сохранение…'
+                  ? ('admin.saving' | translate)
                   : item.isHidden
-                    ? 'Вернуть'
-                    : 'Скрыть'
+                    ? ('admin.restore' | translate)
+                    : ('admin.hide' | translate)
               }}
             </button>
           </article>
         } @empty {
-          <p class="admin-content__empty-text">Наборов пока нет.</p>
+          <p class="admin-content__empty-text">
+            {{ 'admin.noPacksYet' | translate }}
+          </p>
         }
       </div>
     </section>
@@ -228,7 +267,9 @@
       [class.admin-content__section--loading]="isLoading()"
       [attr.aria-busy]="isLoading()"
     >
-      <h2 class="admin-content__section-title">Темы форума</h2>
+      <h2 class="admin-content__section-title">
+        {{ 'admin.forumTopics' | translate }}
+      </h2>
 
       <div class="admin-content__grid">
         @for (item of discussions(); track item.id) {
@@ -245,15 +286,15 @@
             </div>
 
             <div class="content-card__meta">
-              {{ item.likesCount }} отметок ·
-              {{ item.commentsCount }} комментариев
+              {{ item.likesCount }} {{ 'admin.likes' | translate }}
+              {{ item.commentsCount }} {{ 'admin.comments' | translate }}
             </div>
 
             @if (!item.isHidden) {
               <a
                 class="content-card__action-btn"
                 [routerLink]="['/forum', item.id]"
-                >Открыть тему и модерировать ответы</a
+                >{{ 'admin.openTopicAndModerateReplies' | translate }}</a
               >
             }
 
@@ -265,22 +306,28 @@
             >
               {{
                 pendingDiscussionId() === item.id
-                  ? 'Сохранение…'
+                  ? ('admin.saving' | translate)
                   : item.isHidden
-                    ? 'Вернуть'
-                    : 'Скрыть'
+                    ? ('admin.restore' | translate)
+                    : ('admin.hide' | translate)
               }}
             </button>
           </article>
         } @empty {
-          <p class="admin-content__empty-text">Тем форума пока нет.</p>
+          <p class="admin-content__empty-text">
+            {{ 'admin.noForumTopicsYet' | translate }}
+          </p>
         }
       </div>
     </section>
   }
 
   <wm-pagination
+    [pageLabel]="'common.pagination.page' | translate"
+    [omittedLabel]="'common.pagination.omitted' | translate"
+    [nextLabel]="'common.pagination.next' | translate"
+    [previousLabel]="'common.pagination.previous' | translate"
     class="admin-content__pagination pagination"
-    aria-label="Страницы контента"
+    [attr.aria-label]="'admin.contentPages' | translate"
   />
 }

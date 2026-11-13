@@ -1,72 +1,100 @@
 <label class="search"
-  >Поиск объектов
+  >{{ 'workshop.searchObjects' | translate }}
   <wm-input
     type="search"
-    ariaLabel="Поиск объектов по названию"
-    placeholder="Название объекта"
+    [ariaLabel]="'workshop.searchObjectsByName' | translate"
+    [placeholder]="'workshop.objectName' | translate"
     [ngModel]="query()"
     (ngModelChange)="query.set($event ?? ''); limit.set(100)"
   />
 </label>
 <wm-select
-  ariaLabel="Тип объектов"
+  [placeholder]="'common.select.placeholder' | translate"
+  [ariaLabel]="'workshop.objectType' | translate"
   [value]="kind()"
   (valueChange)="setKind($event)"
 >
-  <wm-option value="" label="Все типы">Все типы</wm-option>
-  <wm-option value="texture" label="Покрытия">Покрытия</wm-option>
-  <wm-option value="stamp" label="Изображения">Изображения</wm-option>
-  <wm-option value="text" label="Текст">Текст</wm-option>
-  <wm-option value="line" label="Линии">Линии</wm-option>
-  <wm-option value="rectangle" label="Прямоугольники">Прямоугольники</wm-option>
+  <wm-option value="" [label]="'workshop.allTypes' | translate">{{
+    'workshop.allTypes' | translate
+  }}</wm-option>
+  <wm-option value="texture" [label]="'workshop.terrain' | translate">{{
+    'workshop.terrain' | translate
+  }}</wm-option>
+  <wm-option value="stamp" [label]="'workshop.images' | translate">{{
+    'workshop.images' | translate
+  }}</wm-option>
+  <wm-option value="text" [label]="'workshop.text' | translate">{{
+    'workshop.text' | translate
+  }}</wm-option>
+  <wm-option value="line" [label]="'workshop.lines' | translate">{{
+    'workshop.lines' | translate
+  }}</wm-option>
+  <wm-option value="rectangle" [label]="'workshop.rectangles' | translate">{{
+    'workshop.rectangles' | translate
+  }}</wm-option>
 </wm-select>
 <wm-select
-  ariaLabel="Область поиска"
+  [placeholder]="'common.select.placeholder' | translate"
+  [ariaLabel]="'workshop.searchArea' | translate"
   [value]="scope()"
   (valueChange)="setScope($event)"
 >
-  <wm-option value="viewport" label="В области просмотра"
-    >В области просмотра</wm-option
-  >
-  <wm-option value="map" label="По всей карте">По всей карте</wm-option>
+  <wm-option value="viewport" [label]="'workshop.inViewport' | translate">{{
+    'workshop.inViewport' | translate
+  }}</wm-option>
+  <wm-option value="map" [label]="'workshop.entireMap' | translate">{{
+    'workshop.entireMap' | translate
+  }}</wm-option>
 </wm-select>
 @if (scope() === 'map' && query().trim().length < 2) {
-  <p class="status">Введите минимум две буквы для поиска по всей карте.</p>
+  <p class="status">
+    {{ 'workshop.enterAtLeastTwoLettersToSearchTheEntire' | translate }}
+  </p>
 }
 @if (tooWide() && scope() === 'viewport') {
   <p class="status">
-    Приблизьте карту, чтобы увидеть список объектов в этой области.
+    {{ 'workshop.zoomInToSeeObjectsInThisArea' | translate }}
   </p>
 }
 @if (remoteError()) {
-  <p class="status" role="status">{{ remoteError() }}</p>
+  <p class="status" role="status">{{ remoteError() | translate }}</p>
 }
 @if (chunks.loading()) {
-  <p class="status" role="status">Загружаем детали области…</p>
+  <p class="status" role="status">
+    {{ 'workshop.loadingAreaDetails' | translate }}
+  </p>
 }
 @if (chunks.error()) {
   <p role="status">
     {{ chunks.error() }}
-    <button type="button" (click)="chunks.retry()">Повторить</button>
+    <button type="button" (click)="chunks.retry()">
+      {{ 'workshop.redo' | translate }}
+    </button>
   </p>
 }
 @if (!chunks.canEditViewport() && !chunks.loading()) {
   <button type="button" (click)="chunks.loadViewportDetails()">
-    Показать объекты этой области
+    {{ 'workshop.showObjectsInThisArea' | translate }}
   </button>
 }
-<div class="objects wm-scrollbar" aria-label="Объекты карты">
+<div
+  class="objects wm-scrollbar"
+  [attr.aria-label]="'workshop.mapObjects' | translate"
+>
   @for (item of remoteOnly(); track item.objectId) {
     <div class="object">
       <button type="button" class="name" (click)="focusRemote(item)">
-        <span>{{ item.name || 'Объект' }} · {{ item.kind }}</span>
+        <span
+          >{{ item.name || ('workshop.object' | translate) }} ·
+          {{ item.kind }}</span
+        >
       </button>
       <button
         type="button"
         class="object__action"
         (click)="focusRemote(item)"
-        aria-label="Перейти к объекту на карте"
-        wmTooltip="Перейти к объекту"
+        [attr.aria-label]="'workshop.goToObjectOnMap' | translate"
+        [wmTooltip]="'workshop.goToObject' | translate"
         wmTooltipPosition="left"
       >
         <svg
@@ -95,8 +123,8 @@
         type="button"
         class="object__action"
         (click)="focus(item.node)"
-        aria-label="Перейти к объекту на карте"
-        wmTooltip="Перейти к объекту"
+        [attr.aria-label]="'workshop.goToObjectOnMap' | translate"
+        [wmTooltip]="'workshop.goToObject' | translate"
         wmTooltipPosition="left"
       >
         <svg
@@ -113,10 +141,14 @@
           [class.object__action--locked]="item.node.locked"
           (click)="toggleLock(item.node)"
           [attr.aria-label]="
-            item.node.locked ? 'Разблокировать объект' : 'Заблокировать объект'
+            item.node.locked
+              ? ('workshop.unlockObject' | translate)
+              : ('workshop.lockObject' | translate)
           "
           [wmTooltip]="
-            item.node.locked ? 'Разблокировать объект' : 'Заблокировать объект'
+            item.node.locked
+              ? ('workshop.unlockObject' | translate)
+              : ('workshop.lockObject' | translate)
           "
           wmTooltipPosition="left"
         >
@@ -134,7 +166,7 @@
           (click)="toggle(item.node.id)"
           [attr.aria-expanded]="expanded() === item.node.id"
         >
-          {{ item.count }} шт.
+          {{ item.count }} {{ 'workshop.items' | translate }}
         </button>
       }
     </div>
@@ -146,25 +178,27 @@
             (click)="selectInstance(instance.node, instance.index)"
             [disabled]="readOnly() || instance.node.locked"
           >
-            Изображение {{ instance.index + 1 }} · выделить отдельно
+            {{ 'workshop.image' | translate }} {{ instance.index + 1 }}
+            {{ 'workshop.selectIndividually' | translate }}
           </button>
         }
         <p class="status">
-          До 100 изображений в текущей области. Приблизьте карту для точного
-          выбора.
+          {{ 'workshop.upTo100ImagesInTheCurrentAreaZoom' | translate }}
         </p>
       </div>
     }
   }
   @if (!remoteOnly().length && !shown().length) {
-    <p class="status">Здесь нет подходящих объектов.</p>
+    <p class="status">{{ 'workshop.noMatchingObjectsHere' | translate }}</p>
   }
 </div>
 @if (nextCursor()) {
-  <button type="button" (click)="loadMore()">Показать ещё</button>
+  <button type="button" (click)="loadMore()">
+    {{ 'workshop.showMore' | translate }}
+  </button>
 }
 @if (objects().length > limit()) {
   <button type="button" (click)="limit.set(limit() + 100)">
-    Показать ещё загруженные
+    {{ 'workshop.showMoreLoadedObjects' | translate }}
   </button>
 }

@@ -1,17 +1,17 @@
+import { TranslatePipe, I18nService, TranslationService } from '@wm/web/shared';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
   inject,
   signal,
+  computed,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {
-  AdminAuditViewModel,
-  presentAdminAuditEntry,
-} from './audit-entry.presenter';
+import { presentAdminAuditEntry } from './audit-entry.presenter';
 import type {
   AdminAuditAction,
+  AdminAuditDto,
   AdminAuditTargetType,
 } from '@wm/web/data-access/admin';
 import { AdminService } from '@wm/web/data-access/admin';
@@ -32,8 +32,10 @@ import {
 
 /** Показывает журнал действий с фильтрацией и пагинацией. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-admin-audit',
   imports: [
+    TranslatePipe,
     DatePipe,
     PaginationComponent,
     ReactiveFormsModule,
@@ -49,13 +51,20 @@ import {
   providers: [PaginationService],
 })
 export class AuditComponent {
+  readonly translations = inject(TranslationService);
+  readonly uiLanguage = inject(I18nService).language;
   readonly #adminService = inject(AdminService);
   readonly #destroyRef = inject(DestroyRef);
   readonly #route = inject(ActivatedRoute);
   readonly #router = inject(Router);
   readonly #formBuilder = inject(NonNullableFormBuilder);
   readonly #paginationService = inject(PaginationService);
-  readonly items = signal<AdminAuditViewModel[]>([]);
+  readonly items = signal<AdminAuditDto[]>([]);
+  readonly visibleItems = computed(() =>
+    this.items().map((item) =>
+      presentAdminAuditEntry(item, (key) => this.translations.translate(key)),
+    ),
+  );
   readonly total = signal(0);
   readonly page = signal(1);
   readonly isLoading = signal(false);
@@ -99,7 +108,7 @@ export class AuditComponent {
       .pipe(takeUntilDestroyed(this.#destroyRef))
       .subscribe({
         next: (result) => {
-          this.items.set(result.items.map(presentAdminAuditEntry));
+          this.items.set(result.items);
           this.total.set(result.total);
           this.#paginationService.maxPage.set(
             Math.max(1, Math.ceil(result.total / result.pageSize)),
@@ -107,7 +116,7 @@ export class AuditComponent {
           this.isLoading.set(false);
         },
         error: () => {
-          this.loadError.set('Не удалось загрузить журнал действий.');
+          this.loadError.set('admin.couldNotLoadActivityLog');
           this.isLoading.set(false);
         },
       });

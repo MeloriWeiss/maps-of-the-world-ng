@@ -27,7 +27,7 @@
           (click)="replyRequested.emit(comment().id)"
         >
           <svg icon="messages" class="svg10"></svg>
-          <p>Ответить</p>
+          <p>{{ replyLabel() }}</p>
         </button>
       </div>
     </div>
@@ -38,6 +38,7 @@
       <wm-comment
         [comment]="reply"
         [depth]="depth() + 1"
+        [replyLabel]="replyLabel()"
         (replyRequested)="replyRequested.emit($event)"
       ></wm-comment>
     }

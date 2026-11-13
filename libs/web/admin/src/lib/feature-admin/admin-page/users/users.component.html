@@ -1,45 +1,59 @@
 <!-- Шапка страницы -->
 <header class="user-management-header">
   <div class="user-management-header__info">
-    <p class="user-management-header__eyebrow">Управление доступом</p>
-    <h1 class="user-management-header__title">Пользователи</h1>
-    <p class="user-management-header__counter">Всего: {{ total() }}</p>
+    <p class="user-management-header__eyebrow">
+      {{ 'admin.accessManagement' | translate }}
+    </p>
+    <h1 class="user-management-header__title">
+      {{ 'admin.users' | translate }}
+    </h1>
+    <p class="user-management-header__counter">
+      {{ 'admin.total' | translate }} {{ total() }}
+    </p>
   </div>
 
   <form
     class="user-management-header__search user-search"
     (ngSubmit)="searchUsers()"
   >
-    <label class="user-search__label" for="admin-user-search">Поиск</label>
+    <label class="user-search__label" for="admin-user-search">{{
+      'admin.search' | translate
+    }}</label>
 
     <input
       class="user-search__input"
       id="admin-user-search"
       name="search"
       [(ngModel)]="search"
-      placeholder="Email или имя пользователя"
+      [placeholder]="'admin.emailOrUsername' | translate"
     />
 
-    <button class="user-search__btn" type="submit">Найти</button>
+    <button class="user-search__btn" type="submit">
+      {{ 'admin.search2' | translate }}
+    </button>
   </form>
 </header>
 
 @if (loadError(); as error) {
   <div class="user-management__error-banner user-error-banner" role="alert">
-    <span class="user-error-banner__message">{{ error }}</span>
+    <span class="user-error-banner__message">{{ error | translate }}</span>
 
     <button class="user-error-banner__btn" type="button" (click)="loadUsers()">
-      Повторить
+      {{ 'admin.retry' | translate }}
     </button>
   </div>
 }
 
 @if (actionError(); as error) {
-  <p class="user-management__action-error" role="alert">{{ error }}</p>
+  <p class="user-management__action-error" role="alert">
+    {{ error | translate }}
+  </p>
 }
 
 @if (isLoading() && users().length === 0) {
-  <p class="user-management__loading-text">Загрузка пользователей…</p>
+  <p class="user-management__loading-text">
+    {{ 'admin.loadingUsers' | translate }}
+  </p>
 }
 
 @if (!isLoading() || users().length > 0) {
@@ -60,23 +74,25 @@
       <thead>
         <tr class="user-management__row user-management__row--header">
           <th class="user-management__cell user-management__cell--head">
-            Пользователь
+            {{ 'admin.user' | translate }}
           </th>
 
           <th class="user-management__cell user-management__cell--head">
-            Роль
+            {{ 'admin.role' | translate }}
           </th>
 
           <th class="user-management__cell user-management__cell--head">
-            Статус
+            {{ 'admin.status' | translate }}
           </th>
 
           <th class="user-management__cell user-management__cell--head">
-            Дата регистрации
+            {{ 'admin.registrationDate' | translate }}
           </th>
 
           <th class="user-management__cell user-management__cell--head">
-            <span class="user-management__visually-hidden">Действия</span>
+            <span class="user-management__visually-hidden">{{
+              'admin.actions' | translate
+            }}</span>
           </th>
         </tr>
       </thead>
@@ -100,7 +116,11 @@
                 class="user-status"
                 [class.user-status--blocked]="user.status === 'BLOCKED'"
               >
-                {{ user.status === 'ACTIVE' ? 'Активен' : 'Заблокирован' }}
+                {{
+                  user.status === 'ACTIVE'
+                    ? ('admin.active' | translate)
+                    : ('admin.blocked2' | translate)
+                }}
               </span>
             </td>
 
@@ -121,8 +141,8 @@
                   >
                     {{
                       pendingUserId() === user.id
-                        ? 'Сохранение…'
-                        : 'Сделать админом'
+                        ? ('admin.saving' | translate)
+                        : ('admin.makeAdmin' | translate)
                     }}
                   </button>
                 }
@@ -135,7 +155,9 @@
                     (click)="revokeAdmin(user)"
                   >
                     {{
-                      pendingUserId() === user.id ? 'Сохранение…' : 'Снять роль'
+                      pendingUserId() === user.id
+                        ? ('admin.saving' | translate)
+                        : ('admin.revokeRole' | translate)
                     }}
                   </button>
                 }
@@ -151,10 +173,10 @@
                   >
                     {{
                       pendingUserId() === user.id
-                        ? 'Сохранение…'
+                        ? ('admin.saving' | translate)
                         : user.status === 'ACTIVE'
-                          ? 'Заблокировать'
-                          : 'Разблокировать'
+                          ? ('admin.block' | translate)
+                          : ('admin.unblock' | translate)
                     }}
                   </button>
                 }
@@ -169,7 +191,7 @@
               colspan="5"
               class="user-management__cell user-management__cell--empty"
             >
-              Пользователи не найдены.
+              {{ 'admin.noUsersFound' | translate }}
             </td>
           </tr>
         }
@@ -178,7 +200,11 @@
   </div>
 
   <wm-pagination
+    [pageLabel]="'common.pagination.page' | translate"
+    [omittedLabel]="'common.pagination.omitted' | translate"
+    [nextLabel]="'common.pagination.next' | translate"
+    [previousLabel]="'common.pagination.previous' | translate"
     class="user-management__pagination pagination"
-    aria-label="Страницы пользователей"
+    [attr.aria-label]="'admin.userPages' | translate"
   />
 }

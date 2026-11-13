@@ -1,4 +1,10 @@
 import {
+  TranslationsDirective,
+  TranslatePipe,
+  I18nService,
+  TranslationService,
+} from '@wm/web/shared';
+import {
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -36,8 +42,11 @@ import {
 
 /** Редактор метаданных, публикации и содержимого собственного набора. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-texture-pack-edit-page',
   imports: [
+    TranslationsDirective,
+    TranslatePipe,
     RouterLink,
     TexturePackDetailsFormComponent,
     TextureEditorCardComponent,
@@ -47,6 +56,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TexturePackEditPageComponent {
+  readonly translations = inject(TranslationService);
+  readonly uiLanguage = inject(I18nService).language;
   #route = inject(ActivatedRoute);
   #router = inject(Router);
   #texturePacksService = inject(TexturePacksService);
@@ -108,7 +119,7 @@ export class TexturePackEditPageComponent {
   load() {
     if (!this.packId) {
       this.isLoading.set(false);
-      this.errorMessage.set('Некорректный идентификатор текстур-пака.');
+      this.errorMessage.set('texture-packs.invalidTexturePackId');
       return;
     }
 
@@ -137,7 +148,7 @@ export class TexturePackEditPageComponent {
         },
         error: () =>
           this.errorMessage.set(
-            'Не удалось загрузить текстур-пак. Возможно, он удалён или принадлежит другому пользователю.',
+            'texture-packs.couldNotLoadTexturePackItMayHaveBeen',
           ),
       });
   }
@@ -167,11 +178,13 @@ export class TexturePackEditPageComponent {
           this.pack.set(pack);
           this.form.markAsPristine();
           this.#toastService.show(SuccessToastComponent, {
-            message: 'Изменения текстур-пака сохранены',
+            message: this.translations.translate(
+              'texture-packs.texturePackChangesSaved',
+            ),
           });
         },
         error: () =>
-          this.errorMessage.set('Не удалось сохранить название и описание.'),
+          this.errorMessage.set('texture-packs.couldNotSaveNameAndDescription'),
       });
   }
 
@@ -188,7 +201,7 @@ export class TexturePackEditPageComponent {
       );
       this.#reloadTextures();
     } catch {
-      this.errorMessage.set('Не удалось изменить тип текстуры.');
+      this.errorMessage.set('texture-packs.couldNotChangeTextureType');
       this.#reloadTextures();
     } finally {
       this.updatingKinds.update(
@@ -204,7 +217,7 @@ export class TexturePackEditPageComponent {
     const files = Array.from(input.files);
     input.value = '';
     if (files.length > 50) {
-      this.errorMessage.set('За один раз можно загрузить не более 50 файлов.');
+      this.errorMessage.set('texture-packs.youCanUploadUpTo50FilesAtA');
       return;
     }
 
@@ -224,13 +237,15 @@ export class TexturePackEditPageComponent {
       .subscribe({
         next: () => {
           this.#toastService.show(SuccessToastComponent, {
-            message: 'Текстуры добавлены в пак',
+            message: this.translations.translate(
+              'texture-packs.texturesAddedToPack',
+            ),
           });
           this.#reloadTextures();
         },
         error: () =>
           this.errorMessage.set(
-            'Не удалось загрузить текстуры. Допустимы PNG, JPEG и WebP до 5 МБ.',
+            'texture-packs.couldNotUploadTexturesUsePngJpegOrWebp',
           ),
       });
   }
@@ -263,18 +278,24 @@ export class TexturePackEditPageComponent {
           this.pages.update((pages) => ({ ...pages, [kind]: nextPage }));
         },
         error: () =>
-          this.errorMessage.set('Не удалось загрузить следующую страницу.'),
+          this.errorMessage.set('texture-packs.couldNotLoadTheNextPage'),
       });
   }
 
   async removeTexture(texture: TextureCard) {
     const confirmed = await firstValueFrom(
       this.#modalService.show<boolean>(ConfirmationModalComponent, {
-        title: `Удалить текстуру «${texture.name}»?`,
-        subtitle:
-          'Текстура исчезнет из вашего набора. В сохранённых копиях других пользователей и на картах она останется.',
-        agreeBtnText: 'Удалить',
-        rejectBtnText: 'Отмена',
+        title: this.translations.translate(
+          'texture-packs.dialogs.deleteTexture.title',
+          {
+            name: texture.name,
+          },
+        ),
+        subtitle: this.translations.translate(
+          'texture-packs.theTextureWillBeRemovedFromThePackExisting',
+        ),
+        agreeBtnText: this.translations.translate('texture-packs.delete'),
+        rejectBtnText: this.translations.translate('texture-packs.cancel'),
       }),
     );
     if (!confirmed || this.deletingTextureId()) return;
@@ -293,7 +314,7 @@ export class TexturePackEditPageComponent {
           this.#reloadTextures();
         },
         error: () =>
-          this.errorMessage.set('Не удалось удалить текстуру из пака.'),
+          this.errorMessage.set('texture-packs.couldNotRemoveTextureFromPack'),
       });
   }
 
@@ -321,8 +342,8 @@ export class TexturePackEditPageComponent {
             texturePackError(
               error,
               pack.isPublished
-                ? 'Не удалось снять пак с публикации.'
-                : 'Не удалось опубликовать набор.',
+                ? 'texture-packs.couldNotUnpublishPack'
+                : 'texture-packs.couldNotPublishPack',
             ),
           ),
       });
@@ -334,11 +355,17 @@ export class TexturePackEditPageComponent {
 
     const confirmed = await firstValueFrom(
       this.#modalService.show<boolean>(ConfirmationModalComponent, {
-        title: `Удалить текстур-пак «${pack.name}»?`,
-        subtitle:
-          'Набор исчезнет из каталога. Сохранённые копии других пользователей и изображения на картах останутся доступны.',
-        agreeBtnText: 'Удалить пак',
-        rejectBtnText: 'Отмена',
+        title: this.translations.translate(
+          'texture-packs.dialogs.deletePack.title',
+          {
+            name: pack.name,
+          },
+        ),
+        subtitle: this.translations.translate(
+          'texture-packs.thePackAndItsTexturesWillDisappearFromThe2',
+        ),
+        agreeBtnText: this.translations.translate('texture-packs.deletePack2'),
+        rejectBtnText: this.translations.translate('texture-packs.cancel'),
       }),
     );
     if (!confirmed) return;
@@ -355,11 +382,15 @@ export class TexturePackEditPageComponent {
       .subscribe({
         next: () => {
           this.#toastService.show(SuccessToastComponent, {
-            message: `Текстур-пак «${pack.name}» удалён`,
+            message: this.translations.translate(
+              'texture-packs.notifications.packDeleted',
+              { name: pack.name },
+            ),
           });
           void this.#router.navigate(['/profile', 'me', 'texture-packs']);
         },
-        error: () => this.errorMessage.set('Не удалось удалить текстур-пак.'),
+        error: () =>
+          this.errorMessage.set('texture-packs.couldNotDeleteTexturePack'),
       });
   }
 
@@ -391,7 +422,7 @@ export class TexturePackEditPageComponent {
         },
         error: () =>
           this.errorMessage.set(
-            'Текстуры добавлены, но галерею не удалось обновить.',
+            'texture-packs.texturesWereAddedButTheGalleryCouldNotBe',
           ),
       });
   }

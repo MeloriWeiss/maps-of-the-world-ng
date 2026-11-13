@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   inject,
+  input,
 } from '@angular/core';
 import { SvgComponent } from '../svg/svg.component';
 import { PaginationService } from './pagination.service';
@@ -19,6 +20,11 @@ import { PaginationService } from './pagination.service';
   },
 })
 export class PaginationComponent {
+  /** Подписи передаются владельцем страницы, без зависимости от системы переводов. */
+  readonly previousLabel = input('Предыдущая страница');
+  readonly nextLabel = input('Следующая страница');
+  readonly omittedLabel = input('Пропущенные страницы');
+  readonly pageLabel = input('Страница');
   #paginationService = inject(PaginationService);
 
   currentPage = this.#paginationService.currentPage;

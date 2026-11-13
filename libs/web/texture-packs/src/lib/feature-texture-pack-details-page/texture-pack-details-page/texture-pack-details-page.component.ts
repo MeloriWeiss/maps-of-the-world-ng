@@ -24,7 +24,13 @@ import {
   TexturePackDetailsFacade,
 } from '@wm/web/data-access/texture-packs';
 import { finalize } from 'rxjs';
-import { SeoService } from '@wm/web/shared';
+import {
+  TranslationsDirective,
+  SeoService,
+  TranslatePipe,
+  I18nService,
+  TranslationService,
+} from '@wm/web/shared';
 
 import { TextureCard } from '../../interfaces/texture-card';
 import { toTextureCard } from '../../utils/texture-card.mapper';
@@ -36,13 +42,22 @@ import { TextureCopyModalComponent } from './texture-copy-modal/texture-copy-mod
 
 /** Публичная страница набора: галерея, отметки и SEO-метаданные. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-texture-pack-details-page',
-  imports: [RouterLink, SvgComponent, PopoverComponent],
+  imports: [
+    TranslationsDirective,
+    TranslatePipe,
+    RouterLink,
+    SvgComponent,
+    PopoverComponent,
+  ],
   templateUrl: './texture-pack-details-page.component.html',
   styleUrl: './texture-pack-details-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TexturePackDetailsPageComponent {
+  readonly translations = inject(TranslationService);
+  readonly uiLanguage = inject(I18nService).language;
   #route = inject(ActivatedRoute);
   #texturePacksService = inject(TexturePacksService);
   #detailsFacade = inject(TexturePackDetailsFacade);
@@ -144,7 +159,7 @@ export class TexturePackDetailsPageComponent {
   load() {
     if (!this.packId) {
       this.isLoading.set(false);
-      this.errorMessage.set('Некорректный идентификатор текстур-пака.');
+      this.errorMessage.set('texture-packs.invalidTexturePackId');
       return;
     }
 
@@ -182,7 +197,7 @@ export class TexturePackDetailsPageComponent {
         },
         error: () =>
           this.errorMessage.set(
-            'Не удалось открыть текстур-пак. Возможно, он снят с публикации.',
+            'texture-packs.couldNotOpenTexturePackItMayHaveBeen',
           ),
       });
   }
@@ -216,7 +231,9 @@ export class TexturePackDetailsPageComponent {
           this.pages.update((pages) => ({ ...pages, [kind]: nextPage }));
         },
         error: () =>
-          this.errorMessage.set('Не удалось загрузить остальные текстуры.'),
+          this.errorMessage.set(
+            'texture-packs.couldNotLoadTheRemainingTextures',
+          ),
       });
   }
 

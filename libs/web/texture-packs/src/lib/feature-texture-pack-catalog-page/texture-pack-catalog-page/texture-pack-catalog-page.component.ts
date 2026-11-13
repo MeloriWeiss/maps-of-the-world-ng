@@ -1,3 +1,10 @@
+import { TEXTURE_PACKS_TRANSLATIONS } from '../../i18n/texture-packs-translations';
+import {
+  TranslationsDirective,
+  TranslatePipe,
+  I18nService,
+  provideComponentTranslations,
+} from '@wm/web/shared';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -25,8 +32,11 @@ import { TexturePackPreviewSliderComponent } from '../../texture-pack-preview-sl
 
 /** Страница публичного каталога опубликованных наборов текстур. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-texture-pack-catalog-page',
   imports: [
+    TranslationsDirective,
+    TranslatePipe,
     RouterLink,
     EmptyStateComponent,
     TexturePackPreviewSliderComponent,
@@ -36,9 +46,13 @@ import { TexturePackPreviewSliderComponent } from '../../texture-pack-preview-sl
   templateUrl: './texture-pack-catalog-page.component.html',
   styleUrl: './texture-pack-catalog-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [PaginationService],
+  providers: [
+    PaginationService,
+    provideComponentTranslations(TEXTURE_PACKS_TRANSLATIONS),
+  ],
 })
 export class TexturePackCatalogPageComponent {
+  readonly uiLanguage = inject(I18nService).language;
   #texturePacksService = inject(TexturePacksService);
   #authService = inject(AuthService);
   #destroyRef = inject(DestroyRef);

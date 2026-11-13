@@ -1,33 +1,46 @@
-<div class="admin-shell">
-  <aside class="admin-shell__sidebar admin-sidebar">
-    <a class="admin-sidebar__brand" routerLink="/admin">Управление сайтом</a>
-    <nav
-      class="admin-sidebar__nav admin-nav"
-      aria-label="Разделы администрирования"
-    >
-      <a
-        class="admin-nav__link"
-        routerLink="dashboard"
-        routerLinkActive="active"
-        >Обзор</a
+<ng-container *wmTranslations>
+  <div class="admin-shell">
+    <aside class="admin-shell__sidebar admin-sidebar">
+      <a class="admin-sidebar__brand" routerLink="/admin">{{
+        'admin.siteManagement' | translate
+      }}</a>
+      <nav
+        class="admin-sidebar__nav admin-nav"
+        [attr.aria-label]="'admin.administrationSections' | translate"
       >
-      <a class="admin-nav__link" routerLink="users" routerLinkActive="active"
-        >Пользователи</a
-      >
-      <a class="admin-nav__link" routerLink="content" routerLinkActive="active"
-        >Контент</a
-      >
-      <a class="admin-nav__link" routerLink="audit" routerLinkActive="active"
-        >Журнал</a
-      >
-    </nav>
+        <a
+          class="admin-nav__link"
+          routerLink="dashboard"
+          routerLinkActive="active"
+          >{{ 'admin.overview' | translate }}</a
+        >
+        <a
+          class="admin-nav__link"
+          routerLink="users"
+          routerLinkActive="active"
+          >{{ 'admin.users' | translate }}</a
+        >
+        <a
+          class="admin-nav__link"
+          routerLink="content"
+          routerLinkActive="active"
+          >{{ 'admin.content' | translate }}</a
+        >
+        <a
+          class="admin-nav__link"
+          routerLink="audit"
+          routerLinkActive="active"
+          >{{ 'admin.auditLog' | translate }}</a
+        >
+      </nav>
 
-    <a class="admin-sidebar__back-link back-link" routerLink="/home">
-      ← Вернуться на сайт
-    </a>
-  </aside>
+      <a class="admin-sidebar__back-link back-link" routerLink="/home">
+        {{ 'admin.backToSite' | translate }}
+      </a>
+    </aside>
 
-  <main class="admin-shell__content admin-content">
-    <router-outlet />
-  </main>
-</div>
+    <main class="admin-shell__content admin-content">
+      <router-outlet />
+    </main>
+  </div>
+</ng-container>

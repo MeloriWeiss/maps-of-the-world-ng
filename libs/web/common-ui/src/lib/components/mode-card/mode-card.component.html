@@ -35,11 +35,12 @@
     wmCollapsible
   >
     <p class="mode-description">
-      Текстуры домов, дорог, окружения и атрибутов деревни дварфов
+      {{ description() }}
     </p>
     <wm-images-slider
       [options]="customOptions"
       [slides]="mode.images"
+      [fallbackAlt]="imageAlt()"
       class="small-slider"
     ></wm-images-slider>
   </div>

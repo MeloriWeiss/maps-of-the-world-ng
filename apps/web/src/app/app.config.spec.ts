@@ -12,6 +12,7 @@ import { AuthService } from '@wm/web/data-access/auth';
 import { ErrorToastComponent, ToastService } from '@wm/web/common-ui';
 import { of } from 'rxjs';
 import { appHttpInterceptors } from './app.config';
+import { COMMON_TRANSLATIONS, provideTranslations } from '@wm/web/shared';
 
 describe('application HTTP interceptors', () => {
   it('does not show the transient 401 when token refresh recovers the request', () => {
@@ -23,6 +24,7 @@ describe('application HTTP interceptors', () => {
     };
     TestBed.configureTestingModule({
       providers: [
+        provideTranslations(COMMON_TRANSLATIONS),
         provideHttpClient(withInterceptors(appHttpInterceptors)),
         provideHttpClientTesting(),
         { provide: AuthService, useValue: authService },

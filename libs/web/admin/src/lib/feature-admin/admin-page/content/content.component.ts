@@ -1,3 +1,4 @@
+import { TranslatePipe, I18nService, TranslationService } from '@wm/web/shared';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -40,8 +41,10 @@ import {
 
 /** Предоставляет инструменты поиска и модерации пользовательского контента. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-admin-content',
   imports: [
+    TranslatePipe,
     RouterLink,
     TabsComponent,
     PaginationComponent,
@@ -55,6 +58,8 @@ import {
   providers: [PaginationService],
 })
 export class ContentComponent {
+  readonly translations = inject(TranslationService);
+  readonly uiLanguage = inject(I18nService).language;
   readonly #adminService = inject(AdminService);
   readonly #moderation = inject(AdminModerationFacade);
   readonly #modalService = inject(ModalService);
@@ -89,11 +94,17 @@ export class ContentComponent {
     }
     return this.discussions().length > 0;
   });
-  readonly tabs: readonly TabItem[] = [
-    { id: 'maps', label: 'Карты' },
-    { id: 'texture-packs', label: 'Текстур-паки' },
-    { id: 'discussions', label: 'Темы форума' },
-  ];
+  readonly tabs = computed<readonly TabItem[]>(() => [
+    { id: 'maps', label: this.translations.translate('admin.maps') },
+    {
+      id: 'texture-packs',
+      label: this.translations.translate('admin.texturePacks3'),
+    },
+    {
+      id: 'discussions',
+      label: this.translations.translate('admin.forumTopics'),
+    },
+  ]);
 
   constructor() {
     this.#route.queryParamMap
@@ -144,8 +155,7 @@ export class ContentComponent {
                 : current,
             ),
           ),
-        error: () =>
-          this.actionError.set('Не удалось изменить видимость карты.'),
+        error: () => this.actionError.set('admin.couldNotChangeMapVisibility'),
       });
   }
 
@@ -229,7 +239,7 @@ export class ContentComponent {
             ),
           ),
         error: () =>
-          this.actionError.set('Не удалось изменить видимость набора текстур.'),
+          this.actionError.set('admin.couldNotChangeTexturePackVisibility'),
       });
   }
 
@@ -260,17 +270,21 @@ export class ContentComponent {
             ),
           ),
         error: () =>
-          this.actionError.set('Не удалось изменить видимость темы форума.'),
+          this.actionError.set('admin.couldNotChangeForumTopicVisibility'),
       });
   }
 
   #confirmVisibility(name: string, isHidden: boolean) {
     return this.#modalService
       .show<boolean>(ConfirmationModalComponent, {
-        title: isHidden ? 'Вернуть материал?' : 'Скрыть материал?',
+        title: isHidden
+          ? this.translations.translate('admin.restoreContent')
+          : this.translations.translate('admin.hideContent'),
         subtitle: name,
-        agreeBtnText: isHidden ? 'Вернуть' : 'Скрыть',
-        rejectBtnText: 'Отмена',
+        agreeBtnText: isHidden
+          ? this.translations.translate('admin.restore')
+          : this.translations.translate('admin.hide'),
+        rejectBtnText: this.translations.translate('admin.cancel'),
       })
       .pipe(tap(() => this.#r2.removeClass(document.body, 'no-scroll')));
   }
@@ -332,7 +346,7 @@ export class ContentComponent {
         error: () => {
           if (loadVersion !== this.#loadVersion) return;
 
-          this.loadError.set('Не удалось загрузить контент.');
+          this.loadError.set('admin.couldNotLoadContent');
         },
       });
   }

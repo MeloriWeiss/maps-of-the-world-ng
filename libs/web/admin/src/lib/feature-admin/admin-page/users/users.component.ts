@@ -1,3 +1,4 @@
+import { TranslatePipe, I18nService, TranslationService } from '@wm/web/shared';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -24,14 +25,17 @@ import { finalize, tap } from 'rxjs';
 
 /** Показывает список аккаунтов и доступные действия модерации. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-admin-users',
-  imports: [FormsModule, DatePipe, PaginationComponent],
+  imports: [TranslatePipe, FormsModule, DatePipe, PaginationComponent],
   templateUrl: './users.component.html',
   styleUrl: './users.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [PaginationService],
 })
 export class UsersComponent {
+  readonly translations = inject(TranslationService);
+  readonly uiLanguage = inject(I18nService).language;
   readonly #adminService = inject(AdminService);
   readonly #moderation = inject(AdminModerationFacade);
   readonly #currentAccountStore = inject(CurrentAccountStore);
@@ -81,7 +85,7 @@ export class UsersComponent {
           this.isLoading.set(false);
         },
         error: () => {
-          this.loadError.set('Не удалось загрузить пользователей.');
+          this.loadError.set('admin.couldNotLoadUsers');
           this.isLoading.set(false);
         },
       });
@@ -124,12 +128,14 @@ export class UsersComponent {
       .show<boolean>(ConfirmationModalComponent, {
         title:
           status === UserStatus.blocked
-            ? 'Заблокировать пользователя?'
-            : 'Разблокировать пользователя?',
+            ? this.translations.translate('admin.blockUser')
+            : this.translations.translate('admin.unblockUser'),
         subtitle: `${user.username} · ${user.email}`,
         agreeBtnText:
-          status === UserStatus.blocked ? 'Заблокировать' : 'Разблокировать',
-        rejectBtnText: 'Отмена',
+          status === UserStatus.blocked
+            ? this.translations.translate('admin.block')
+            : this.translations.translate('admin.unblock'),
+        rejectBtnText: this.translations.translate('admin.cancel'),
       })
       .pipe(tap(() => this.#r2.removeClass(document.body, 'no-scroll')));
 
@@ -141,8 +147,7 @@ export class UsersComponent {
       )
       .subscribe({
         next: () => this.#replaceUser(user.id, { status }),
-        error: () =>
-          this.actionError.set('Не удалось изменить статус пользователя.'),
+        error: () => this.actionError.set('admin.couldNotChangeUserStatus'),
       });
   }
 
@@ -157,11 +162,14 @@ export class UsersComponent {
       .show<boolean>(ConfirmationModalComponent, {
         title:
           role === UserRole.admin
-            ? 'Назначить администратора?'
-            : 'Снять роль администратора?',
+            ? this.translations.translate('admin.makeAdministrator')
+            : this.translations.translate('admin.revokeAdministratorRole'),
         subtitle: `${user.username} · ${user.email}`,
-        agreeBtnText: role === UserRole.admin ? 'Назначить' : 'Снять роль',
-        rejectBtnText: 'Отмена',
+        agreeBtnText:
+          role === UserRole.admin
+            ? this.translations.translate('admin.assign')
+            : this.translations.translate('admin.revokeRole'),
+        rejectBtnText: this.translations.translate('admin.cancel'),
       })
       .pipe(tap(() => this.#r2.removeClass(document.body, 'no-scroll')));
 
@@ -173,8 +181,7 @@ export class UsersComponent {
       )
       .subscribe({
         next: () => this.#replaceUser(user.id, { role }),
-        error: () =>
-          this.actionError.set('Не удалось изменить роль пользователя.'),
+        error: () => this.actionError.set('admin.couldNotChangeUserRole'),
       });
   }
 

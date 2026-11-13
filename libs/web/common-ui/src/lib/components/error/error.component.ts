@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 /** Отображает сообщение об ошибке и действие для повтора запроса. */
@@ -9,4 +9,8 @@ import { RouterLink } from '@angular/router';
   styleUrl: './error.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ErrorComponent {}
+export class ErrorComponent {
+  /** Локализованные подписи предоставляет страница, использующая представление. */
+  readonly message = input('Похоже, такой страницы не существует');
+  readonly homeLabel = input('На главную');
+}

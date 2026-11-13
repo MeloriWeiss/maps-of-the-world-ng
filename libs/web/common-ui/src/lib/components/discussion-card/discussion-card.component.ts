@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { SvgComponent } from '../svg/svg.component';
-import { Discussion } from '@wm/web/data-access/forum';
+import type { DiscussionCardView } from './discussion-card.component.types';
 import { RouterLink } from '@angular/router';
 import { DateDiffPipe } from '../../pipes';
 
@@ -13,5 +13,5 @@ import { DateDiffPipe } from '../../pipes';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DiscussionCardComponent {
-  discussion = input.required<Discussion>();
+  discussion = input.required<DiscussionCardView>();
 }

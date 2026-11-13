@@ -1,3 +1,4 @@
+import { TranslatePipe, I18nService } from '@wm/web/shared';
 import type {
   ToolButton,
   ContextMenuState,
@@ -28,23 +29,16 @@ import {
   SvgComponent,
   TooltipDirective,
 } from '@wm/web/common-ui';
-import {
-  EraserTool,
-  PencilTool,
-  RectangleTool,
-  SelectTool,
-  TextTool,
-  TextureTool,
-} from '../../../tools';
-import { StampTool } from '../../../tools/stamp/stamp';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
 /** Панель инструментов и настроек рисования Workshop. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-workshop-left-sidebar',
   imports: [
+    TranslatePipe,
     DecimalPipe,
     FormsModule,
     PopoverComponent,
@@ -60,6 +54,7 @@ import { RouterLink } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkshopLeftSidebarComponent {
+  readonly uiLanguage = inject(I18nService).language;
   #workshopToolsService = inject(WorkshopToolsService);
   #canvasSizeService = inject(WorkshopCanvasSizeService);
   #elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -93,44 +88,44 @@ export class WorkshopLeftSidebarComponent {
     {
       name: WorkshopTools.SELECT,
       icon: 'mouse',
-      label: SelectTool.displayName,
+      label: 'workshop.tools.select',
       configurable: false,
     },
     {
       name: WorkshopTools.TEXTURE,
       icon: 'surface',
-      label: TextureTool.displayName,
+      label: 'workshop.tools.terrain',
       configurable: true,
     },
     {
       name: WorkshopTools.STAMP,
       icon: 'stamp',
-      label: StampTool.displayName,
+      label: 'workshop.tools.images',
       configurable: true,
     },
     {
       name: WorkshopTools.TEXT,
       icon: 'text',
-      label: TextTool.displayName,
+      label: 'workshop.tools.text',
       configurable: true,
     },
     {
       name: WorkshopTools.ERASER,
       icon: 'eraser',
-      label: EraserTool.displayName,
+      label: 'workshop.tools.eraser',
       configurable: true,
     },
     {
       name: WorkshopTools.PENCIL,
       icon: 'brush',
-      label: PencilTool.displayName,
+      label: 'workshop.tools.brush',
       configurable: true,
       secondary: true,
     },
     {
       name: WorkshopTools.RECTANGLE,
       icon: 'texture',
-      label: RectangleTool.displayName,
+      label: 'workshop.tools.rectangle',
       configurable: true,
       secondary: true,
     },

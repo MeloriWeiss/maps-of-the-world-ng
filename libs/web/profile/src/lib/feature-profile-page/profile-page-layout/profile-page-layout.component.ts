@@ -1,4 +1,10 @@
 import {
+  TranslationsDirective,
+  TranslatePipe,
+  I18nService,
+  TranslationService,
+} from '@wm/web/shared';
+import {
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -34,7 +40,7 @@ import { filter, finalize, firstValueFrom, map } from 'rxjs';
 import { formatProfileMemberSince } from '../../utils/profile-member-since';
 
 const emptySummary: ProfileSummaryDto = {
-  nickname: 'Профиль',
+  nickname: '',
   avatarUrl: null,
   bio: null,
   createdAt: '',
@@ -45,8 +51,11 @@ const emptySummary: ProfileSummaryDto = {
 
 /** Оболочка собственного или публичного профиля с навигацией и управлением аватаром. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-profile-page-layout',
   imports: [
+    TranslationsDirective,
+    TranslatePipe,
     RouterOutlet,
     RouterLink,
     SvgComponent,
@@ -58,6 +67,8 @@ const emptySummary: ProfileSummaryDto = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfilePageLayoutComponent {
+  readonly translations = inject(TranslationService);
+  readonly uiLanguage = inject(I18nService).language;
   #route = inject(ActivatedRoute);
   #router = inject(Router);
   #profileService = inject(ProfileService);
@@ -76,17 +87,27 @@ export class ProfilePageLayoutComponent {
   );
   readonly profileId = this.#route.parent?.snapshot.paramMap.get('id') ?? 'me';
   readonly isOwnProfile = this.profileId === 'me';
-  readonly profileTabs: readonly TabItem[] = [
-    { id: 'maps', label: 'Карты', routerLink: ['maps'] },
+  readonly profileTabs = computed<readonly TabItem[]>(() => [
+    {
+      id: 'maps',
+      label: this.translations.translate('profile.maps2'),
+      routerLink: ['maps'],
+    },
     {
       id: 'texture-packs',
-      label: 'Текстур-паки',
+      label: this.translations.translate('profile.texturePacks2'),
       routerLink: ['texture-packs'],
     },
     ...(this.isOwnProfile
-      ? [{ id: 'favourite', label: 'Понравилось', routerLink: ['favourite'] }]
+      ? [
+          {
+            id: 'favourite',
+            label: this.translations.translate('profile.liked'),
+            routerLink: ['favourite'],
+          },
+        ]
       : []),
-  ];
+  ]);
   readonly summary = computed(() =>
     this.isOwnProfile
       ? (this.#currentAccountStore.profile() ?? emptySummary)
@@ -94,7 +115,7 @@ export class ProfilePageLayoutComponent {
   );
   readonly isAvatarUpdating = signal(false);
   readonly memberSince = computed(() =>
-    formatProfileMemberSince(this.summary().createdAt),
+    formatProfileMemberSince(this.summary().createdAt, this.uiLanguage()),
   );
 
   constructor() {
@@ -123,7 +144,7 @@ export class ProfilePageLayoutComponent {
     const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
     if (!allowedTypes.includes(file.type) || file.size > 5_000_000) {
       this.#showAvatarError(
-        'Выберите PNG, JPEG или WebP размером не более 5 МБ.',
+        this.translations.translate('profile.chooseAPngJpegOrWebpImageUpTo'),
       );
       return;
     }
@@ -139,10 +160,13 @@ export class ProfilePageLayoutComponent {
         next: ({ avatarUrl }) => {
           this.#currentAccountStore.updateProfile({ avatarUrl });
           this.#toastService.show(SuccessToastComponent, {
-            message: 'Аватар обновлён',
+            message: this.translations.translate('profile.avatarUpdated'),
           });
         },
-        error: () => this.#showAvatarError('Не удалось загрузить аватар.'),
+        error: () =>
+          this.#showAvatarError(
+            this.translations.translate('profile.couldNotUploadAvatar'),
+          ),
       });
   }
 
@@ -151,10 +175,12 @@ export class ProfilePageLayoutComponent {
 
     const confirmed = await firstValueFrom(
       this.#modalService.show<boolean>(ConfirmationModalComponent, {
-        title: 'Удалить аватар?',
-        subtitle: 'В профиле снова будет отображаться стандартное изображение.',
-        agreeBtnText: 'Удалить аватар',
-        rejectBtnText: 'Отмена',
+        title: this.translations.translate('profile.removeAvatar'),
+        subtitle: this.translations.translate(
+          'profile.yourProfileWillShowTheDefaultImageAgain',
+        ),
+        agreeBtnText: this.translations.translate('profile.removeAvatar2'),
+        rejectBtnText: this.translations.translate('profile.cancel'),
       }),
     );
     if (!confirmed) return;
@@ -170,10 +196,13 @@ export class ProfilePageLayoutComponent {
         next: () => {
           this.#currentAccountStore.updateProfile({ avatarUrl: null });
           this.#toastService.show(SuccessToastComponent, {
-            message: 'Аватар удалён',
+            message: this.translations.translate('profile.avatarRemoved'),
           });
         },
-        error: () => this.#showAvatarError('Не удалось удалить аватар.'),
+        error: () =>
+          this.#showAvatarError(
+            this.translations.translate('profile.couldNotRemoveAvatar'),
+          ),
       });
   }
 

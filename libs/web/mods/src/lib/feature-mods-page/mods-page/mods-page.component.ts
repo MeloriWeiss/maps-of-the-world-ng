@@ -11,16 +11,22 @@ import {
 } from '@wm/web/common-ui';
 import { OwlOptions } from 'ngx-owl-carousel-o';
 import {
+  TranslationsDirective,
   NavigationHistoryService,
   CommentsSectionComponent,
   SeoService,
+  TranslatePipe,
+  I18nService,
 } from '@wm/web/shared';
 
 /** Страница выбранного режима с описанием и списком материалов. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-mods-page',
   standalone: true,
   imports: [
+    TranslationsDirective,
+    TranslatePipe,
     AsyncPipe,
     SvgComponent,
     ImagesSliderComponent,
@@ -33,6 +39,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ModsPageComponent {
+  readonly uiLanguage = inject(I18nService).language;
   #activatedRoute = inject(ActivatedRoute);
   #location = inject(Location);
   #router = inject(Router);

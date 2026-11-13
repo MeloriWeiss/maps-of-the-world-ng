@@ -1,4 +1,9 @@
 import {
+  TranslationsDirective,
+  TranslatePipe,
+  I18nService,
+} from '@wm/web/shared';
+import {
   AfterViewInit,
   ChangeDetectionStrategy,
   Component,
@@ -37,8 +42,11 @@ import { WorldGenerationDialogStateService } from '../../world-generation/servic
 
 /** Корневая страница редактора: соединяет холст, панели и состояние карты. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-workshop-page',
   imports: [
+    TranslationsDirective,
+    TranslatePipe,
     FormsModule,
     ReactiveFormsModule,
     WorkshopLeftSidebarComponent,
@@ -73,6 +81,7 @@ import { WorldGenerationDialogStateService } from '../../world-generation/servic
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkshopPageComponent implements AfterViewInit, HasChanges {
+  readonly uiLanguage = inject(I18nService).language;
   #canvasSizeService = inject(WorkshopCanvasSizeService);
   #panningService = inject(WorkshopPanningService);
   #canvasManagerService = inject(WorkshopCanvasManagerService);

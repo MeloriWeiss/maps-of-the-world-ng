@@ -36,6 +36,9 @@ export class FormInputComponent implements ControlValueAccessor {
   placeholder = input('Введите');
 
   showPasswordToggle = input(false);
+  /** Доступные подписи переключателя пароля локализуются потребителем. */
+  readonly showPasswordLabel = input('Show password');
+  readonly hidePasswordLabel = input('Hide password');
 
   disabled = signal(false);
   passwordVisible = signal(false);
@@ -50,7 +53,9 @@ export class FormInputComponent implements ControlValueAccessor {
     this.passwordVisible() ? 'eye-off' : 'eye',
   );
   passwordToggleLabel = computed(() =>
-    this.passwordVisible() ? 'Hide password' : 'Show password',
+    this.passwordVisible()
+      ? this.hidePasswordLabel()
+      : this.showPasswordLabel(),
   );
 
   innerFormControl = new FormControl('');

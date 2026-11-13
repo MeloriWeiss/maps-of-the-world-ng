@@ -4,7 +4,7 @@
   "sourceRoot": "libs/web/shared/src",
   "prefix": "wm",
   "projectType": "library",
-  "tags": [],
+  "tags": ["type:web-shared"],
   "targets": {
     "test": {
       "executor": "@nx/jest:jest",

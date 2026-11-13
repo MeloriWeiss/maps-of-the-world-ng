@@ -91,8 +91,8 @@ export class ForumThreadStore {
         this.discussion.set(null);
         this.error.set(
           error instanceof HttpErrorResponse && error.status === 404
-            ? 'Тема или сообщение не найдены.'
-            : 'Не удалось загрузить обсуждение. Попробуйте ещё раз.',
+            ? 'forum.topicOrMessageNotFound'
+            : 'forum.couldNotLoadDiscussionPleaseTryAgain',
         );
 
         return EMPTY;
@@ -179,8 +179,8 @@ export class ForumThreadStore {
         error: (error: unknown) =>
           this.actionError.set(
             error instanceof HttpErrorResponse && error.status === 403
-              ? 'Действие недоступно: проверьте права или обновите тему — она могла быть закрыта.'
-              : 'Не удалось сохранить изменения. Текст сохранён в форме, попробуйте ещё раз.',
+              ? 'forum.actionUnavailableCheckYourPermissionsOrRefreshTheTopic'
+              : 'forum.couldNotSaveChangesYourTextRemainsInThe',
           ),
       });
   }

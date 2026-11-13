@@ -1,3 +1,4 @@
+import { TranslatePipe, I18nService } from '@wm/web/shared';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -21,8 +22,10 @@ import {
 
 /** Правая панель с настройками слоёв и объектов сцены. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-workshop-right-sidebar',
   imports: [
+    TranslatePipe,
     WorkshopObjectsPanelComponent,
     WorkshopNodesPanelComponent,
     FormsModule,
@@ -32,6 +35,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkshopRightSidebarComponent {
+  readonly uiLanguage = inject(I18nService).language;
   #sceneGraphStorageService = inject(WorkshopSceneGraphStorageService);
   #sceneGraphService = inject(WorkshopSceneGraphService);
   #shapesService = inject(WorkshopShapesService);

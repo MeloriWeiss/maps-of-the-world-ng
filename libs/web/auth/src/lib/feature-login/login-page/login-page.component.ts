@@ -1,3 +1,8 @@
+import {
+  TranslationsDirective,
+  TranslatePipe,
+  I18nService,
+} from '@wm/web/shared';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AuthService, LoginData } from '@wm/web/data-access/auth';
 import {
@@ -19,8 +24,11 @@ import { authReturnUrl } from '../../auth/auth-return-url';
 
 /** Содержит форму входа и обработку результата авторизации. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-login-page',
   imports: [
+    TranslationsDirective,
+    TranslatePipe,
     FormInputComponent,
     LabeledFormFieldWrapperComponent,
     LabeledCheckboxComponent,
@@ -32,6 +40,7 @@ import { authReturnUrl } from '../../auth/auth-return-url';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoginPageComponent {
+  readonly uiLanguage = inject(I18nService).language;
   #router = inject(Router);
   readonly #route = inject(ActivatedRoute);
   #authService = inject(AuthService);

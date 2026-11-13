@@ -1,4 +1,9 @@
 import {
+  TranslationsDirective,
+  TranslatePipe,
+  I18nService,
+} from '@wm/web/shared';
+import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
@@ -24,14 +29,23 @@ import { SvgComponent } from '@wm/web/common-ui';
 
 /** Страница каталога опубликованных карт с поиском и пагинацией. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-maps-catalog-page',
-  imports: [RouterLink, EmptyStateComponent, SvgComponent, PaginationComponent],
+  imports: [
+    TranslationsDirective,
+    TranslatePipe,
+    RouterLink,
+    EmptyStateComponent,
+    SvgComponent,
+    PaginationComponent,
+  ],
   templateUrl: './maps-catalog-page.component.html',
   styleUrl: './maps-catalog-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [PaginationService],
 })
 export class MapsCatalogPageComponent {
+  readonly uiLanguage = inject(I18nService).language;
   #mapsService = inject(MapsService);
   #destroyRef = inject(DestroyRef);
   #authService = inject(AuthService);

@@ -1,3 +1,4 @@
+import { TranslatePipe, I18nService } from '@wm/web/shared';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -26,13 +27,20 @@ import {
 
 /** Панель структуры слоёв и групп сцены. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-workshop-nodes-panel',
-  imports: [PopoverComponent, SvgComponent, VirtualListComponent],
+  imports: [
+    TranslatePipe,
+    PopoverComponent,
+    SvgComponent,
+    VirtualListComponent,
+  ],
   templateUrl: './workshop-nodes-panel.component.html',
   styleUrl: './workshop-nodes-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkshopNodesPanelComponent {
+  readonly uiLanguage = inject(I18nService).language;
   #sceneGraphService = inject(WorkshopSceneGraphService);
   #sceneGraphStorageService = inject(WorkshopSceneGraphStorageService);
   #canvasManagerService = inject(WorkshopCanvasManagerService);

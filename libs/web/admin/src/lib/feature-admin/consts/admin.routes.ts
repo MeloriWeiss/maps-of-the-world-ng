@@ -1,3 +1,5 @@
+import { ADMIN_TRANSLATIONS } from '../../i18n/admin-translations';
+import { provideTranslations } from '@wm/web/shared';
 import type { BaseRoutes } from '@wm/web/shared';
 import { AdminPageComponent } from '../admin-page/admin-page.component';
 import { canActivateAdmin } from '../admin.guard';
@@ -17,6 +19,7 @@ import {
 /** Маршруты административного раздела. */
 export const adminRoutes: BaseRoutes = [
   {
+    providers: [provideTranslations(ADMIN_TRANSLATIONS)],
     path: '',
     component: AdminPageComponent,
     canActivate: [canActivateAdmin],

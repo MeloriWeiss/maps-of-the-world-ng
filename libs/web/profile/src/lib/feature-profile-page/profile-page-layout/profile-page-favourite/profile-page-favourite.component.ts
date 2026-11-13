@@ -1,3 +1,4 @@
+import { TranslatePipe, I18nService, TranslationService } from '@wm/web/shared';
 import type { FavouriteFilter } from './profile-page-favourite.component.types';
 import {
   ChangeDetectionStrategy,
@@ -27,13 +28,16 @@ import { favouriteEmptyStates } from './favourite-empty-states';
 
 /** Список избранных работ с локальным фильтром и подтверждением снятия отметки. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-profile-page-favourite',
-  imports: [EmptyStateComponent, RouterLink, SvgComponent],
+  imports: [TranslatePipe, EmptyStateComponent, RouterLink, SvgComponent],
   templateUrl: './profile-page-favourite.component.html',
   styleUrl: './profile-page-favourite.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfilePageFavouriteComponent {
+  readonly translations = inject(TranslationService);
+  readonly uiLanguage = inject(I18nService).language;
   #profileService = inject(ProfileService);
   #destroyRef = inject(DestroyRef);
   #mapsService = inject(MapsService);
@@ -99,7 +103,10 @@ export class ProfilePageFavouriteComponent {
     const operationId = `map-${map.id}`;
     if (this.removingFavouriteId()) return;
 
-    const confirmed = await this.#confirmRemoval('карту', map.name);
+    const confirmed = await this.#confirmRemoval(
+      this.translations.translate('profile.map'),
+      map.name,
+    );
     if (!confirmed || this.removingFavouriteId()) return;
 
     this.removingFavouriteId.set(operationId);
@@ -114,7 +121,7 @@ export class ProfilePageFavouriteComponent {
         next: () =>
           this.maps.update((maps) => maps.filter(({ id }) => id !== map.id)),
         error: () =>
-          this.removalError.set('Не удалось убрать карту из понравившегося.'),
+          this.removalError.set('profile.couldNotRemoveMapFromFavourites'),
       });
   }
 
@@ -122,7 +129,10 @@ export class ProfilePageFavouriteComponent {
     const operationId = `texture-pack-${pack.id}`;
     if (this.removingFavouriteId()) return;
 
-    const confirmed = await this.#confirmRemoval('текстур-пак', pack.name);
+    const confirmed = await this.#confirmRemoval(
+      this.translations.translate('profile.texturePack'),
+      pack.name,
+    );
     if (!confirmed || this.removingFavouriteId()) return;
 
     this.removingFavouriteId.set(operationId);
@@ -140,19 +150,28 @@ export class ProfilePageFavouriteComponent {
           ),
         error: () =>
           this.removalError.set(
-            'Не удалось убрать текстур-пак из понравившегося.',
+            this.translations.translate(
+              'profile.couldNotRemoveTexturePackFromFavourites',
+            ),
           ),
       });
   }
 
-  #confirmRemoval(contentType: 'карту' | 'текстур-пак', name: string) {
+  #confirmRemoval(contentType: string, name: string) {
     return firstValueFrom(
       this.#modalService.show<boolean>(ConfirmationModalComponent, {
-        title: `Убрать ${contentType} «${name}» из понравившегося?`,
-        subtitle:
-          'Сам материал не будет удалён. Вы сможете снова добавить его в понравившееся в любой момент.',
-        agreeBtnText: 'Убрать',
-        rejectBtnText: 'Отмена',
+        title: this.translations.translate(
+          'profile.dialogs.removeFavourite.title',
+          {
+            contentType: contentType,
+            name: name,
+          },
+        ),
+        subtitle: this.translations.translate(
+          'profile.theContentItselfWillNotBeDeletedYouCan',
+        ),
+        agreeBtnText: this.translations.translate('profile.remove'),
+        rejectBtnText: this.translations.translate('profile.cancel'),
       }),
     );
   }

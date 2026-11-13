@@ -17,7 +17,13 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ForumListStore, GetDiscussionsDto } from '@wm/web/data-access/forum';
 import { CurrentAccountStore } from '@wm/web/data-access/profile';
-import { SeoService } from '@wm/web/shared';
+import {
+  TranslationsDirective,
+  SeoService,
+  TranslatePipe,
+  I18nService,
+  TranslationService,
+} from '@wm/web/shared';
 import {
   AvatarComponent,
   PaginationComponent,
@@ -27,9 +33,12 @@ import { distinctUntilChanged, filter, map, startWith } from 'rxjs';
 
 /** Список тем форума с фильтрацией, сортировкой и пагинацией. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-forum-discussions-list',
   standalone: true,
   imports: [
+    TranslationsDirective,
+    TranslatePipe,
     DatePipe,
     RouterLink,
     ReactiveFormsModule,
@@ -42,6 +51,8 @@ import { distinctUntilChanged, filter, map, startWith } from 'rxjs';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ForumDiscussionsListComponent {
+  readonly translations = inject(TranslationService);
+  readonly uiLanguage = inject(I18nService).language;
   readonly store = inject(ForumListStore);
   readonly account = inject(CurrentAccountStore);
   readonly #pagination = inject(PaginationService);
@@ -57,11 +68,14 @@ export class ForumDiscussionsListComponent {
   readonly selectedCategory = computed(() =>
     this.store.categories().find((item) => item.slug === this.query().category),
   );
-  readonly sorts = [
-    { id: 'active', label: 'Активные' },
-    { id: 'new', label: 'Новые' },
-    { id: 'unanswered', label: 'Без ответов' },
-  ];
+  readonly sorts = computed(() => [
+    { id: 'active', label: this.translations.translate('forum.active') },
+    { id: 'new', label: this.translations.translate('forum.new') },
+    {
+      id: 'unanswered',
+      label: this.translations.translate('forum.unanswered'),
+    },
+  ]);
   constructor() {
     effect(() => {
       this.#pagination.currentPage.set(this.query().page);

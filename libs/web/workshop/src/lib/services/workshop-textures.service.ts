@@ -48,7 +48,7 @@ export class WorkshopTexturesService {
       },
       error: () => {
         this.loading.set(false);
-        this.error.set('Не удалось загрузить текстур-паки');
+        this.error.set('workshop.textures.loadPacksError');
       },
     });
   }
@@ -96,7 +96,7 @@ export class WorkshopTexturesService {
           );
           this.hasMore.set(response.page * response.pageSize < response.total);
         },
-        error: () => this.error.set('Не удалось загрузить текстуры пака'),
+        error: () => this.error.set('workshop.textures.loadError'),
       });
   }
 

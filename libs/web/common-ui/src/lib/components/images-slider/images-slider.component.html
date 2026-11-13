@@ -1,7 +1,7 @@
 <owl-carousel-o [options]="options()" #carousel>
   @for (slide of slides(); track slide.url) {
     <ng-template carouselSlide>
-      <img [src]="slide.url" [alt]="slide.alt || 'Превью изображения'" />
+      <img [src]="slide.url" [alt]="slide.alt || fallbackAlt()" />
       @if (slide.badge) {
         <span class="slider-item__badge">{{ slide.badge }}</span>
       }

@@ -15,7 +15,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { AuthService } from '@wm/web/data-access/auth';
 import { firstValueFrom } from 'rxjs';
 import { CurrentAccountStore } from '@wm/web/data-access/profile';
-import { ThemeService } from '@wm/web/shared';
+import { I18nService, ThemeService, TranslatePipe } from '@wm/web/shared';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   animate,
@@ -35,6 +35,7 @@ import {
     ReactiveFormsModule,
     RouterLinkActive,
     PopoverComponent,
+    TranslatePipe,
   ],
   animations: [
     trigger('slideInOut', [
@@ -61,6 +62,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeaderComponent {
+  readonly language = inject(I18nService).language;
   #authService = inject(AuthService);
   themeService = inject(ThemeService);
 

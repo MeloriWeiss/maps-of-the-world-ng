@@ -19,7 +19,12 @@ import {
 } from '@angular/common/http';
 import { authInitializer, authInterceptor } from '@wm/web/auth';
 import { provideApiConfig } from '../provide-utils/provide-api-config';
-import { globalHttpErrorInterceptor } from '@wm/web/shared';
+import {
+  COMMON_TRANSLATIONS,
+  initializeTranslations,
+  globalHttpErrorInterceptor,
+  provideTranslations,
+} from '@wm/web/shared';
 import { SEO_CONFIG, SeoService, ThemeService } from '@wm/web/shared';
 import { TitleStrategy } from '@angular/router';
 import { environment } from '../environments/environment';
@@ -47,9 +52,11 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       inject(ThemeService);
     }),
-    provideAppInitializer(authInitializer),
     provideAnimationsAsync(),
     provideApiConfig(),
+    provideTranslations(COMMON_TRANSLATIONS),
+    provideAppInitializer(initializeTranslations),
+    provideAppInitializer(authInitializer),
     {
       provide: SEO_CONFIG,
       useValue: {

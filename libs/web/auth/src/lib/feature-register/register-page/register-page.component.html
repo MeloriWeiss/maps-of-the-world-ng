@@ -1,62 +1,89 @@
-<form class="register-form" [formGroup]="registerForm" (ngSubmit)="register()">
-  <h1 class="registration-header">Регистрация</h1>
+<ng-container *wmTranslations>
+  <form
+    class="register-form"
+    [formGroup]="registerForm"
+    (ngSubmit)="register()"
+  >
+    <h1 class="registration-header">{{ 'auth.registration' | translate }}</h1>
 
-  <div class="registration-body">
-    <wm-labeled-form-field-wrapper label="Имя">
-      <wm-form-input placeholder="Введите имя" formControlName="username">
-        <div class="control-error-block" errorBlock>
-          <span class="control-error-text">{{
-            registerForm.controls.username.getError(
-              authConfig.username.errorName
-            )?.message
-          }}</span>
-        </div>
-      </wm-form-input>
-    </wm-labeled-form-field-wrapper>
+    <div class="registration-body">
+      <wm-labeled-form-field-wrapper [label]="'auth.name' | translate">
+        <wm-form-input
+          [placeholder]="'auth.enterYourName' | translate"
+          formControlName="username"
+        >
+          <div class="control-error-block" errorBlock>
+            <span class="control-error-text">{{
+              registerForm.controls.username.getError(
+                authConfig.username.errorName
+              )?.messageKey
+                | translate
+                  : {
+                      min: authConfig.username.minLength.value,
+                      max: authConfig.username.maxLength.value,
+                    }
+            }}</span>
+          </div>
+        </wm-form-input>
+      </wm-labeled-form-field-wrapper>
 
-    <wm-labeled-form-field-wrapper label="Адрес электронной почты">
-      <wm-form-input
-        placeholder="Введите адрес электронной почты"
-        formControlName="email"
-      >
-        <div class="control-error-block" errorBlock>
-          <span class="control-error-text">{{
-            registerForm.controls.email.getError(authConfig.email.errorName)
-              ?.message
-          }}</span>
-        </div>
-      </wm-form-input>
-    </wm-labeled-form-field-wrapper>
+      <wm-labeled-form-field-wrapper [label]="'auth.emailAddress' | translate">
+        <wm-form-input
+          [placeholder]="'auth.enterYourEmailAddress' | translate"
+          formControlName="email"
+        >
+          <div class="control-error-block" errorBlock>
+            <span class="control-error-text">{{
+              registerForm.controls.email.getError(authConfig.email.errorName)
+                ?.messageKey
+                | translate
+                  : {
+                      min: authConfig.username.minLength.value,
+                      max: authConfig.email.maxLength.value,
+                    }
+            }}</span>
+          </div>
+        </wm-form-input>
+      </wm-labeled-form-field-wrapper>
 
-    <wm-labeled-form-field-wrapper label="Пароль">
-      <wm-form-input
-        placeholder="Введите пароль"
-        type="password"
-        [showPasswordToggle]="true"
-        formControlName="password"
-      >
-        <div class="control-error-block" errorBlock>
-          <span class="control-error-text">{{
-            registerForm.controls.password.getError(
-              authConfig.password.errorName
-            )?.message
-          }}</span>
-        </div>
-      </wm-form-input>
-    </wm-labeled-form-field-wrapper>
+      <wm-labeled-form-field-wrapper [label]="'auth.password' | translate">
+        <wm-form-input
+          [placeholder]="'auth.enterYourPassword' | translate"
+          type="password"
+          [showPasswordToggle]="true"
+          [showPasswordLabel]="'common.password.show' | translate"
+          [hidePasswordLabel]="'common.password.hide' | translate"
+          formControlName="password"
+        >
+          <div class="control-error-block" errorBlock>
+            <span class="control-error-text">{{
+              registerForm.controls.password.getError(
+                authConfig.password.errorName
+              )?.messageKey
+                | translate
+                  : {
+                      min: authConfig.password.minLength.value,
+                      max: authConfig.password.maxLength.value,
+                    }
+            }}</span>
+          </div>
+        </wm-form-input>
+      </wm-labeled-form-field-wrapper>
 
-    <wm-labeled-checkbox
-      label="Я согласен с политикой конфиденциальности"
-    ></wm-labeled-checkbox>
+      <wm-labeled-checkbox
+        [label]="'auth.iAgreeToThePrivacyPolicy' | translate"
+      ></wm-labeled-checkbox>
 
-    <button class="button" type="submit">Зарегистрироваться</button>
-  </div>
+      <button class="button" type="submit">
+        {{ 'auth.signUp' | translate }}
+      </button>
+    </div>
 
-  <p class="register-link">
-    Уже есть аккаунт?&nbsp;<a
-      [routerLink]="['/login']"
-      queryParamsHandling="preserve"
-      >Войти</a
-    >
-  </p>
-</form>
+    <p class="register-link">
+      {{ 'auth.alreadyHaveAnAccount' | translate
+      }}<a [routerLink]="['/login']" queryParamsHandling="preserve">{{
+        'auth.logIn' | translate
+      }}</a>
+    </p>
+  </form>
+</ng-container>

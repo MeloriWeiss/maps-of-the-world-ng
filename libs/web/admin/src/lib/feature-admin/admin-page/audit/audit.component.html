@@ -1,7 +1,9 @@
 <header class="audit-header">
-  <p class="audit-header__eyebrow">Безопасность</p>
-  <h1 class="audit-header__title">Журнал действий</h1>
-  <span class="audit-header__counter">Записей: {{ total() }}</span>
+  <p class="audit-header__eyebrow">{{ 'admin.security' | translate }}</p>
+  <h1 class="audit-header__title">{{ 'admin.activityLog' | translate }}</h1>
+  <span class="audit-header__counter"
+    >{{ 'admin.records' | translate }} {{ total() }}</span
+  >
 </header>
 
 <form
@@ -10,81 +12,108 @@
   (ngSubmit)="applyFilters()"
 >
   <label class="audit-filters__field">
-    <span class="audit-filters__label">Администратор</span>
+    <span class="audit-filters__label">{{
+      'admin.administrator' | translate
+    }}</span>
     <input
       class="audit-filters__input"
       formControlName="actor"
-      placeholder="Ник, логин или email"
+      [placeholder]="'admin.nicknameUsernameOrEmail' | translate"
     />
   </label>
 
   <div class="audit-filters__field">
-    <span class="audit-filters__label">Действие</span>
+    <span class="audit-filters__label">{{ 'admin.action' | translate }}</span>
 
     <wm-select
       class="audit-filters__select"
-      ariaLabel="Фильтр по действию"
-      placeholder="Все действия"
+      [ariaLabel]="'admin.filterByAction' | translate"
+      [placeholder]="'admin.allActions' | translate"
       [value]="filtersForm.controls.action.value"
       (valueChange)="selectAction($event)"
     >
-      <wm-option value="" label="Все действия">Все действия</wm-option>
-      <wm-option value="USER_ROLE_CHANGED" label="Изменение роли"
-        >Изменение роли</wm-option
+      <wm-option value="" [label]="'admin.allActions' | translate">{{
+        'admin.allActions' | translate
+      }}</wm-option>
+      <wm-option
+        value="USER_ROLE_CHANGED"
+        [label]="'admin.roleChange' | translate"
+        >{{ 'admin.roleChange' | translate }}</wm-option
       >
-      <wm-option value="USER_STATUS_CHANGED" label="Изменение статуса"
-        >Изменение статуса</wm-option
+      <wm-option
+        value="USER_STATUS_CHANGED"
+        [label]="'admin.statusChange' | translate"
+        >{{ 'admin.statusChange' | translate }}</wm-option
       >
-      <wm-option value="CONTENT_VISIBILITY_CHANGED" label="Видимость контента">
-        Видимость контента
+      <wm-option
+        value="CONTENT_VISIBILITY_CHANGED"
+        [label]="'admin.contentVisibility' | translate"
+      >
+        {{ 'admin.contentVisibility' | translate }}
       </wm-option>
     </wm-select>
   </div>
 
   <div class="audit-filters__field">
-    <span class="audit-filters__label">Тип объекта</span>
+    <span class="audit-filters__label">{{
+      'admin.objectType' | translate
+    }}</span>
 
     <wm-select
       class="audit-filters__select"
-      ariaLabel="Фильтр по типу объекта"
-      placeholder="Все объекты"
+      [ariaLabel]="'admin.filterByObjectType' | translate"
+      [placeholder]="'admin.allObjects' | translate"
       [value]="filtersForm.controls.targetType.value"
       (valueChange)="selectTargetType($event)"
     >
-      <wm-option value="" label="Все объекты">Все объекты</wm-option>
-      <wm-option value="USER" label="Пользователь">Пользователь</wm-option>
-      <wm-option value="MAP" label="Карта">Карта</wm-option>
-      <wm-option value="TEXTURE_PACK" label="Набор текстур"
-        >Набор текстур</wm-option
+      <wm-option value="" [label]="'admin.allObjects' | translate">{{
+        'admin.allObjects' | translate
+      }}</wm-option>
+      <wm-option value="USER" [label]="'admin.user' | translate">{{
+        'admin.user' | translate
+      }}</wm-option>
+      <wm-option value="MAP" [label]="'admin.map' | translate">{{
+        'admin.map' | translate
+      }}</wm-option>
+      <wm-option
+        value="TEXTURE_PACK"
+        [label]="'admin.texturePack' | translate"
+        >{{ 'admin.texturePack' | translate }}</wm-option
       >
-      <wm-option value="FORUM_DISCUSSION" label="Тема форума"
-        >Тема форума</wm-option
+      <wm-option
+        value="FORUM_DISCUSSION"
+        [label]="'admin.forumTopic' | translate"
+        >{{ 'admin.forumTopic' | translate }}</wm-option
       >
     </wm-select>
   </div>
 
   <label class="audit-filters__field">
-    <span class="audit-filters__label"> ID объекта </span>
+    <span class="audit-filters__label">
+      {{ 'admin.objectId' | translate }}
+    </span>
     <input
       class="audit-filters__input"
       formControlName="targetId"
-      placeholder="Например, 42"
+      [placeholder]="'admin.forExample42' | translate"
     />
   </label>
 
   <label class="audit-filters__field">
-    <span class="audit-filters__label"> С даты </span>
+    <span class="audit-filters__label">
+      {{ 'admin.fromDate' | translate }}
+    </span>
     <input class="audit-filters__input" type="date" formControlName="from" />
   </label>
 
   <label class="audit-filters__field">
-    <span class="audit-filters__label"> По дату </span>
+    <span class="audit-filters__label"> {{ 'admin.toDate' | translate }} </span>
     <input class="audit-filters__input" type="date" formControlName="to" />
   </label>
 
   <div class="audit-filters__actions">
     <button class="audit-filters__btn audit-filters__btn--submit" type="submit">
-      Применить
+      {{ 'admin.apply' | translate }}
     </button>
 
     <button
@@ -92,22 +121,22 @@
       type="button"
       (click)="resetFilters()"
     >
-      Сбросить
+      {{ 'admin.reset' | translate }}
     </button>
   </div>
 </form>
 
 @if (loadError(); as error) {
   <div class="request-error" role="alert">
-    <span class="request-error__message">{{ error }}</span>
+    <span class="request-error__message">{{ error | translate }}</span>
     <button class="request-error__btn" type="button" (click)="load()">
-      Повторить
+      {{ 'admin.retry' | translate }}
     </button>
   </div>
 }
 
-@if (isLoading() && items().length === 0) {
-  <p class="audit-status-text">Загрузка журнала…</p>
+@if (isLoading() && visibleItems().length === 0) {
+  <p class="audit-status-text">{{ 'admin.loadingActivityLog' | translate }}</p>
 }
 
 <div
@@ -115,7 +144,7 @@
   [class.audit-list--loading]="isLoading()"
   [attr.aria-busy]="isLoading()"
 >
-  @for (item of items(); track item.id) {
+  @for (item of visibleItems(); track item.id) {
     <article
       class="audit-list__item audit-card audit-card--action-{{
         item.action | lowercase
@@ -153,10 +182,17 @@
   } @empty {
     @if (!isLoading() && !loadError()) {
       <div class="audit-status-text">
-        <p>Действий пока не зафиксировано.</p>
+        <p>{{ 'admin.noActionsRecordedYet' | translate }}</p>
       </div>
     }
   }
 </div>
 
-<wm-pagination class="pagination" aria-label="Страницы журнала действий" />
+<wm-pagination
+  [pageLabel]="'common.pagination.page' | translate"
+  [omittedLabel]="'common.pagination.omitted' | translate"
+  [nextLabel]="'common.pagination.next' | translate"
+  [previousLabel]="'common.pagination.previous' | translate"
+  class="pagination"
+  [attr.aria-label]="'admin.activityLogPages' | translate"
+/>

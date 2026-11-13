@@ -7,17 +7,26 @@ const emailConfig = authConfig.email;
 export const validateEmail: ValidatorFn = (control: AbstractControl) => {
   if (!control.value) {
     return {
-      [emailConfig.errorName]: { message: emailConfig.required.message },
+      [emailConfig.errorName]: {
+        message: emailConfig.required.message,
+        messageKey: 'common.validation.email.required',
+      },
     };
   }
   if (!authConfig.email.correct.pattern.test(control.value)) {
     return {
-      [emailConfig.errorName]: { message: emailConfig.correct.message },
+      [emailConfig.errorName]: {
+        message: emailConfig.correct.message,
+        messageKey: 'common.validation.email.correct',
+      },
     };
   }
   if (control.value.length > emailConfig.maxLength.value) {
     return {
-      [emailConfig.errorName]: { message: emailConfig.maxLength.message },
+      [emailConfig.errorName]: {
+        message: emailConfig.maxLength.message,
+        messageKey: 'common.validation.email.maxLength',
+      },
     };
   }
   return null;

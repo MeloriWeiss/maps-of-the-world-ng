@@ -1,3 +1,4 @@
+import { TranslatePipe } from '@wm/web/shared';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SvgComponent } from '@wm/web/common-ui';
@@ -6,7 +7,7 @@ import { SvgComponent } from '@wm/web/common-ui';
 @Component({
   selector: 'wm-home-hero',
   standalone: true,
-  imports: [RouterLink, SvgComponent],
+  imports: [RouterLink, SvgComponent, TranslatePipe],
   templateUrl: './home-hero.component.html',
   styleUrl: './home-hero.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

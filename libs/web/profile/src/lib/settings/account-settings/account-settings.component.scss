@@ -31,14 +31,16 @@
   border-radius: 20px;
   background: var(--bg-card-color);
 }
-.settings-sidebar-title {
-  margin: 4px 12px 16px;
-  font-size: 14px;
-  font-weight: 600;
+wm-accordion-item + wm-accordion-item {
+  margin-top: 12px;
+}
+.language-field {
+  max-width: 360px;
 }
 .settings-navigation {
   display: grid;
   gap: 8px;
+  padding-top: 8px;
 }
 button.settings-navigation-item {
   text-align: left;

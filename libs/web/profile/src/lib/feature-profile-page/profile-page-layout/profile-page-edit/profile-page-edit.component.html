@@ -1,32 +1,38 @@
 <section class="profile-edit">
   <header class="profile-edit__header">
     <div>
-      <p>Настройки профиля</p>
-      <h2>Редактирование профиля</h2>
+      <p>{{ 'profile.profileSettings' | translate }}</p>
+      <h2>{{ 'profile.editProfile2' | translate }}</h2>
     </div>
-    <a routerLink="../maps">Вернуться в профиль</a>
+    <a routerLink="../maps">{{ 'profile.backToProfile2' | translate }}</a>
   </header>
 
   @if (isLoading()) {
-    <div class="profile-edit__state">Загружаем данные…</div>
+    <div class="profile-edit__state">
+      {{ 'profile.loadingData' | translate }}
+    </div>
   } @else {
     <form [formGroup]="form" (ngSubmit)="save()" class="profile-edit__form">
       <label>
-        <span>Отображаемое имя</span>
+        <span>{{ 'profile.displayName' | translate }}</span>
         <input formControlName="nickname" maxlength="128" />
       </label>
       <label>
-        <span>Имя</span>
+        <span>{{ 'profile.name' | translate }}</span>
         <input formControlName="firstName" />
       </label>
       <label class="profile-edit__wide">
-        <span>О себе</span>
+        <span>{{ 'profile.aboutMe' | translate }}</span>
         <textarea formControlName="bio" rows="5"></textarea>
       </label>
 
       <div class="profile-edit__actions">
         <button type="submit" [disabled]="form.invalid || isSaving()">
-          {{ isSaving() ? 'Сохраняем…' : 'Сохранить' }}
+          {{
+            isSaving()
+              ? ('profile.saving' | translate)
+              : ('profile.save' | translate)
+          }}
         </button>
         @if (statusMessage()) {
           <span role="status">{{ statusMessage() }}</span>

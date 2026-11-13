@@ -24,11 +24,11 @@ export class WorkshopCanvasSetupFacade {
   });
 
   readonly isReady = signal(false);
-  readonly loadingMessage = signal('Подготавливаем редактор');
+  readonly loadingMessage = signal('workshop.loading.preparing');
 
   /** Настраивает холст, восстанавливает сцену и подключает потоки событий. */
   setupCanvas() {
-    this.loadingMessage.set('Восстанавливаем карту');
+    this.loadingMessage.set('workshop.loading.restoring');
     this.#sceneGraphService.getNodes();
     this.#setup();
     this.#listenCanvasEvents();
@@ -43,13 +43,13 @@ export class WorkshopCanvasSetupFacade {
 
   /** Ожидает загрузки всех фигур и их зависимостей. */
   async waitUntilMapReady(): Promise<void> {
-    this.loadingMessage.set('Загружаем текстуры');
+    this.loadingMessage.set('workshop.loading.textures');
     await this.#sceneGraphService.waitUntilShapesReady();
   }
 
   /** Снимает состояние загрузки и показывает готовую карту. */
   finishInitialization() {
-    this.loadingMessage.set('Карта готова');
+    this.loadingMessage.set('workshop.loading.ready');
     this.isReady.set(true);
   }
 

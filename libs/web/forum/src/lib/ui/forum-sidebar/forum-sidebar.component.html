@@ -1,7 +1,9 @@
 <div class="forum-sidebar">
   <div class="sidebar-actions">
     <div class="sidebar-mobile">
-      <span class="sidebar-active-category">Выберите форум...</span>
+      <span class="sidebar-active-category">{{
+        'forum.selectAForum' | translate
+      }}</span>
       <svg class="svg15" icon="arrow-tailless" />
     </div>
 
@@ -10,14 +12,14 @@
       type="button"
       (click)="createRequested.emit()"
     >
-      Новое обсуждение
+      {{ 'forum.newDiscussion' | translate }}
     </button>
   </div>
 
   <div class="sidebar">
     <div class="discussions-forums-list-header">
-      <span>Форумы</span>
-      <span>Темы</span>
+      <span>{{ 'forum.forums' | translate }}</span>
+      <span>{{ 'forum.topics' | translate }}</span>
     </div>
 
     <nav>

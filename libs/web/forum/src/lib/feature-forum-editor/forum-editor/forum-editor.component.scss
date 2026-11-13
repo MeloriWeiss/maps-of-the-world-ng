@@ -63,3 +63,17 @@ label,
     padding: 18px;
   }
 }
+
+.preview {
+  border-top: 1px solid var(--border-separator-color);
+  padding-top: 24px;
+}
+.preview p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+  margin-top: 20px;
+}
+.preview h2 {
+  overflow-wrap: anywhere;
+}

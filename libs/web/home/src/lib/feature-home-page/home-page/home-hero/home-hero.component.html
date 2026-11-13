@@ -3,30 +3,37 @@
   <div class="hero__aurora" aria-hidden="true"></div>
   <div class="container hero__layout">
     <div class="hero__content">
-      <p class="eyebrow"><span></span> Карты, в которых начинаются истории</p>
+      <p class="eyebrow"><span></span> {{ 'hero.eyebrow' | translate }}</p>
       <h1 id="hero-title">
-        Создай мир,<br />
-        <em>который запомнят</em>
+        {{ 'hero.title' | translate }}<br />
+        <em>{{ 'hero.titleAccent' | translate }}</em>
       </h1>
       <p class="hero__lead">
-        Собирайте атмосферные карты для настольных ролевых игр из готовых
-        текстур, делитесь ими с сообществом и ведите игроков навстречу
-        приключениям.
+        {{ 'hero.description' | translate }}
       </p>
       <div class="hero__actions">
         <a class="button button--primary" routerLink="/workshop">
-          Открыть мастерскую
+          {{ 'hero.workshop' | translate }}
           <svg icon="arrow" aria-hidden="true"></svg>
         </a>
-        <a class="button button--ghost" routerLink="/maps">Исследовать карты</a>
+        <a class="button button--ghost" routerLink="/maps">{{
+          'hero.explore' | translate
+        }}</a>
       </div>
-      <ul class="hero__proof" aria-label="Возможности редактора">
-        <li><span aria-hidden="true">✦</span> Работает в браузере</li>
-        <li><span aria-hidden="true">✦</span> Экспорт в высоком качестве</li>
+      <ul
+        class="hero__proof"
+        [attr.aria-label]="'hero.featuresLabel' | translate"
+      >
+        <li>
+          <span aria-hidden="true">✦</span> {{ 'hero.browser' | translate }}
+        </li>
+        <li>
+          <span aria-hidden="true">✦</span> {{ 'hero.export' | translate }}
+        </li>
       </ul>
     </div>
 
-    <div class="atlas" aria-label="Интерактивный атлас возможностей">
+    <div class="atlas" [attr.aria-label]="'atlas.label' | translate">
       <div class="atlas__orbit atlas__orbit--outer" aria-hidden="true"></div>
       <div class="atlas__orbit atlas__orbit--inner" aria-hidden="true"></div>
       <div class="atlas__map">
@@ -34,7 +41,7 @@
           src="/assets/imgs/old-map-card.png"
           width="590"
           height="590"
-          alt="Фэнтезийная карта, созданная в GameMaster Helper"
+          [alt]="'atlas.imageAlt' | translate"
         />
         <span class="atlas__fog" aria-hidden="true"></span>
         <svg
@@ -52,41 +59,54 @@
         <a
           class="hotspot hotspot--one"
           routerLink="/maps"
-          aria-label="Посмотреть карты сообщества"
+          [attr.aria-label]="'atlas.mapsLabel' | translate"
         >
           <span></span>
-          <strong>Карты сообщества</strong>
+          <strong>{{ 'atlas.maps' | translate }}</strong>
         </a>
         <a
           class="hotspot hotspot--two"
           routerLink="/texture-packs"
-          aria-label="Открыть наборы текстур"
+          [attr.aria-label]="'atlas.texturesLabel' | translate"
         >
           <span></span>
-          <strong>Текстур-паки</strong>
+          <strong>{{ 'atlas.textures' | translate }}</strong>
         </a>
         <a
           class="hotspot hotspot--three"
           routerLink="/workshop"
-          aria-label="Начать создание карты"
+          [attr.aria-label]="'atlas.startLabel' | translate"
         >
           <span></span>
-          <strong>Начать здесь</strong>
+          <strong>{{ 'atlas.start' | translate }}</strong>
         </a>
       </div>
       <div class="atlas__badge atlas__badge--top" aria-hidden="true">
-        <span>01</span> МИР СОЗДАН
+        <span>01</span> {{ 'atlas.worldCreated' | translate }}
       </div>
       <div class="atlas__badge atlas__badge--bottom" aria-hidden="true">
-        <span>∞</span> ИСТОРИЙ ВПЕРЕДИ
+        <span>∞</span> {{ 'atlas.storiesAhead' | translate }}
       </div>
     </div>
   </div>
 
-  <div class="container hero__stats" aria-label="Преимущества платформы">
-    <div><strong>4K</strong><span>экспорт карт</span></div>
-    <div><strong>∞</strong><span>пространство для идей</span></div>
-    <div><strong>1</strong><span>живое сообщество</span></div>
-    <p>От первого наброска<br />до целого мира</p>
+  <div
+    class="container hero__stats"
+    [attr.aria-label]="'stats.label' | translate"
+  >
+    <div>
+      <strong>4K</strong><span>{{ 'stats.export' | translate }}</span>
+    </div>
+    <div>
+      <strong>∞</strong><span>{{ 'stats.ideas' | translate }}</span>
+    </div>
+    <div>
+      <strong>1</strong><span>{{ 'stats.community' | translate }}</span>
+    </div>
+    <p>
+      {{ 'stats.journeyStart' | translate }}<br />{{
+        'stats.journeyEnd' | translate
+      }}
+    </p>
   </div>
 </section>

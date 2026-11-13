@@ -4,16 +4,16 @@ import type { TextureSectionDefinition } from '../interfaces/texture-section';
 export const textureSectionDefinitions: readonly TextureSectionDefinition[] = [
   {
     kind: 'SURFACE',
-    title: 'Покрытия',
-    description: 'Заполняют область карты повторяющимся узором.',
-    moveLabel: 'Переместить в изображения',
+    title: 'texture-packs.sections.terrain.title',
+    description: 'texture-packs.sections.terrain.description',
+    moveLabel: 'texture-packs.sections.moveToImages',
     moveTo: 'STAMP',
   },
   {
     kind: 'STAMP',
-    title: 'Изображения',
-    description: 'Ставятся на карту целиком, по одному или кистью.',
-    moveLabel: 'Переместить в покрытия',
+    title: 'texture-packs.sections.images.title',
+    description: 'texture-packs.sections.images.description',
+    moveLabel: 'texture-packs.sections.moveToTerrain',
     moveTo: 'SURFACE',
   },
 ];

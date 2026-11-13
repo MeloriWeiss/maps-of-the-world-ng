@@ -1,3 +1,5 @@
+import { TEXTURE_PACKS_TRANSLATIONS } from '../i18n/texture-packs-translations';
+import { provideTranslations } from '@wm/web/shared';
 import type { BaseRoutes } from '@wm/web/shared';
 import { TexturePackCatalogPageComponent } from '../feature-texture-pack-catalog-page/texture-pack-catalog-page/texture-pack-catalog-page.component';
 import { TexturePackDetailsPageComponent } from '../feature-texture-pack-details-page/texture-pack-details-page/texture-pack-details-page.component';
@@ -7,6 +9,7 @@ import { canActivateAuth } from '@wm/web/auth';
 /** Маршруты каталога, страниц и редактора наборов текстур. */
 export const texturePacksRoutes: BaseRoutes = [
   {
+    providers: [provideTranslations(TEXTURE_PACKS_TRANSLATIONS)],
     path: ':id/edit',
     component: TexturePackEditPageComponent,
     canActivate: [canActivateAuth],
@@ -19,6 +22,7 @@ export const texturePacksRoutes: BaseRoutes = [
     },
   },
   {
+    providers: [provideTranslations(TEXTURE_PACKS_TRANSLATIONS)],
     path: ':id',
     component: TexturePackDetailsPageComponent,
     data: {
@@ -32,6 +36,7 @@ export const texturePacksRoutes: BaseRoutes = [
     },
   },
   {
+    providers: [provideTranslations(TEXTURE_PACKS_TRANSLATIONS)],
     path: '',
     component: TexturePackCatalogPageComponent,
     data: {

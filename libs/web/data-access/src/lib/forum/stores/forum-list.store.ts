@@ -57,7 +57,7 @@ export class ForumListStore {
     return this.#api.discussions(query).pipe(
       catchError(() => {
         this.items.set([]);
-        this.error.set('Не удалось загрузить темы. Попробуйте ещё раз.');
+        this.error.set('forum.couldNotLoadTopicsPleaseTryAgain');
 
         return EMPTY;
       }),

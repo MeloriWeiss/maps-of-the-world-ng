@@ -3,6 +3,11 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HomeHeroComponent } from './home-hero/home-hero.component';
 import { MapsService, PublishedMapPage } from '@wm/web/data-access/maps';
+import {
+  TranslationsDirective,
+  I18nService,
+  TranslatePipe,
+} from '@wm/web/shared';
 import { catchError, of } from 'rxjs';
 
 const EMPTY_MAP_PAGE: PublishedMapPage = {
@@ -15,12 +20,19 @@ const EMPTY_MAP_PAGE: PublishedMapPage = {
 /** Главная страница с представлением основных разделов проекта. */
 @Component({
   selector: 'wm-home-page',
-  imports: [AsyncPipe, RouterLink, HomeHeroComponent],
+  imports: [
+    TranslationsDirective,
+    AsyncPipe,
+    RouterLink,
+    HomeHeroComponent,
+    TranslatePipe,
+  ],
   templateUrl: './home-page.component.html',
   styleUrl: './home-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomePageComponent {
+  readonly language = inject(I18nService).language;
   #mapsService = inject(MapsService);
 
   protected readonly featuredMaps$ = this.#mapsService

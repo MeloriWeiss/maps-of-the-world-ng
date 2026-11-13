@@ -18,6 +18,18 @@ export default [
           allow: ['^.*/eslint(\\.base)?\\.config\\.[cm]?[jt]s$'],
           depConstraints: [
             {
+              sourceTag: 'type:common-ui',
+              notDependOnLibsWithTags: ['*'],
+            },
+            {
+              sourceTag: 'type:web-shared',
+              onlyDependOnLibsWithTags: [
+                'type:data-access',
+                'type:common-ui',
+                'type:shared',
+              ],
+            },
+            {
               sourceTag: '*',
               onlyDependOnLibsWithTags: ['*'],
             },

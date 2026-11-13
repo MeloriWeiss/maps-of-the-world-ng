@@ -1,15 +1,18 @@
 <section class="comments__section">
-  <p class="comments-section__title">Комментарии:</p>
+  <p class="comments-section__title">
+    {{ 'common.comments.title' | translate }}
+  </p>
 
   <wm-comment-input
     class="comments-section__input"
-    placeholder="Оставить комментарий..."
+    [placeholder]="'common.comments.placeholder' | translate"
+    [submitLabel]="'common.comments.send' | translate"
     (submitted)="submit($event)"
   ></wm-comment-input>
 
   @if (replyTo()) {
     <button class="cancel-reply" type="button" (click)="replyTo.set(null)">
-      Отменить ответ
+      {{ 'common.comments.cancel' | translate }}
     </button>
   }
 
@@ -18,6 +21,7 @@
       <wm-comment
         [comment]="comment"
         [depth]="0"
+        [replyLabel]="'common.comments.reply' | translate"
         (replyRequested)="replyTo.set($event)"
       ></wm-comment>
     }

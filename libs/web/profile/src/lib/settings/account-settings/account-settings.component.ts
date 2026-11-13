@@ -18,20 +18,43 @@ import { RouterLink } from '@angular/router';
 import { authConfig } from '@wm/shared/auth';
 import { validatePassword } from '@wm/web/auth';
 import { AccountSettingsStore } from '@wm/web/data-access/auth';
+import {
+  TranslationsDirective,
+  I18nService,
+  TranslatePipe,
+} from '@wm/web/shared';
+import {
+  AccordionItemComponent,
+  SelectComponent,
+  SelectOptionComponent,
+} from '@wm/web/common-ui';
+import type { AccountSettingsSection } from './account-settings.types';
 
-/** Страница настроек аккаунта и управления активными сессиями. */
+/** Страница настроек аккаунта, активных сессий и интерфейса. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-account-settings',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe, RouterLink],
+  imports: [
+    TranslationsDirective,
+    TranslatePipe,
+    ReactiveFormsModule,
+    DatePipe,
+    RouterLink,
+    SelectComponent,
+    SelectOptionComponent,
+    AccordionItemComponent,
+  ],
   providers: [AccountSettingsStore],
   templateUrl: './account-settings.component.html',
   styleUrl: './account-settings.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccountSettingsComponent {
+  readonly uiLanguage = inject(I18nService).language;
   readonly store = inject(AccountSettingsStore);
-  readonly activeSection = signal<'password' | 'sessions'>('password');
+  readonly activeSection = signal<AccountSettingsSection>('password');
+  readonly i18n = inject(I18nService);
   readonly #destroyRef = inject(DestroyRef);
   readonly passwordRules = authConfig.password;
   readonly form = new FormGroup(

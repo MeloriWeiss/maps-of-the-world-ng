@@ -1,3 +1,4 @@
+import { forumDraftStorageKey } from '../utils/forum-draft-storage-key';
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -66,7 +67,7 @@ export class ForumEditorStore {
           if (!this.ready()) return;
 
           this.#draftPending = true;
-          this.draftStatus.set('Сохраняем черновик…');
+          this.draftStatus.set('forum.savingDraft');
         }),
         debounceTime(400),
         takeUntilDestroyed(this.#destroyRef),
@@ -90,17 +91,16 @@ export class ForumEditorStore {
         this.#key,
         JSON.stringify(this.form.getRawValue()),
       );
-      this.draftStatus.set('Черновик сохранён в этом браузере');
+      this.draftStatus.set('forum.draftSavedInThisBrowser');
     } catch {
-      this.draftStatus.set('Не удалось сохранить черновик в браузере');
+      this.draftStatus.set('forum.couldNotSaveDraftInTheBrowser');
     }
   }
 
   load(id: number | null, category: string) {
     this.#saveDraft();
     this.#id = id;
-    this.#key =
-      'gmhelper.forum-draft.' + this.#account.user()?.id + '..' + (id ?? 'new');
+    this.#key = forumDraftStorageKey(this.#account.user()?.id, id);
     this.loading.set(true);
     this.ready.set(false);
     this.error.set('');
@@ -113,7 +113,7 @@ export class ForumEditorStore {
       .subscribe({
         next: ({ categories, discussion }) => {
           if (discussion && !discussion.canEdit) {
-            this.error.set('Редактирование этой темы недоступно.');
+            this.error.set('forum.editingThisTopicIsUnavailable');
             return;
           }
           this.categories.set(categories);
@@ -138,16 +138,15 @@ export class ForumEditorStore {
             );
             if (isForumDraft(draft)) {
               value = draft;
-              this.draftStatus.set('Восстановлен черновик из этого браузера');
+              this.draftStatus.set('forum.draftRestoredFromThisBrowser');
             }
           } catch {
-            this.draftStatus.set('Черновик недоступен');
+            this.draftStatus.set('forum.draftUnavailable');
           }
           this.form.setValue(value);
           this.ready.set(true);
         },
-        error: () =>
-          this.error.set('Не удалось загрузить редактор. Попробуйте ещё раз.'),
+        error: () => this.error.set('forum.couldNotLoadEditorPleaseTryAgain'),
       });
   }
 
@@ -187,9 +186,7 @@ export class ForumEditorStore {
           onSuccess(id);
         },
         error: () =>
-          this.error.set(
-            'Не удалось опубликовать тему. Текст сохранён в форме. Проверьте соединение и попробуйте ещё раз.',
-          ),
+          this.error.set('forum.couldNotPublishTopicYourTextRemainsInThe'),
       });
   }
 }

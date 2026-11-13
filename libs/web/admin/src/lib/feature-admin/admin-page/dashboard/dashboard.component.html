@@ -1,10 +1,16 @@
 <header class="admin-dashboard-header">
-  <p class="admin-dashboard-header__eyebrow">Администрирование</p>
-  <h1 class="admin-dashboard-header__title">Обзор сайта</h1>
+  <p class="admin-dashboard-header__eyebrow">
+    {{ 'admin.administration' | translate }}
+  </p>
+  <h1 class="admin-dashboard-header__title">
+    {{ 'admin.siteOverview' | translate }}
+  </h1>
 </header>
 
 @if (isLoading()) {
-  <p class="admin-dashboard__loading-text">Загрузка статистики…</p>
+  <p class="admin-dashboard__loading-text">
+    {{ 'admin.loadingStatistics' | translate }}
+  </p>
 }
 
 @if (dashboardError(); as error) {
@@ -12,14 +18,14 @@
     class="admin-dashboard__error-banner dashboard-error-banner"
     role="alert"
   >
-    <span class="dashboard-error-banner__message">{{ error }}</span>
+    <span class="dashboard-error-banner__message">{{ error | translate }}</span>
 
     <button
       class="dashboard-error-banner__btn"
       type="button"
       (click)="loadDashboard()"
     >
-      Повторить
+      {{ 'admin.retry' | translate }}
     </button>
   </div>
 }
@@ -27,35 +33,39 @@
 @if (dashboard(); as data) {
   <section
     class="admin-dashboard__metrics stats-grid"
-    aria-label="Основные показатели"
+    [attr.aria-label]="'admin.keyMetrics' | translate"
   >
     <article class="stats-grid__item stats-card">
-      <span class="stats-card__label">Пользователи</span>
+      <span class="stats-card__label">{{ 'admin.users' | translate }}</span>
       <strong class="stats-card__value">{{ data.users }}</strong>
     </article>
 
     <article class="stats-grid__item stats-card">
-      <span class="stats-card__label">Заблокированы</span>
+      <span class="stats-card__label">{{ 'admin.blocked' | translate }}</span>
       <strong class="stats-card__value">{{ data.blockedUsers }}</strong>
     </article>
 
     <article class="stats-grid__item stats-card">
-      <span class="stats-card__label">Карты</span>
+      <span class="stats-card__label">{{ 'admin.maps' | translate }}</span>
       <strong class="stats-card__value">{{ data.maps }}</strong>
     </article>
 
     <article class="stats-grid__item stats-card">
-      <span class="stats-card__label">Наборы текстур</span>
+      <span class="stats-card__label">{{
+        'admin.texturePacks' | translate
+      }}</span>
       <strong class="stats-card__value">{{ data.texturePacks }}</strong>
     </article>
 
     <article class="stats-grid__item stats-card">
-      <span class="stats-card__label">Темы форума</span>
+      <span class="stats-card__label">{{
+        'admin.forumTopics' | translate
+      }}</span>
       <strong class="stats-card__value">{{ data.discussions }}</strong>
     </article>
 
     <article class="stats-grid__item stats-card">
-      <span class="stats-card__label">Комментарии</span>
+      <span class="stats-card__label">{{ 'admin.comments2' | translate }}</span>
       <strong class="stats-card__value">{{ data.comments }}</strong>
     </article>
   </section>
@@ -67,11 +77,11 @@
     <div class="dashboard-panel__header">
       <div class="dashboard-panel__heading-text">
         <h2 class="dashboard-panel__title" id="system-status-title">
-          Состояние системы
+          {{ 'admin.systemStatus' | translate }}
         </h2>
 
         <p class="dashboard-panel__description">
-          Доступность основных сервисов на момент последней проверки.
+          {{ 'admin.availabilityOfCoreServicesAtTheLastCheck' | translate }}
         </p>
       </div>
 
@@ -81,13 +91,19 @@
         [disabled]="systemStatusLoading()"
         (click)="loadSystemStatus()"
       >
-        {{ systemStatusLoading() ? 'Проверяем…' : 'Проверить' }}
+        {{
+          systemStatusLoading()
+            ? ('admin.checking' | translate)
+            : ('admin.check' | translate)
+        }}
       </button>
     </div>
 
     @if (systemStatusError(); as error) {
       <div class="dashboard-panel__error dashboard-error-banner" role="alert">
-        <span class="dashboard-error-banner__message">{{ error }}</span>
+        <span class="dashboard-error-banner__message">{{
+          error | translate
+        }}</span>
       </div>
     }
 
@@ -98,7 +114,7 @@
 
           <strong
             class="system-status-card__value resource-status resource-status--available"
-            >Доступен
+            >{{ 'admin.available' | translate }}
           </strong>
         </article>
 
@@ -116,18 +132,21 @@
           >
             {{
               system.resources.database.status === 'available'
-                ? 'Доступна'
-                : 'Недоступна'
+                ? ('admin.available2' | translate)
+                : ('admin.unavailable' | translate)
             }}
           </strong>
 
           <small class="system-status-card__ms"
-            >{{ system.resources.database.responseTimeMs }} мс
+            >{{ system.resources.database.responseTimeMs }}
+            {{ 'admin.ms' | translate }}
           </small>
         </article>
 
         <article class="system-status-grid__item system-status-card">
-          <span class="system-status-card__label">Хранилище</span>
+          <span class="system-status-card__label">{{
+            'admin.storage' | translate
+          }}</span>
 
           <strong
             class="system-status-card__value resource-status"
@@ -140,30 +159,39 @@
           >
             {{
               system.resources.objectStorage.status === 'available'
-                ? 'Доступно'
-                : 'Недоступно'
+                ? ('admin.available3' | translate)
+                : ('admin.unavailable2' | translate)
             }}
           </strong>
 
           <small class="system-status-card__ms"
-            >{{ system.resources.objectStorage.responseTimeMs }} мс
+            >{{ system.resources.objectStorage.responseTimeMs }}
+            {{ 'admin.ms' | translate }}
           </small>
         </article>
 
         <article class="system-status-grid__item system-status-card">
-          <span class="system-status-card__label">Время работы API</span>
-          <strong class="system-status-card__value">{{ uptimeLabel() }}</strong>
+          <span class="system-status-card__label">{{
+            'admin.apiUptime' | translate
+          }}</span>
+          <strong class="system-status-card__value">{{
+            localizedUptime()
+          }}</strong>
         </article>
 
         <article class="system-status-grid__item system-status-card">
-          <span class="system-status-card__label">Версия</span>
+          <span class="system-status-card__label">{{
+            'admin.version' | translate
+          }}</span>
           <strong class="system-status-card__value">
             {{ system.version }}
           </strong>
         </article>
 
         <article class="system-status-grid__item system-status-card">
-          <span class="system-status-card__label">Проверено</span>
+          <span class="system-status-card__label">{{
+            'admin.checked' | translate
+          }}</span>
           <strong class="system-status-card__value">
             {{ system.checkedAt | date: 'dd.MM.yyyy, HH:mm:ss' }}
           </strong>
@@ -175,15 +203,17 @@
   <section class="admin-dashboard__panel dashboard-panel">
     <div class="dashboard-panel__header">
       <div class="dashboard-panel__heading-text">
-        <h2 class="dashboard-panel__title">Посещаемость и регистрации</h2>
+        <h2 class="dashboard-panel__title">
+          {{ 'admin.visitsAndRegistrations' | translate }}
+        </h2>
         <p class="dashboard-panel__description">
-          Один визит учитывается за браузерную сессию.
+          {{ 'admin.oneVisitIsCountedPerBrowserSession' | translate }}
         </p>
       </div>
 
       <div
         class="dashboard-panel__period-toggle period-toggle"
-        aria-label="Период статистики"
+        [attr.aria-label]="'admin.statisticsPeriod' | translate"
       >
         <button
           class="period-toggle__btn"
@@ -191,7 +221,7 @@
           type="button"
           (click)="selectPeriod(1)"
         >
-          День
+          {{ 'admin.day' | translate }}
         </button>
 
         <button
@@ -200,7 +230,7 @@
           type="button"
           (click)="selectPeriod(7)"
         >
-          Неделя
+          {{ 'admin.week' | translate }}
         </button>
 
         <button
@@ -209,7 +239,7 @@
           type="button"
           (click)="selectPeriod(30)"
         >
-          Месяц
+          {{ 'admin.month' | translate }}
         </button>
       </div>
     </div>
@@ -220,7 +250,9 @@
       (ngSubmit)="applyCustomPeriod()"
     >
       <label class="dashboard-period-form__field">
-        <span class="dashboard-period-form__label">С</span>
+        <span class="dashboard-period-form__label">{{
+          'admin.from' | translate
+        }}</span>
         <input
           class="dashboard-period-form__input"
           type="date"
@@ -230,7 +262,9 @@
       </label>
 
       <label class="dashboard-period-form__field">
-        <span class="dashboard-period-form__label">По</span>
+        <span class="dashboard-period-form__label">{{
+          'admin.to' | translate
+        }}</span>
         <input
           class="dashboard-period-form__input"
           type="date"
@@ -240,65 +274,88 @@
       </label>
 
       <div class="dashboard-period-form__field">
-        <span class="dashboard-period-form__label">Шаг графика</span>
+        <span class="dashboard-period-form__label">{{
+          'admin.chartInterval' | translate
+        }}</span>
         <wm-select
+          [placeholder]="'common.select.placeholder' | translate"
           class="dashboard-period-form__select"
-          ariaLabel="Выбрать шаг графика"
+          [ariaLabel]="'admin.selectChartInterval' | translate"
           [value]="periodForm.controls.interval.value"
           (valueChange)="selectInterval($event)"
         >
-          <wm-option value="hour" label="Час">Час</wm-option>
-          <wm-option value="day" label="День">День</wm-option>
-          <wm-option value="week" label="Неделя">Неделя</wm-option>
-          <wm-option value="month" label="Месяц">Месяц</wm-option>
-          <wm-option value="year" label="Год">Год</wm-option>
+          <wm-option value="hour" [label]="'admin.hour' | translate">{{
+            'admin.hour' | translate
+          }}</wm-option>
+          <wm-option value="day" [label]="'admin.day' | translate">{{
+            'admin.day' | translate
+          }}</wm-option>
+          <wm-option value="week" [label]="'admin.week' | translate">{{
+            'admin.week' | translate
+          }}</wm-option>
+          <wm-option value="month" [label]="'admin.month' | translate">{{
+            'admin.month' | translate
+          }}</wm-option>
+          <wm-option value="year" [label]="'admin.year' | translate">{{
+            'admin.year' | translate
+          }}</wm-option>
         </wm-select>
       </div>
 
       <button class="dashboard-period-form__btn" type="submit">
-        Применить
+        {{ 'admin.apply' | translate }}
       </button>
     </form>
 
     @if (analyticsLoading()) {
       <p class="dashboard-panel__loading-text" aria-live="polite">
-        Загрузка данных за период…
+        {{ 'admin.loadingPeriodData' | translate }}
       </p>
     }
 
     @if (analyticsError(); as error) {
       <div class="dashboard-panel__error dashboard-error-banner" role="alert">
-        <span class="dashboard-error-banner__message">{{ error }}</span>
+        <span class="dashboard-error-banner__message">{{
+          error | translate
+        }}</span>
         <button
           class="dashboard-error-banner__btn"
           type="button"
           (click)="applyCustomPeriod()"
         >
-          Повторить
+          {{ 'admin.retry' | translate }}
         </button>
       </div>
     }
 
     @if (intervalNotice(); as notice) {
-      <p class="dashboard-panel__notice" role="status">{{ notice }}</p>
+      <p class="dashboard-panel__notice" role="status">
+        {{ notice | translate }}
+      </p>
     }
 
     @if (analytics(); as activity) {
       <div class="dashboard-panel__summary chart-summary-grid">
         <div class="chart-summary-grid__item summary-card">
-          <span class="summary-card__label">Посещения</span>
+          <span class="summary-card__label">{{
+            'admin.visits' | translate
+          }}</span>
           <strong class="summary-card__value">{{
             activity.summary.visits
           }}</strong>
         </div>
         <div class="chart-summary-grid__item summary-card">
-          <span class="summary-card__label">Уникальные посетители</span>
+          <span class="summary-card__label">{{
+            'admin.uniqueVisitors' | translate
+          }}</span>
           <strong class="summary-card__value">{{
             activity.summary.uniqueVisitors
           }}</strong>
         </div>
         <div class="chart-summary-grid__item summary-card">
-          <span class="summary-card__label">Регистрации</span>
+          <span class="summary-card__label">{{
+            'admin.registrations' | translate
+          }}</span>
           <strong class="summary-card__value">{{
             activity.summary.registered
           }}</strong>
@@ -309,12 +366,15 @@
         <canvas
           baseChart
           type="line"
-          [data]="activityChartData()"
+          [data]="localizedActivityChartData()"
           [options]="activityChartOptions()"
         >
-          За выбранный период: посещений {{ activity.summary.visits }},
-          уникальных посетителей {{ activity.summary.uniqueVisitors }},
-          регистраций {{ activity.summary.registered }}.
+          {{ 'admin.selectedPeriodVisits' | translate }}
+          {{ activity.summary.visits
+          }}{{ 'admin.uniqueVisitors2' | translate }}
+          {{ activity.summary.uniqueVisitors
+          }}{{ 'admin.registrations2' | translate }}
+          {{ activity.summary.registered }}.
         </canvas>
       </div>
     }
@@ -324,7 +384,7 @@
     <div class="dashboard-panel__header">
       <div class="dashboard-panel__heading-text">
         <h2 class="dashboard-panel__title dashboard-panel__title--standalone">
-          Распределение контента
+          {{ 'admin.contentDistribution' | translate }}
         </h2>
       </div>
     </div>
@@ -335,11 +395,12 @@
       <canvas
         baseChart
         type="doughnut"
-        [data]="chartData()"
+        [data]="localizedChartData()"
         [options]="doughnutChartOptions()"
       >
-        Диаграмма распределения контента: карт {{ data.maps }}, наборов текстур
-        {{ data.texturePacks }}, тем форума {{ data.discussions }}.
+        {{ 'admin.contentDistributionChartMaps' | translate }} {{ data.maps
+        }}{{ 'admin.texturePacks2' | translate }} {{ data.texturePacks
+        }}{{ 'admin.forumTopics2' | translate }} {{ data.discussions }}.
       </canvas>
     </div>
   </section>

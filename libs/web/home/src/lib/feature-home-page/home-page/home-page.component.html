@@ -1,130 +1,164 @@
-<main class="home">
-  <wm-home-hero />
+<ng-container *wmTranslations>
+  <main class="home" [attr.lang]="language()">
+    <wm-home-hero />
 
-  <section class="story container" aria-labelledby="story-title">
-    <header class="section-heading">
-      <p class="eyebrow"><span></span> Твой путь</p>
-      <h2 id="story-title">
-        Всё необходимое,<br /><em>чтобы оживить идею</em>
-      </h2>
-    </header>
-    <ol class="story__steps">
-      <li>
-        <span class="story__number">01</span>
-        <div class="story__icon" aria-hidden="true">⌖</div>
-        <h3>Набросай мир</h3>
-        <p>Расставляй ландшафты, дороги и детали в удобном онлайн-редакторе.</p>
-      </li>
-      <li>
-        <span class="story__number">02</span>
-        <div class="story__icon" aria-hidden="true">◇</div>
-        <h3>Добавь атмосферу</h3>
-        <p>
-          Используй текстур-паки сообщества для любого сеттинга и настроения.
+    <section class="story container" aria-labelledby="story-title">
+      <header class="section-heading">
+        <p class="eyebrow">
+          <span></span>
+          {{ 'story.eyebrow' | translate }}
         </p>
-      </li>
-      <li>
-        <span class="story__number">03</span>
-        <div class="story__icon" aria-hidden="true">↗</div>
-        <h3>Поделись историей</h3>
-        <p>Публикуй работу, собирай отзывы и вдохновляй других мастеров.</p>
-      </li>
-    </ol>
-  </section>
-
-  <section class="featured" aria-labelledby="featured-title">
-    <div class="container">
-      <header class="section-heading section-heading--row">
-        <div>
-          <p class="eyebrow"><span></span> Атлас сообщества</p>
-          <h2 id="featured-title">
-            Миры, открытые<br /><em>для приключений</em>
-          </h2>
-        </div>
-        <a class="text-link" routerLink="/maps"
-          >Смотреть весь каталог <span>→</span></a
-        >
+        <h2 id="story-title">
+          {{ 'story.title' | translate }}<br /><em>{{
+            'story.titleAccent' | translate
+          }}</em>
+        </h2>
       </header>
+      <ol class="story__steps">
+        <li>
+          <span class="story__number">01</span>
+          <div class="story__icon" aria-hidden="true">⌖</div>
+          <h3>
+            {{ 'story.sketchTitle' | translate }}
+          </h3>
+          <p>
+            {{ 'story.sketchDescription' | translate }}
+          </p>
+        </li>
+        <li>
+          <span class="story__number">02</span>
+          <div class="story__icon" aria-hidden="true">◇</div>
+          <h3>
+            {{ 'story.atmosphereTitle' | translate }}
+          </h3>
+          <p>
+            {{ 'story.atmosphereDescription' | translate }}
+          </p>
+        </li>
+        <li>
+          <span class="story__number">03</span>
+          <div class="story__icon" aria-hidden="true">↗</div>
+          <h3>{{ 'story.shareTitle' | translate }}</h3>
+          <p>
+            {{ 'story.shareDescription' | translate }}
+          </p>
+        </li>
+      </ol>
+    </section>
 
-      @if (featuredMaps$ | async; as mapsPage) {
-        @if (mapsPage.items.length) {
-          <div class="featured__grid">
-            @for (map of mapsPage.items; track map.id; let index = $index) {
-              <article
-                class="world-card"
-                [class.world-card--large]="index === 0"
-              >
-                <a
-                  routerLink="/workshop"
-                  [queryParams]="{ viewMapId: map.id }"
-                  class="world-card__visual"
+    <section class="featured" aria-labelledby="featured-title">
+      <div class="container">
+        <header class="section-heading section-heading--row">
+          <div>
+            <p class="eyebrow">
+              <span></span>
+              {{ 'featured.eyebrow' | translate }}
+            </p>
+            <h2 id="featured-title">
+              {{ 'featured.title' | translate }}<br /><em>{{
+                'featured.titleAccent' | translate
+              }}</em>
+            </h2>
+          </div>
+          <a class="text-link" routerLink="/maps"
+            >{{ 'featured.catalog' | translate }} <span>→</span></a
+          >
+        </header>
+
+        @if (featuredMaps$ | async; as mapsPage) {
+          @if (mapsPage.items.length) {
+            <div class="featured__grid">
+              @for (map of mapsPage.items; track map.id; let index = $index) {
+                <article
+                  class="world-card"
+                  [class.world-card--large]="index === 0"
                 >
-                  <img
-                    src="/assets/imgs/old-map-card.png"
-                    [alt]="'Карта «' + map.name + '»'"
-                  />
-                  <span class="world-card__index">0{{ index + 1 }}</span>
-                  <span class="world-card__open" aria-hidden="true">↗</span>
-                </a>
-                <div class="world-card__info">
-                  <div>
-                    <p>Автор: {{ map.author.nickname }}</p>
-                    <h3>
-                      <a
-                        routerLink="/workshop"
-                        [queryParams]="{ viewMapId: map.id }"
-                      >
-                        {{ map.name }}
-                      </a>
-                    </h3>
+                  <a
+                    routerLink="/workshop"
+                    [queryParams]="{ viewMapId: map.id }"
+                    class="world-card__visual"
+                  >
+                    <img
+                      src="/assets/imgs/old-map-card.png"
+                      [alt]="'featured.mapAlt' | translate: { name: map.name }"
+                    />
+                    <span class="world-card__index">0{{ index + 1 }}</span>
+                    <span class="world-card__open" aria-hidden="true">↗</span>
+                  </a>
+                  <div class="world-card__info">
+                    <div>
+                      <p>
+                        {{
+                          'common.attribution.author'
+                            | translate: { name: map.author.nickname }
+                        }}
+                      </p>
+                      <h3>
+                        <a
+                          routerLink="/workshop"
+                          [queryParams]="{ viewMapId: map.id }"
+                        >
+                          {{ map.name }}
+                        </a>
+                      </h3>
+                    </div>
+                    <dl>
+                      <div>
+                        <dt>
+                          {{ 'featured.likes' | translate }}
+                        </dt>
+                        <dd>♥ {{ map.likesCount }}</dd>
+                      </div>
+                      <div>
+                        <dt>
+                          {{ 'featured.comments' | translate }}
+                        </dt>
+                        <dd>{{ map.commentsCount }}</dd>
+                      </div>
+                    </dl>
                   </div>
-                  <dl>
-                    <div>
-                      <dt>Нравится</dt>
-                      <dd>♥ {{ map.likesCount }}</dd>
-                    </div>
-                    <div>
-                      <dt>Обсуждают</dt>
-                      <dd>{{ map.commentsCount }}</dd>
-                    </div>
-                  </dl>
-                </div>
-              </article>
-            }
-          </div>
-        } @else {
-          <div class="featured__empty">
-            <div class="featured__compass" aria-hidden="true">✦</div>
-            <div>
-              <h3>Атлас ждёт первооткрывателей</h3>
-              <p>
-                Создайте и опубликуйте карту — она может стать первой в
-                подборке.
-              </p>
+                </article>
+              }
             </div>
-            <a class="button button--primary" routerLink="/workshop"
-              >Создать карту</a
-            >
-          </div>
+          } @else {
+            <div class="featured__empty">
+              <div class="featured__compass" aria-hidden="true">✦</div>
+              <div>
+                <h3>
+                  {{ 'featured.emptyTitle' | translate }}
+                </h3>
+                <p>
+                  {{ 'featured.emptyDescription' | translate }}
+                </p>
+              </div>
+              <a class="button button--primary" routerLink="/workshop">{{
+                'featured.create' | translate
+              }}</a>
+            </div>
+          }
         }
-      }
-    </div>
-  </section>
+      </div>
+    </section>
 
-  <section class="manifesto container" aria-labelledby="manifesto-title">
-    <div class="manifesto__mark" aria-hidden="true">GM</div>
-    <div>
-      <p class="eyebrow"><span></span> Для тех, кто ведёт за собой</p>
-      <h2 id="manifesto-title">
-        Ваша история заслуживает<br /><em>собственного мира</em>
-      </h2>
-      <p>
-        Неважно, готовите ли вы первую игру или ведёте кампанию много лет.
-        GameMaster Helper освобождает время для главного — вашей истории.
-      </p>
-      <a class="button button--dark" routerLink="/workshop"
-        >Начать путешествие <span>→</span></a
-      >
-    </div>
-  </section>
-</main>
+    <section class="manifesto container" aria-labelledby="manifesto-title">
+      <div class="manifesto__mark" aria-hidden="true">GM</div>
+      <div>
+        <p class="eyebrow">
+          <span></span>
+          {{ 'manifesto.eyebrow' | translate }}
+        </p>
+        <h2 id="manifesto-title">
+          {{ 'manifesto.title' | translate }}<br /><em>{{
+            'manifesto.titleAccent' | translate
+          }}</em>
+        </h2>
+        <p>
+          {{ 'manifesto.description' | translate }}
+        </p>
+        <a class="button button--dark" routerLink="/workshop"
+          >{{ 'manifesto.start' | translate }} <span>→</span></a
+        >
+      </div>
+    </section>
+  </main>
+</ng-container>

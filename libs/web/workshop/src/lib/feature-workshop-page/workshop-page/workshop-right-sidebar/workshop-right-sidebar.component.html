@@ -2,7 +2,9 @@
   class="right-sidebar-toggle"
   type="button"
   [attr.aria-label]="
-    collapsed() ? 'Открыть боковую панель' : 'Скрыть боковую панель'
+    collapsed()
+      ? ('workshop.openSidebar' | translate)
+      : ('workshop.hideSidebar' | translate)
   "
   (click)="toggleSidebar()"
 >
@@ -18,7 +20,7 @@
         (click)="panelMode.set('objects')"
         [attr.aria-pressed]="panelMode() === 'objects'"
       >
-        Объекты на экране
+        {{ 'workshop.objectsOnScreen' | translate }}
       </button>
       <button
         type="button"
@@ -26,30 +28,30 @@
         (click)="panelMode.set('layers')"
         [attr.aria-pressed]="panelMode() === 'layers'"
       >
-        Слои
+        {{ 'workshop.layers' | translate }}
       </button>
     </div>
     @if (panelMode() === 'objects') {
       <wm-workshop-objects-panel />
     } @else {
       <div class="layers__header layers__toolbar">
-        <span class="layers__title">Слои</span>
+        <span class="layers__title">{{ 'workshop.layers' | translate }}</span>
         <div class="layers__actions">
           <button
             type="button"
             class="layers__add"
             (click)="addLayer()"
-            title="Добавить слой"
+            [attr.title]="'workshop.addLayer' | translate"
           >
-            + Слой
+            {{ 'workshop.layer' | translate }}
           </button>
           <button
             type="button"
             class="layers__add layers__add--group"
             (click)="addGroup()"
-            title="Добавить группу"
+            [attr.title]="'workshop.addGroup' | translate"
           >
-            + Группа
+            {{ 'workshop.group' | translate }}
           </button>
         </div>
       </div>
@@ -60,19 +62,22 @@
     @if (selectedShape(); as shape) {
       <div class="shape-properties wm-scrollbar">
         <div class="shape-properties__title">
-          <span>Свойства ({{ selectedShapes().length }})</span>
+          <span
+            >{{ 'workshop.properties' | translate
+            }}{{ selectedShapes().length }})</span
+          >
           <button
             type="button"
             class="shape-properties__close"
             (click)="closeProperties()"
-            aria-label="Закрыть свойства"
+            [attr.aria-label]="'workshop.closeProperties' | translate"
           >
             ×
           </button>
         </div>
 
         <label class="shape-properties__field">
-          Fill color
+          {{ 'workshop.properties.fillColor' | translate }}
           <input
             type="color"
             [ngModel]="
@@ -86,7 +91,7 @@
         </label>
 
         <label class="shape-properties__field">
-          Border color
+          {{ 'workshop.properties.borderColor' | translate }}
           <input
             type="color"
             [ngModel]="shape.strokeColor"
@@ -97,7 +102,7 @@
         </label>
 
         <label class="shape-properties__field">
-          Border width
+          {{ 'workshop.properties.borderWidth' | translate }}
           <input
             type="number"
             min="0"
@@ -110,7 +115,7 @@
         </label>
 
         <label class="shape-properties__field">
-          Opacity
+          {{ 'workshop.properties.opacity' | translate }}
           <input
             type="number"
             min="0"
@@ -123,7 +128,7 @@
 
         @if (selectedRectangle; as rectangle) {
           <label class="shape-properties__field">
-            Width
+            {{ 'workshop.properties.width' | translate }}
             <input
               type="number"
               min="0"
@@ -133,7 +138,7 @@
             />
           </label>
           <label class="shape-properties__field">
-            Height
+            {{ 'workshop.properties.height' | translate }}
             <input
               type="number"
               min="0"
@@ -145,7 +150,7 @@
         }
 
         <label class="shape-properties__field">
-          Shadow color
+          {{ 'workshop.properties.shadowColor' | translate }}
           <input
             type="color"
             [ngModel]="shape.shadowColor || '#000000'"
@@ -155,7 +160,7 @@
           />
         </label>
         <label class="shape-properties__field">
-          Shadow blur
+          {{ 'workshop.properties.shadowBlur' | translate }}
           <input
             type="number"
             min="0"
@@ -165,7 +170,7 @@
           />
         </label>
         <label class="shape-properties__field">
-          Shadow offset X
+          {{ 'workshop.properties.shadowOffsetX' | translate }}
           <input
             type="number"
             step="1"
@@ -176,7 +181,7 @@
           />
         </label>
         <label class="shape-properties__field">
-          Shadow offset Y
+          {{ 'workshop.properties.shadowOffsetY' | translate }}
           <input
             type="number"
             step="1"

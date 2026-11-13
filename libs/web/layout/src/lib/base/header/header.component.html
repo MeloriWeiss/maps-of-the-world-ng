@@ -1,10 +1,18 @@
-<header class="header">
+<header class="header" [attr.lang]="language()">
   <div class="header__left-side">
     <a [routerLink]="['/']" class="linked-block">
-      <img src="/assets/imgs/new-logo.png" class="company-logo" alt="Логотип" />
+      <img
+        src="/assets/imgs/new-logo.png"
+        class="company-logo"
+        [alt]="'common.brand.logoAlt' | translate"
+      />
     </a>
 
-    <wm-search-input [formControl]="searchControl">
+    <wm-search-input
+      [formControl]="searchControl"
+      [placeholder]="'common.search.placeholder' | translate"
+      [ariaLabel]="'common.search.label' | translate"
+    >
       <svg icon="search" class="svg20"></svg>
     </wm-search-input>
 
@@ -13,6 +21,13 @@
       (click)="toggleMenu()"
       type="button"
       class="burger-button"
+      [attr.aria-expanded]="isMenuOpen()"
+      [attr.aria-label]="
+        (isMenuOpen()
+          ? 'common.navigation.closeMenu'
+          : 'common.navigation.openMenu'
+        ) | translate
+      "
     >
       <span class="burger-button__line"></span>
       <span class="burger-button__line"></span>
@@ -33,7 +48,10 @@
     [@slideInOut]="isMenuOpen() ? 'open' : 'closed'"
     class="header__right-side"
   >
-    <nav class="header__nav">
+    <nav
+      class="header__nav"
+      [attr.aria-label]="'common.navigation.primary' | translate"
+    >
       <ul class="header__nav-list">
         <li>
           <a
@@ -41,7 +59,7 @@
             routerLinkActive="active"
             class="header__nav-link"
             (click)="closeMenu()"
-            >Мастерская</a
+            >{{ 'common.navigation.workshop' | translate }}</a
           >
         </li>
         <li>
@@ -50,14 +68,14 @@
             routerLinkActive="active"
             class="header__nav-link"
             (click)="closeMenu()"
-            >Форум</a
+            >{{ 'common.navigation.forum' | translate }}</a
           >
         </li>
         <li class="library-nav-item">
           <wm-popover
             #libraryMenu
             alignment="center"
-            ariaLabel="Разделы библиотеки"
+            [ariaLabel]="'common.navigation.librarySections' | translate"
             routerLinkActive="library-active"
           >
             <button
@@ -67,18 +85,24 @@
               aria-haspopup="menu"
               [attr.aria-expanded]="libraryMenu.isOpen()"
             >
-              Библиотека
+              {{ 'common.navigation.library' | translate }}
             </button>
 
-            <nav wmPopoverContent class="library-menu" aria-label="Библиотека">
+            <nav
+              wmPopoverContent
+              class="library-menu"
+              [attr.aria-label]="'common.navigation.library' | translate"
+            >
               <a
                 [routerLink]="['maps']"
                 routerLinkActive="active"
                 role="menuitem"
                 (click)="closeMenu()"
               >
-                <strong>Карты</strong>
-                <span>Миры, созданные сообществом</span>
+                <strong>{{ 'common.navigation.maps' | translate }}</strong>
+                <span>{{
+                  'common.navigation.mapsDescription' | translate
+                }}</span>
               </a>
               <a
                 [routerLink]="['texture-packs']"
@@ -86,8 +110,12 @@
                 role="menuitem"
                 (click)="closeMenu()"
               >
-                <strong>Текстур-паки</strong>
-                <span>Наборы материалов для карт</span>
+                <strong>{{
+                  'common.navigation.texturePacks' | translate
+                }}</strong>
+                <span>{{
+                  'common.navigation.texturePacksDescription' | translate
+                }}</span>
               </a>
               <a
                 [routerLink]="['mods']"
@@ -95,8 +123,10 @@
                 role="menuitem"
                 (click)="closeMenu()"
               >
-                <strong>Моды</strong>
-                <span>Расширения возможностей</span>
+                <strong>{{ 'common.navigation.mods' | translate }}</strong>
+                <span>{{
+                  'common.navigation.modsDescription' | translate
+                }}</span>
               </a>
             </nav>
           </wm-popover>
@@ -107,7 +137,7 @@
             routerLinkActive="active"
             class="header__nav-link"
             (click)="closeMenu()"
-            >О нас</a
+            >{{ 'common.navigation.about' | translate }}</a
           >
         </li>
 
@@ -117,7 +147,7 @@
               routerLink="/settings"
               class="header__nav-link"
               (click)="closeMenu()"
-              >Настройки</a
+              >{{ 'common.account.settings' | translate }}</a
             >
           </li>
         }
@@ -127,6 +157,7 @@
             (click)="closeMenu()"
             role="menuitem"
             class="profile-menu__item avatar-link"
+            [attr.aria-label]="'common.account.profile' | translate"
           >
             @if (currentAccount.avatarUrl(); as avatarUrl) {
               <img class="avatar-link__image" [src]="avatarUrl" alt="" />
@@ -139,14 +170,17 @@
     </nav>
 
     <div class="theme-picker mobile-theme-picker">
-      <div class="theme-picker__title">Тема</div>
+      <div class="theme-picker__title">
+        {{ 'common.themes.label' | translate }}
+      </div>
       <div class="theme-picker__grid">
         @for (theme of themeService.themes; track theme.id) {
           <button
             type="button"
             class="theme-circle theme-circle--{{ theme.id }}"
             [class.is-active]="themeService.currentTheme() === theme.id"
-            [attr.title]="theme.title"
+            [attr.title]="'common.themes.' + theme.id | translate"
+            [attr.aria-label]="'common.themes.' + theme.id | translate"
             (click)="changeTheme(theme.id)"
           >
             <span class="theme-circle__check">✓</span>
@@ -156,14 +190,14 @@
     </div>
 
     <div class="desktop-profile-popover">
-      <wm-popover #profileMenu ariaLabel="Меню профиля">
+      <wm-popover #profileMenu [ariaLabel]="'common.account.menu' | translate">
         <button
           wmPopoverTrigger
           type="button"
           class="linked-block avatar-link"
           aria-haspopup="menu"
           [attr.aria-expanded]="profileMenu.isOpen()"
-          aria-label="Открыть меню профиля"
+          [attr.aria-label]="'common.account.openMenu' | translate"
         >
           @if (currentAccount.avatarUrl(); as avatarUrl) {
             <img class="avatar-link__image" [src]="avatarUrl" alt="" />
@@ -172,7 +206,11 @@
           }
         </button>
 
-        <nav wmPopoverContent class="profile-menu" aria-label="Профиль">
+        <nav
+          wmPopoverContent
+          class="profile-menu"
+          [attr.aria-label]="'common.account.profile' | translate"
+        >
           @if (isAuthorized()) {
             <a
               [routerLink]="['profile', 'me']"
@@ -180,7 +218,7 @@
               role="menuitem"
               class="profile-menu__item"
             >
-              Профиль
+              {{ 'common.account.profile' | translate }}
             </a>
             <a
               routerLink="/settings"
@@ -188,7 +226,7 @@
               role="menuitem"
               class="profile-menu__item"
             >
-              Настройки
+              {{ 'common.account.settings' | translate }}
             </a>
             <button
               (click)="logout()"
@@ -196,7 +234,7 @@
               role="menuitem"
               class="profile-menu__item profile-menu__item--separated"
             >
-              Выйти
+              {{ 'common.account.logout' | translate }}
             </button>
           } @else {
             <a
@@ -205,7 +243,7 @@
               role="menuitem"
               class="profile-menu__item"
             >
-              Войти
+              {{ 'common.account.login' | translate }}
             </a>
 
             <a
@@ -214,18 +252,21 @@
               role="menuitem"
               class="profile-menu__item"
             >
-              Регистрация
+              {{ 'common.account.register' | translate }}
             </a>
           }
           <div class="theme-picker">
-            <div class="theme-picker__title">Тема</div>
+            <div class="theme-picker__title">
+              {{ 'common.themes.label' | translate }}
+            </div>
             <div class="theme-picker__grid">
               @for (theme of themeService.themes; track theme.id) {
                 <button
                   type="button"
                   class="theme-circle theme-circle--{{ theme.id }}"
                   [class.is-active]="themeService.currentTheme() === theme.id"
-                  [attr.title]="theme.title"
+                  [attr.title]="'common.themes.' + theme.id | translate"
+                  [attr.aria-label]="'common.themes.' + theme.id | translate"
                   (click)="changeTheme(theme.id)"
                 >
                   <span class="theme-circle__check">✓</span>

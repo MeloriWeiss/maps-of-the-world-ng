@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
 import { SvgComponent } from '../svg/svg.component';
-import { SliderItemInterface } from '@wm/web/data-access/shared';
+import type { ImageSlide } from './images-slider.component.types';
 
 /** Переключает изображения в галерее и показывает активный элемент. */
 @Component({
@@ -12,7 +12,9 @@ import { SliderItemInterface } from '@wm/web/data-access/shared';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ImagesSliderComponent {
+  /** Переведённый alt для изображения без собственного описания. */
+  readonly fallbackAlt = input('Превью изображения');
   options = input.required<OwlOptions>();
-  slides = input.required<SliderItemInterface[]>();
+  slides = input.required<ImageSlide[]>();
   showNavigation = input(true);
 }

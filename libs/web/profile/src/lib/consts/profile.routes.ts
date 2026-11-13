@@ -1,3 +1,5 @@
+import { PROFILE_TRANSLATIONS } from '../i18n/profile-translations';
+import { provideTranslations } from '@wm/web/shared';
 import type { BaseRoutes } from '@wm/web/shared';
 import {
   ProfilePageMapsComponent,
@@ -10,6 +12,7 @@ import {
 /** Маршруты страниц профиля пользователя. */
 export const profileRoutes: BaseRoutes = [
   {
+    providers: [provideTranslations(PROFILE_TRANSLATIONS)],
     path: '',
     component: ProfilePageLayoutComponent,
     children: [

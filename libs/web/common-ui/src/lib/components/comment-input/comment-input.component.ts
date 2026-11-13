@@ -18,6 +18,8 @@ import { SvgComponent } from '../svg/svg.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CommentInputComponent {
+  /** Текст кнопки передаётся переведённым из родительского контекста. */
+  readonly submitLabel = input('Отправить');
   commentControl = new FormControl('');
   placeholder = input.required<string>();
   submitted = output<string>();

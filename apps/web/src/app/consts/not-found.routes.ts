@@ -1,11 +1,11 @@
 import type { BaseRoutes } from '@wm/web/shared';
-import { ErrorComponent } from '@wm/web/common-ui';
+import { NotFoundPageComponent } from '@wm/web/shared';
 
 /** Маршруты страниц, отображаемых при отсутствии подходящего пути. */
 export const notFoundRoutes: BaseRoutes = [
   {
     path: '**',
-    component: ErrorComponent,
+    component: NotFoundPageComponent,
     data: {
       seo: {
         title: 'Страница не найдена',

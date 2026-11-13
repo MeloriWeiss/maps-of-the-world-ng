@@ -8,57 +8,74 @@ export interface AdminAuditViewModel extends AdminAuditDto {
 }
 
 const targetTypeLabels: Record<string, string> = {
-  USER: 'Пользователь',
-  MAP: 'Карта',
-  TEXTURE_PACK: 'Набор текстур',
-  FORUM_DISCUSSION: 'Тема форума',
-  forum: 'Тема форума',
-  'forum-comment': 'Сообщение форума',
+  USER: 'admin.audit.user',
+  MAP: 'admin.audit.map',
+  TEXTURE_PACK: 'admin.audit.pack',
+  FORUM_DISCUSSION: 'admin.audit.topic',
+  forum: 'admin.audit.topic',
+  'forum-comment': 'admin.audit.message',
 };
 
 const roleLabels: Record<string, string> = {
-  USER: 'Пользователь',
-  ADMIN: 'Администратор',
-  SUPER_ADMIN: 'Суперадминистратор',
+  USER: 'admin.audit.user',
+  ADMIN: 'admin.audit.admin',
+  SUPER_ADMIN: 'admin.audit.superAdmin',
 };
 
 const statusLabels: Record<string, string> = {
-  ACTIVE: 'Активен',
-  BLOCKED: 'Заблокирован',
+  ACTIVE: 'admin.audit.active',
+  BLOCKED: 'admin.audit.blocked',
 };
 
 /** Подготавливает запись аудита к отображению в панели администратора. */
 export const presentAdminAuditEntry = (
   item: AdminAuditDto,
+  translateLabel: (key: string) => string,
 ): AdminAuditViewModel => ({
   ...item,
-  actionLabel: actionLabel(item),
-  targetLabel: targetLabel(item),
-  changeLabel: changeLabel(item),
+  actionLabel: actionLabel(item, translateLabel),
+  targetLabel: targetLabel(item, translateLabel),
+  changeLabel: changeLabel(item, translateLabel),
 });
 
-const actionLabel = (item: AdminAuditDto) => {
-  if (item.action === 'forum.moderate') return 'Изменил состояние темы';
-  if (item.action === 'forum.comment.hide') return 'Скрыл сообщение';
-  if (item.action === 'forum.comment.restore') return 'Восстановил сообщение';
-  if (item.action === 'USER_ROLE_CHANGED') return 'Изменил роль';
-  if (item.action === 'USER_STATUS_CHANGED') return 'Изменил статус';
+const actionLabel = (
+  item: AdminAuditDto,
+  translateLabel: (key: string) => string,
+) => {
+  if (item.action === 'forum.moderate')
+    return translateLabel('admin.audit.topicChanged');
+  if (item.action === 'forum.comment.hide')
+    return translateLabel('admin.audit.messageHidden');
+  if (item.action === 'forum.comment.restore')
+    return translateLabel('admin.audit.messageRestored');
+  if (item.action === 'USER_ROLE_CHANGED')
+    return translateLabel('admin.audit.roleChanged');
+  if (item.action === 'USER_STATUS_CHANGED')
+    return translateLabel('admin.audit.statusChanged');
   if (item.action === 'CONTENT_VISIBILITY_CHANGED') {
     return detailValue(item.details, 'isHidden') === true
-      ? 'Скрыл материал'
-      : 'Восстановил материал';
+      ? translateLabel('admin.audit.contentHidden')
+      : translateLabel('admin.audit.contentRestored');
   }
   return item.action;
 };
 
-const targetLabel = (item: AdminAuditDto) => {
-  const type = targetTypeLabels[item.targetType] ?? item.targetType;
+const targetLabel = (
+  item: AdminAuditDto,
+  translateLabel: (key: string) => string,
+) => {
+  const type = translateLabel(
+    targetTypeLabels[item.targetType] ?? item.targetType,
+  );
   return item.targetName
     ? `${type} «${item.targetName}»`
     : `${type} #${item.targetId}`;
 };
 
-const changeLabel = (item: AdminAuditDto) => {
+const changeLabel = (
+  item: AdminAuditDto,
+  translateLabel: (key: string) => string,
+) => {
   if (item.action === 'forum.moderate') {
     const pinned = detailValue(item.details, 'isPinned');
     const closed = detailValue(item.details, 'isClosed');
@@ -66,10 +83,14 @@ const changeLabel = (item: AdminAuditDto) => {
       [
         typeof pinned === 'boolean'
           ? pinned
-            ? 'Закреплена'
-            : 'Откреплена'
+            ? translateLabel('admin.audit.pinned')
+            : translateLabel('admin.audit.unpinned')
           : '',
-        typeof closed === 'boolean' ? (closed ? 'Закрыта' : 'Открыта') : '',
+        typeof closed === 'boolean'
+          ? closed
+            ? translateLabel('admin.audit.closed')
+            : translateLabel('admin.audit.open')
+          : '',
       ]
         .filter(Boolean)
         .join(', ') || null
@@ -78,13 +99,13 @@ const changeLabel = (item: AdminAuditDto) => {
   if (item.action === 'USER_ROLE_CHANGED') {
     const role = detailValue(item.details, 'role');
     return typeof role === 'string'
-      ? `Новая роль: ${roleLabels[role] ?? role}`
+      ? `${translateLabel('admin.audit.newRole')}: ${translateLabel(roleLabels[role] ?? role)}`
       : null;
   }
   if (item.action === 'USER_STATUS_CHANGED') {
     const status = detailValue(item.details, 'status');
     return typeof status === 'string'
-      ? `Новый статус: ${statusLabels[status] ?? status}`
+      ? `${translateLabel('admin.audit.newStatus')}: ${translateLabel(statusLabels[status] ?? status)}`
       : null;
   }
   return null;

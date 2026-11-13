@@ -1,3 +1,8 @@
+import {
+  TranslationsDirective,
+  TranslatePipe,
+  I18nService,
+} from '@wm/web/shared';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import {
   FormInputComponent,
@@ -23,8 +28,11 @@ import { authReturnUrl } from '../../auth/auth-return-url';
 
 /** Содержит форму регистрации аккаунта и обработку её результата. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-signup-page',
   imports: [
+    TranslationsDirective,
+    TranslatePipe,
     FormInputComponent,
     LabeledCheckboxComponent,
     LabeledFormFieldWrapperComponent,
@@ -37,6 +45,7 @@ import { authReturnUrl } from '../../auth/auth-return-url';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RegisterPageComponent {
+  readonly uiLanguage = inject(I18nService).language;
   #router = inject(Router);
   readonly #route = inject(ActivatedRoute);
   #authService = inject(AuthService);

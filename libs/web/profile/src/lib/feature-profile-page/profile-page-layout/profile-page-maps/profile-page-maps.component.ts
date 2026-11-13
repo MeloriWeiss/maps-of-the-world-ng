@@ -1,3 +1,4 @@
+import { TranslatePipe, I18nService, TranslationService } from '@wm/web/shared';
 import type { MapList } from './profile-page-maps.component.types';
 import {
   ChangeDetectionStrategy,
@@ -23,13 +24,16 @@ import { firstValueFrom } from 'rxjs';
 
 /** Список карт пользователя с переключением между черновиками и публикациями. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-profile-page-maps',
-  imports: [RouterLink, EmptyStateComponent, SvgComponent],
+  imports: [TranslatePipe, RouterLink, EmptyStateComponent, SvgComponent],
   templateUrl: './profile-page-maps.component.html',
   styleUrl: './profile-page-maps.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfilePageMapsComponent {
+  readonly translations = inject(TranslationService);
+  readonly uiLanguage = inject(I18nService).language;
   #mapsService = inject(MapsService);
   #route = inject(ActivatedRoute);
   #destroyRef = inject(DestroyRef);
@@ -76,7 +80,7 @@ export class ProfilePageMapsComponent {
       )
       .subscribe({
         next: (maps) => this.maps.set(maps),
-        error: () => this.errorMessage.set('Не удалось загрузить карты.'),
+        error: () => this.errorMessage.set('profile.couldNotLoadMaps'),
       });
   }
 
@@ -101,7 +105,7 @@ export class ProfilePageMapsComponent {
           this.loadMaps();
         },
         error: () =>
-          this.errorMessage.set('Не удалось изменить статус публикации карты.'),
+          this.errorMessage.set('profile.couldNotChangeMapPublicationStatus'),
       });
   }
 
@@ -125,19 +129,23 @@ export class ProfilePageMapsComponent {
               item.id === map.id ? { ...item, isLiked, likesCount } : item,
             ),
           ),
-        error: () =>
-          this.errorMessage.set('Не удалось изменить отметку карты.'),
+        error: () => this.errorMessage.set('profile.couldNotUpdateTheMapLike'),
       });
   }
 
   async removeMap(map: MapSummary) {
     const confirmed = await firstValueFrom(
       this.#modalService.show<boolean>(ConfirmationModalComponent, {
-        title: `Удалить карту «${map.name}»?`,
-        subtitle:
-          'Карта будет удалена без возможности восстановления, включая её публикацию и комментарии.',
-        agreeBtnText: 'Удалить карту',
-        rejectBtnText: 'Отмена',
+        title: this.translations.translate('profile.dialogs.deleteMap.title', {
+          name: map.name,
+        }),
+        subtitle: this.translations.translate(
+          'profile.dialogs.deleteMap.description',
+        ),
+        agreeBtnText: this.translations.translate(
+          'profile.dialogs.deleteMap.confirm',
+        ),
+        rejectBtnText: this.translations.translate('profile.cancel'),
       }),
     );
     if (!confirmed || this.deletingMapId() !== null) return;
@@ -154,10 +162,15 @@ export class ProfilePageMapsComponent {
         next: () => {
           this.maps.update((maps) => maps.filter(({ id }) => id !== map.id));
           this.#toastService.show(SuccessToastComponent, {
-            message: `Карта «${map.name}» удалена`,
+            message: this.translations.translate(
+              'profile.notifications.mapDeleted',
+              {
+                name: map.name,
+              },
+            ),
           });
         },
-        error: () => this.errorMessage.set('Не удалось удалить карту.'),
+        error: () => this.errorMessage.set('profile.couldNotDeleteMap'),
       });
   }
 }

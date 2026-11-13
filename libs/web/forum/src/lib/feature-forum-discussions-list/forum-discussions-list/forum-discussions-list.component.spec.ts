@@ -9,7 +9,12 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { API_CONFIG } from '@wm/web/data-access/shared';
 import { CurrentAccountStore } from '@wm/web/data-access/profile';
-import { SeoService } from '@wm/web/shared';
+import {
+  COMMON_TRANSLATIONS,
+  provideTranslations,
+  SeoService,
+} from '@wm/web/shared';
+import { FORUM_TRANSLATIONS } from '../../i18n/forum-translations';
 import { ForumDiscussionsListComponent } from './forum-discussions-list.component';
 
 describe('Forum search navigation', () => {
@@ -17,10 +22,12 @@ describe('Forum search navigation', () => {
     const updateSeo = jest.fn();
     TestBed.configureTestingModule({
       providers: [
+        provideTranslations(COMMON_TRANSLATIONS),
         provideRouter([
           {
             path: 'forum/sections/:slug',
             component: ForumDiscussionsListComponent,
+            providers: [provideTranslations(FORUM_TRANSLATIONS)],
           },
         ]),
         provideHttpClient(),
@@ -51,6 +58,7 @@ describe('Forum search navigation', () => {
         page: 2,
         pageSize: 20,
       });
+    await harness.fixture.whenStable();
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelectorAll('h1')).toHaveLength(1);
     expect(updateSeo).toHaveBeenLastCalledWith(

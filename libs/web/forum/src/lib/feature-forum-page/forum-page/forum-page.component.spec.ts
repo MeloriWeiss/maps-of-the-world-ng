@@ -9,14 +9,26 @@ import {
 } from '@angular/common/http/testing';
 import { API_CONFIG } from '@wm/web/data-access/shared';
 import { CurrentAccountStore } from '@wm/web/data-access/profile';
-import { SeoService } from '@wm/web/shared';
+import {
+  COMMON_TRANSLATIONS,
+  provideTranslations,
+  SeoService,
+} from '@wm/web/shared';
+import { FORUM_TRANSLATIONS } from '../../i18n/forum-translations';
 import { ForumPageComponent } from './forum-page.component';
 
 describe('Discussion page', () => {
   it('renders the topic and retains typed text and error feedback after failed submission', async () => {
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([{ path: 'forum/:id', component: ForumPageComponent }]),
+        provideTranslations(COMMON_TRANSLATIONS),
+        provideRouter([
+          {
+            path: 'forum/:id',
+            component: ForumPageComponent,
+            providers: [provideTranslations(FORUM_TRANSLATIONS)],
+          },
+        ]),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: API_CONFIG, useValue: { baseUrl: '/api/' } },
@@ -68,6 +80,7 @@ describe('Discussion page', () => {
       pageSize: 20,
       total: 1,
     });
+    await harness.fixture.whenStable();
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelectorAll('h1')).toHaveLength(1);
     expect(

@@ -1,35 +1,36 @@
-<div class="footer-content">
+<div class="footer-content" [attr.lang]="language()">
   <div class="company-info">
     <a [routerLink]="['/']" class="linked-block combination-mark">
-      <img src="/assets/imgs/new-logo.png" class="company-logo" alt="Логотип" />
+      <img
+        src="/assets/imgs/new-logo.png"
+        class="company-logo"
+        [alt]="'common.brand.logoAlt' | translate"
+      />
     </a>
 
     <span class="company-name">GameMaster Helper</span>
 
     <div class="policy-info">
       <button type="button" class="policy-link" (click)="privacyNotice.open()">
-        Данные и cookies
+        {{ 'common.footer.cookiePolicy' | translate }}
       </button>
-      <a routerLink="/privacy" class="policy-link"
-        >Политика конфиденциальности</a
-      >
+      <a routerLink="/privacy" class="policy-link">{{
+        'common.footer.privacyPolicy' | translate
+      }}</a>
     </div>
   </div>
 
   <div class="contacts">
     <div class="email-info">
       <svg icon="mail" class="svg24"></svg>
-      <span class="email">support&#64;gm-helper.com</span>
+      <span class="email">support&#64;gm-helper.ru</span>
     </div>
 
     <div class="social-links">
-      <a [routerLink]="['/']" class="linked-block">
+      <a [routerLink]="['/']" class="linked-block" aria-label="Telegram">
         <svg icon="telegram" class="svg28"></svg>
       </a>
-      <a [routerLink]="['/']" class="linked-block">
-        <svg icon="reddit" class="svg28"></svg>
-      </a>
-      <a [routerLink]="['/']" class="linked-block">
+      <a [routerLink]="['/']" class="linked-block" aria-label="Discord">
         <svg icon="discord" class="svg28"></svg>
       </a>
     </div>

@@ -70,6 +70,12 @@ export {
 
 export type { TabItem } from './tabs/tabs.component.types';
 export { AvatarComponent } from './avatar/avatar.component';
+export { AccordionItemComponent } from './accordion-item/accordion-item.component';
+export type { ModalClose, ModalInputs } from './base-modal/modal.types';
+export type { CommentView } from './comment/comment.component.types';
+export type { ImageSlide } from './images-slider/images-slider.component.types';
+export type { DiscussionCardView } from './discussion-card/discussion-card.component.types';
+export type { ModeCardView } from './mode-card/mode-card.component.types';
 
 export type { VirtualListItemContext } from './virtual-list/virtual-list.component.types';
 export type { PopoverAlignment } from './popover/popover.component.types';

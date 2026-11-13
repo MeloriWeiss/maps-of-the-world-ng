@@ -5,7 +5,7 @@ import {
   output,
 } from '@angular/core';
 import { SvgComponent } from '../svg/svg.component';
-import { CommentItem } from '@wm/web/data-access/shared';
+import type { CommentView } from './comment.component.types';
 import { DatePipe } from '@angular/common';
 
 /** Отображает сообщение и доступные действия с комментарием. */
@@ -17,7 +17,9 @@ import { DatePipe } from '@angular/common';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CommentComponent {
-  comment = input.required<CommentItem>();
+  /** Подпись действия, общая для всей ветки комментариев. */
+  readonly replyLabel = input('Ответить');
+  comment = input.required<CommentView>();
   depth = input.required<number>();
   replyRequested = output<number>();
 }

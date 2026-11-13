@@ -1,0 +1,23 @@
+<button
+  type="button"
+  class="accordion-trigger"
+  [attr.aria-expanded]="expanded()"
+  [attr.aria-controls]="panelId()"
+  (click)="toggle()"
+>
+  {{ label() }}
+  <span
+    class="accordion-arrow"
+    [class.is-expanded]="expanded()"
+    aria-hidden="true"
+  ></span>
+</button>
+<div
+  wmCollapsible
+  [id]="panelId()"
+  [isOpened]="expanded()"
+  [attr.inert]="expanded() ? null : ''"
+  [attr.aria-hidden]="!expanded()"
+>
+  <ng-content />
+</div>

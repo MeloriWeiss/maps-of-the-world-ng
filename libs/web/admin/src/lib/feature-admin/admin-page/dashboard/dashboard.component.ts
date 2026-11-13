@@ -19,21 +19,28 @@ import type {
   AdminUserAnalyticsDto,
   AnalyticsInterval,
 } from '@wm/web/data-access/admin';
-import { ThemeService } from '@wm/web/shared';
+import {
+  ThemeService,
+  TranslatePipe,
+  I18nService,
+  TranslationService,
+} from '@wm/web/shared';
 import {
   toDashboardChartData,
   toActivityChartData,
 } from './dashboard-chart.mapper';
 import {
   formatDateInput,
-  intervalLabel,
+  formatChartDate,
   formatUptime,
 } from './dashboard-format.utils';
 
 /** Показывает состояние системы, сводные показатели и графики активности. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-admin-dashboard',
   imports: [
+    TranslatePipe,
     BaseChartDirective,
     ReactiveFormsModule,
     SelectComponent,
@@ -45,6 +52,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardComponent {
+  readonly translations = inject(TranslationService);
+  readonly uiLanguage = inject(I18nService).language;
   readonly #adminService = inject(AdminService);
   readonly #themeService = inject(ThemeService);
   readonly #destroyRef = inject(DestroyRef);
@@ -75,6 +84,41 @@ export class DashboardComponent {
     labels: [],
     datasets: [],
   });
+  readonly localizedChartData = computed(() => ({
+    ...this.chartData(),
+    labels: [
+      this.translations.translate('admin.maps'),
+      this.translations.translate('admin.texturePacks'),
+      this.translations.translate('admin.forumTopics'),
+    ],
+  }));
+  readonly localizedActivityChartData = computed(() => {
+    const data = this.activityChartData();
+    const labels = [
+      this.translations.translate('admin.visits'),
+      this.translations.translate('admin.uniqueVisitors'),
+      this.translations.translate('admin.registrations'),
+    ];
+    const analytics = this.analytics();
+    return {
+      ...data,
+      labels:
+        analytics?.series.map((item) =>
+          formatChartDate(
+            item.from,
+            analytics.period.interval,
+            this.uiLanguage(),
+          ),
+        ) ?? [],
+      datasets: data.datasets.map((dataset, index) => ({
+        ...dataset,
+        label: labels[index],
+      })),
+    };
+  });
+  readonly localizedUptime = computed(() =>
+    formatUptime(this.systemStatus()?.uptimeSeconds ?? 0, this.uiLanguage()),
+  );
   readonly activityChartOptions = computed<ChartOptions<'line'>>(() => {
     this.#themeService.currentTheme();
 
@@ -146,7 +190,7 @@ export class DashboardComponent {
           this.systemStatusLoading.set(false);
         },
         error: () => {
-          this.systemStatusError.set('Не удалось проверить состояние системы.');
+          this.systemStatusError.set('admin.couldNotCheckSystemStatus');
           this.systemStatusLoading.set(false);
         },
       });
@@ -178,7 +222,7 @@ export class DashboardComponent {
           this.isLoading.set(false);
         },
         error: () => {
-          this.dashboardError.set('Не удалось загрузить общую статистику.');
+          this.dashboardError.set('admin.couldNotLoadOverallStatistics');
           this.isLoading.set(false);
         },
       });
@@ -244,7 +288,14 @@ export class DashboardComponent {
           this.intervalNotice.set(
             effectiveInterval === interval
               ? null
-              : `Для выбранного периода шаг автоматически увеличен до «${intervalLabel(effectiveInterval)}».`,
+              : this.translations.translate(
+                  'admin.analytics.intervalAdjusted',
+                  {
+                    interval: this.translations.translate(
+                      'admin.' + effectiveInterval,
+                    ),
+                  },
+                ),
           );
           this.activityChartData.set(
             toActivityChartData(analytics, {
@@ -258,9 +309,7 @@ export class DashboardComponent {
         },
         error: () => {
           this.intervalNotice.set(null);
-          this.analyticsError.set(
-            'Не удалось загрузить данные за выбранный период.',
-          );
+          this.analyticsError.set('admin.couldNotLoadDataForTheSelectedPeriod');
           this.analyticsLoading.set(false);
         },
       });

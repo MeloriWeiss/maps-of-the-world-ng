@@ -1,3 +1,4 @@
+import { TranslatePipe, I18nService, TranslationService } from '@wm/web/shared';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -30,8 +31,10 @@ import { WorldGenerationDialogStateService } from '../../../world-generation/ser
 
 /** Заголовок Workshop с действиями карты и сохранения. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-workshop-header',
   imports: [
+    TranslatePipe,
     RouterLink,
     SearchableSelectComponent,
     SvgComponent,
@@ -42,6 +45,8 @@ import { WorldGenerationDialogStateService } from '../../../world-generation/ser
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkshopHeaderComponent {
+  readonly translations = inject(TranslationService);
+  readonly uiLanguage = inject(I18nService).language;
   #workshopCanvasManagerService = inject(WorkshopCanvasManagerService);
   readonly history = inject(WorkshopShapesService);
   readonly mode = inject(WorkshopModeService);
@@ -58,7 +63,9 @@ export class WorkshopHeaderComponent {
     this.persistence.maps().map((map) => ({
       value: map.id,
       label: map.name,
-      description: map.isPublished ? 'Опубликована' : 'Черновик',
+      description: map.isPublished
+        ? this.translations.translate('workshop.published')
+        : this.translations.translate('workshop.draft'),
     })),
   );
 
@@ -113,7 +120,12 @@ export class WorkshopHeaderComponent {
       );
       this.persistence.generationConfig.set(config);
       this.#generationMessage.show(
-        `Seed ${result.seed}: ${result.objects.toLocaleString('ru-RU')} объектов. Сохраните карту.`,
+        this.translations.translate('workshop.generation.result', {
+          seed: result.seed,
+          count: result.objects.toLocaleString(
+            this.uiLanguage() === 'ru' ? 'ru-RU' : 'en-US',
+          ),
+        }),
       );
     } catch {
       this.#generationMessage.show(

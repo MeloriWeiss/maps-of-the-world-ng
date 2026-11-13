@@ -1,3 +1,5 @@
+import { TranslationService } from '@wm/web/shared';
+import { BROWSER_STORAGE_KEYS } from '@wm/web/data-access/shared';
 import { WorkshopChunksService } from './workshop-chunks.service';
 import { WorkshopShapesService } from './workshop-shapes.service';
 import { HttpContext, HttpErrorResponse } from '@angular/common/http';
@@ -24,7 +26,7 @@ import {
 } from '@wm/shared/workshop';
 
 /** Формирует ограниченное по длине сообщение для ошибки сохранения карты. */
-function saveFailure(error: unknown) {
+function saveFailure(error: unknown, translations: TranslationService) {
   const response =
     error instanceof HttpErrorResponse
       ? (error.error as { message?: unknown } | null)
@@ -36,13 +38,16 @@ function saveFailure(error: unknown) {
         ? error.message
         : '';
   return details
-    ? `Не удалось сохранить карту: ${details.slice(0, 180)}`
-    : 'Не удалось сохранить карту';
+    ? translations.translate('workshop.status.saveErrorDetails', {
+        details: details.slice(0, 180),
+      })
+    : translations.translate('workshop.status.saveError');
 }
 
 /** Загружает и сохраняет карту через API Workshop. */
 @Injectable()
 export class WorkshopMapPersistenceService {
+  readonly #translations = inject(TranslationService);
   #chunks = inject(WorkshopChunksService);
   #shapes = inject(WorkshopShapesService);
   #mapsService = inject(MapsService);
@@ -55,7 +60,6 @@ export class WorkshopMapPersistenceService {
   #router = inject(Router);
   #authService = inject(AuthService);
   #toasts = inject(ToastService);
-  #mapIdKey = 'workshop-map-id';
   #statusMessage = createTransientMessage();
 
   readonly maps = signal<MapSummary[]>([]);
@@ -136,7 +140,10 @@ export class WorkshopMapPersistenceService {
 
     this.busy.set(true);
     this.saving.set(true);
-    this.#statusMessage.show('Сохранение…', 0);
+    this.#statusMessage.show(
+      this.#translations.translate('workshop.status.saving'),
+      0,
+    );
 
     const payload: SaveMap = {
       generationConfig: this.generationConfig() ?? undefined,
@@ -166,11 +173,13 @@ export class WorkshopMapPersistenceService {
       this.#rememberMap(map);
       await this.#setRoute(map.id);
       await this.#chunks.save(map.id, !this.#chunks.hasSceneFor(map.id));
-      const message = `Карта «${map.name}» сохранена`;
+      const message = this.#translations.translate('workshop.status.saved', {
+        name: map.name,
+      });
       this.#statusMessage.show(message);
       this.#toasts.show(SuccessToastComponent, { message });
     } catch (error) {
-      this.#statusMessage.show(saveFailure(error));
+      this.#statusMessage.show(saveFailure(error, this.#translations));
     } finally {
       this.saving.set(false);
       this.busy.set(false);
@@ -185,7 +194,10 @@ export class WorkshopMapPersistenceService {
 
     this.busy.set(true);
     this.saving.set(true);
-    this.#statusMessage.show('Сохраняем копию…', 0);
+    this.#statusMessage.show(
+      this.#translations.translate('workshop.status.copying'),
+      0,
+    );
 
     const copyName = `${this.mapName()} — копия`.slice(0, 120);
     const payload: SaveMap = {
@@ -201,11 +213,14 @@ export class WorkshopMapPersistenceService {
       await this.#setRoute(map.id);
       await this.#chunks.save(map.id, true);
       await this.#resizeAndFitContent();
-      const message = `Карта «${map.name}» сохранена в ваши черновики`;
+      const message = this.#translations.translate(
+        'workshop.status.savedToDrafts',
+        { name: map.name },
+      );
       this.#statusMessage.show(message);
       this.#toasts.show(SuccessToastComponent, { message });
     } catch (error) {
-      this.#statusMessage.show(saveFailure(error));
+      this.#statusMessage.show(saveFailure(error, this.#translations));
     } finally {
       this.saving.set(false);
       this.busy.set(false);
@@ -218,7 +233,10 @@ export class WorkshopMapPersistenceService {
     this.isReadOnly.set(true);
     this.canSaveCopy.set(false);
     this.#resetPublishedMapState();
-    this.#statusMessage.show('Загрузка карты…', 0);
+    this.#statusMessage.show(
+      this.#translations.translate('workshop.status.loadingMap'),
+      0,
+    );
     try {
       const map = await firstValueFrom(
         this.#mapsService.getPublicMap(mapId, this.#silentErrors()),
@@ -237,9 +255,15 @@ export class WorkshopMapPersistenceService {
       this.canSaveCopy.set(true);
 
       await this.#resizeAndFitContent();
-      this.#statusMessage.show(`Карта «${map.name}» открыта для просмотра`);
+      this.#statusMessage.show(
+        this.#translations.translate('workshop.status.opened', {
+          name: map.name,
+        }),
+      );
     } catch {
-      this.#statusMessage.show('Не удалось открыть публичную карту');
+      this.#statusMessage.show(
+        this.#translations.translate('workshop.status.publicLoadError'),
+      );
     } finally {
       this.busy.set(false);
     }
@@ -248,12 +272,17 @@ export class WorkshopMapPersistenceService {
   /** Загружает личную карту и восстанавливает редактируемую сцену. */
   async load(mapId = this.mapId()) {
     if (!mapId) {
-      this.#statusMessage.show('Выберите карту для загрузки');
+      this.#statusMessage.show(
+        this.#translations.translate('workshop.status.selectMap'),
+      );
       return;
     }
 
     this.busy.set(true);
-    this.#statusMessage.show('Загрузка…', 0);
+    this.#statusMessage.show(
+      this.#translations.translate('workshop.status.loading'),
+      0,
+    );
     try {
       const map = await firstValueFrom(
         this.#mapsService.getOwned(mapId, this.#silentErrors()),
@@ -272,10 +301,16 @@ export class WorkshopMapPersistenceService {
       this.#panning.fitContent();
       this.#canvasManager.redraw();
       await this.#setRoute(map.id);
-      this.#statusMessage.show(`Карта «${map.name}» загружена`);
+      this.#statusMessage.show(
+        this.#translations.translate('workshop.status.loaded', {
+          name: map.name,
+        }),
+      );
     } catch {
       this.#forgetMapId();
-      this.#statusMessage.show('Не удалось загрузить карту');
+      this.#statusMessage.show(
+        this.#translations.translate('workshop.status.loadError'),
+      );
     } finally {
       this.busy.set(false);
     }
@@ -311,7 +346,7 @@ export class WorkshopMapPersistenceService {
       replaceUrl: true,
     });
     this.#statusMessage.show(
-      'Создан новый черновик. Сохраните его, чтобы добавить в профиль',
+      this.#translations.translate('workshop.status.draftCreated'),
     );
   }
 
@@ -329,7 +364,9 @@ export class WorkshopMapPersistenceService {
       this.isPublishedMapLiked.set(result.isLiked);
       this.publishedMapLikesCount.set(result.likesCount);
     } catch {
-      this.#statusMessage.show('Не удалось изменить отметку карты');
+      this.#statusMessage.show(
+        this.#translations.translate('workshop.status.likeError'),
+      );
     } finally {
       this.isUpdatingLike.set(false);
     }
@@ -344,19 +381,24 @@ export class WorkshopMapPersistenceService {
     this.mapId.set(map.id);
     this.mapName.set(map.name);
     this.mapDescription.set(map.description ?? '');
-    localStorage.setItem(this.#mapIdKey, String(map.id));
+    localStorage.setItem(
+      BROWSER_STORAGE_KEYS.local.workshop.mapId,
+      String(map.id),
+    );
   }
 
   /** Читает из браузерного хранилища последний выбранный идентификатор карты. */
   #readMapId() {
-    const id = Number(localStorage.getItem(this.#mapIdKey));
+    const id = Number(
+      localStorage.getItem(BROWSER_STORAGE_KEYS.local.workshop.mapId),
+    );
     return Number.isInteger(id) && id > 0 ? id : null;
   }
 
   /** Сбрасывает выбранную карту и удаляет её идентификатор из браузера. */
   #forgetMapId() {
     this.mapId.set(null);
-    localStorage.removeItem(this.#mapIdKey);
+    localStorage.removeItem(BROWSER_STORAGE_KEYS.local.workshop.mapId);
   }
 
   /** Очищает локальное состояние открытой публичной карты. */

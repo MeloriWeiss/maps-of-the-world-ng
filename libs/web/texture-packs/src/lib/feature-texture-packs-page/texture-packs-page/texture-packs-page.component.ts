@@ -1,3 +1,10 @@
+import { TEXTURE_PACKS_TRANSLATIONS } from '../../i18n/texture-packs-translations';
+import {
+  TranslationsDirective,
+  TranslatePipe,
+  I18nService,
+  provideComponentTranslations,
+} from '@wm/web/shared';
 import type { TexturePackList } from './texture-packs-page.component.types';
 import {
   ChangeDetectionStrategy,
@@ -24,8 +31,12 @@ import { RouterLink } from '@angular/router';
 
 /** Страница списка наборов текстур текущего пользователя. */
 @Component({
+  providers: [provideComponentTranslations(TEXTURE_PACKS_TRANSLATIONS)],
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-texture-packs-page',
   imports: [
+    TranslationsDirective,
+    TranslatePipe,
     ReactiveFormsModule,
     EmptyStateComponent,
     TexturePackPreviewSliderComponent,
@@ -36,6 +47,7 @@ import { RouterLink } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TexturePacksPageComponent {
+  readonly uiLanguage = inject(I18nService).language;
   #texturePacksService = inject(TexturePacksService);
 
   packs = signal<TexturePackView[]>([]);
@@ -77,7 +89,7 @@ export class TexturePacksPageComponent {
       .subscribe({
         next: (packs) => this.packs.set(packs),
         error: () => {
-          this.errorMessage.set('Не удалось загрузить текстур-паки.');
+          this.errorMessage.set('texture-packs.couldNotLoadTexturePacks');
         },
       });
   }
@@ -104,7 +116,7 @@ export class TexturePacksPageComponent {
           this.loadPacks();
         },
         error: () => {
-          this.errorMessage.set('Не удалось создать текстур-пак.');
+          this.errorMessage.set('texture-packs.couldNotCreateTexturePack');
         },
       });
   }
@@ -124,8 +136,8 @@ export class TexturePacksPageComponent {
         error: () => {
           this.errorMessage.set(
             pack.isPublished
-              ? 'Не удалось снять текстур-пак с публикации.'
-              : 'Добавьте хотя бы одну текстуру перед публикацией.',
+              ? 'texture-packs.couldNotUnpublishTexturePack'
+              : 'texture-packs.addAtLeastOneTextureBeforePublishing',
           );
         },
       });

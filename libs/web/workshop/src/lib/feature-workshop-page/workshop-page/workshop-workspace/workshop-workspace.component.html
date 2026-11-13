@@ -10,13 +10,15 @@
       step="0.5"
       [ngModel]="zoomSliderPosition()"
       (ngModelChange)="updateZoomSlider($event)"
-      aria-label="Масштаб"
+      [attr.aria-label]="'workshop.scale' | translate"
     />
     <output>{{ zoomPercent() }}%</output>
-    <button type="button" (click)="fitWorld()">Весь мир</button>
+    <button type="button" (click)="fitWorld()">
+      {{ 'workshop.wholeWorld' | translate }}
+    </button>
   </div>
 
   <wm-toggle [checked]="showGrid()" (checkedChange)="toggleGrid($event)">
-    Показать сетку
+    {{ 'workshop.showGrid' | translate }}
   </wm-toggle>
 </div>

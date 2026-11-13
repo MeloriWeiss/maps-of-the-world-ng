@@ -1,3 +1,4 @@
+import { BROWSER_STORAGE_KEYS } from '@wm/web/data-access/shared';
 import type {
   SerializedShapeNode,
   SerializedChunkShape,
@@ -319,9 +320,6 @@ export class WorkshopSceneGraphStorageService {
     this.graphVersion.update((value) => value + 1);
   }
 
-  #nodesStorageKey = 'nodes';
-  #shapesStorageKey = 'shapes';
-
   nodesRoot = signal<GraphNode>(new LayerNode({}));
   graphVersion = signal(0);
   nodes = new Map<string, GraphNode>();
@@ -338,11 +336,11 @@ export class WorkshopSceneGraphStorageService {
   /** Восстанавливает граф и фигуры из локального хранилища браузера. */
   loadFromStorage() {
     const serializedShapes = this.#safeParse<SerializedShape[]>(
-      localStorage.getItem(this.#shapesStorageKey),
+      localStorage.getItem(BROWSER_STORAGE_KEYS.local.workshop.shapes),
       [],
     );
     const serializedNodes = this.#safeParse<SerializedNode | null>(
-      localStorage.getItem(this.#nodesStorageKey),
+      localStorage.getItem(BROWSER_STORAGE_KEYS.local.workshop.nodes),
       null,
     );
 
@@ -376,8 +374,14 @@ export class WorkshopSceneGraphStorageService {
     );
     const nodes = this.#serializeNode(this.nodesRoot());
 
-    localStorage.setItem(this.#shapesStorageKey, JSON.stringify(shapes));
-    localStorage.setItem(this.#nodesStorageKey, JSON.stringify(nodes));
+    localStorage.setItem(
+      BROWSER_STORAGE_KEYS.local.workshop.shapes,
+      JSON.stringify(shapes),
+    );
+    localStorage.setItem(
+      BROWSER_STORAGE_KEYS.local.workshop.nodes,
+      JSON.stringify(nodes),
+    );
   }
 
   /** Создаёт сериализованный снимок текущей сцены для истории изменений. */
@@ -628,8 +632,8 @@ export class WorkshopSceneGraphStorageService {
 
   /** Удаляет локальную сцену и создаёт пустой корневой слой. */
   clearStorage(): void {
-    localStorage.removeItem(this.#shapesStorageKey);
-    localStorage.removeItem(this.#nodesStorageKey);
+    localStorage.removeItem(BROWSER_STORAGE_KEYS.local.workshop.shapes);
+    localStorage.removeItem(BROWSER_STORAGE_KEYS.local.workshop.nodes);
 
     this.deletedShapeIds.clear();
     this.shapes.clear();

@@ -27,13 +27,22 @@ import {
   TextareaComponent,
 } from '@wm/web/common-ui';
 import { CurrentAccountStore } from '@wm/web/data-access/profile';
-import { SeoService } from '@wm/web/shared';
+import {
+  TranslationsDirective,
+  SeoService,
+  TranslatePipe,
+  I18nService,
+  TranslationService,
+} from '@wm/web/shared';
 
 /** Страница обсуждения с публикацией, комментариями и действиями пользователя. */
 @Component({
+  host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-forum-page',
   standalone: true,
   imports: [
+    TranslationsDirective,
+    TranslatePipe,
     DatePipe,
     NgTemplateOutlet,
     RouterLink,
@@ -49,6 +58,8 @@ import { SeoService } from '@wm/web/shared';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ForumPageComponent {
+  readonly translations = inject(TranslationService);
+  readonly uiLanguage = inject(I18nService).language;
   #previousComposerText = '';
   readonly store = inject(ForumThreadStore);
   readonly account = inject(CurrentAccountStore);
@@ -61,6 +72,7 @@ export class ForumPageComponent {
     nonNullable: true,
     validators: [Validators.required, Validators.maxLength(5000)],
   });
+  readonly showPreview = signal(false);
   readonly id = signal(0);
   readonly page = signal(1);
   readonly commentId = signal<number | undefined>(undefined);
@@ -179,7 +191,10 @@ export class ForumPageComponent {
       begin();
       return;
     }
-    this.confirm('Заменить текст в форме?', begin);
+    this.confirm(
+      this.translations.translate('forum.replaceTheTextInTheForm'),
+      begin,
+    );
   }
   cancelContext() {
     if (this.store.editing()) this.text.setValue(this.#previousComposerText);
@@ -206,8 +221,8 @@ export class ForumPageComponent {
     if (item)
       this.confirm(
         item.isClosed
-          ? 'Открыть тему для ответов?'
-          : 'Закрыть тему для новых ответов?',
+          ? this.translations.translate('forum.openThisTopicForReplies')
+          : this.translations.translate('forum.closeThisTopicToNewReplies'),
         () => this.store.moderate({ isClosed: !item.isClosed }),
       );
   }
@@ -218,8 +233,10 @@ export class ForumPageComponent {
   moderateComment(item: ForumMessage) {
     this.confirm(
       item.isHidden
-        ? 'Восстановить сообщение?'
-        : 'Скрыть сообщение? Ответы на него сохранятся.',
+        ? this.translations.translate('forum.restoreMessage')
+        : this.translations.translate(
+            'forum.hideMessageItsRepliesWillBePreserved',
+          ),
       () => this.store.setCommentVisibility(item),
     );
   }
@@ -227,8 +244,8 @@ export class ForumPageComponent {
     this.#modal
       .show<boolean>(ConfirmationModalComponent, {
         title,
-        agreeBtnText: 'Подтвердить',
-        rejectBtnText: 'Отмена',
+        agreeBtnText: this.translations.translate('forum.confirm'),
+        rejectBtnText: this.translations.translate('forum.cancel2'),
       })
       .pipe(
         take(1),
