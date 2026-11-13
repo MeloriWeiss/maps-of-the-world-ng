@@ -1,0 +1,113 @@
+:host {
+  display: grid;
+  gap: 24px;
+}
+fieldset {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid var(--border-separator-color);
+  border-radius: 12px;
+  min-width: 0;
+}
+legend {
+  padding-inline: 6px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.hint {
+  color: var(--text-secondary-color);
+  font-size: 0.85rem;
+}
+.choices {
+  display: grid;
+  gap: 4px;
+}
+.choices--rating {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.radio-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+  line-height: 1.5;
+}
+.radio-choice input {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  border: 1px solid var(--border-input-color);
+  border-radius: 50%;
+  background: var(--bg-input-color);
+}
+.radio-choice input::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--btn-primary-bg-color);
+  transform: scale(0);
+}
+.radio-choice input:checked {
+  border-color: var(--btn-primary-bg-color);
+}
+.radio-choice input:checked::after {
+  transform: scale(1);
+}
+.radio-choice input:focus-visible {
+  outline: 2px solid var(--accent-main-color);
+  outline-offset: 3px;
+}
+.radio-choice input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.radio-choice span {
+  overflow-wrap: anywhere;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.button.survey-button {
+  width: fit-content;
+  min-height: 40px;
+  margin: 0;
+  padding: 9px 16px;
+  border: 1px solid var(--border-input-color);
+  border-radius: 10px;
+  background: var(--btn-secondary-bg-color);
+  color: var(--btn-secondary-text-color);
+  font: inherit;
+  transform: none;
+  box-shadow: none;
+  filter: none;
+}
+.button.survey-button:hover:not(:disabled) {
+  opacity: 0.8;
+  transform: none;
+  box-shadow: none;
+  filter: none;
+}
+.button.survey-button:focus-visible {
+  outline: 2px solid var(--accent-main-color);
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  fieldset {
+    padding: 16px;
+  }
+}

@@ -85,3 +85,4 @@ export type {
   PopoverPosition,
 } from './popover/popover.component.types';
 export { TextareaComponent } from './textarea/textarea.component';
+export { CheckboxComponent } from './checkbox/checkbox.component';

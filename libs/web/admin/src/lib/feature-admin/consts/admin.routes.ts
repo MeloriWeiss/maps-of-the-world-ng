@@ -31,6 +31,13 @@ export const adminRoutes: BaseRoutes = [
       },
     },
     children: [
+      {
+        path: 'surveys',
+        loadChildren: () =>
+          import('../admin-page/surveys/consts/surveys.routes').then(
+            (m) => m.surveysRoutes,
+          ),
+      },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
         path: 'dashboard',

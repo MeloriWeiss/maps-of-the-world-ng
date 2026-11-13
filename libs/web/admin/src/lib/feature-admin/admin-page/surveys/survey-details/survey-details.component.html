@@ -1,0 +1,283 @@
+<ng-container *wmTranslations>
+  <a class="back-link" routerLink="/admin/surveys"
+    >← {{ 'surveys.title' | translate }}</a
+  >
+  <header class="heading">
+    <h1>{{ store.survey()?.title || ('surveys.new' | translate) }}</h1>
+  </header>
+  @if (store.loading()) {
+    <p role="status">{{ 'surveys.loading' | translate }}</p>
+  }
+  @if (store.error()) {
+    <p role="alert">{{ store.error() | translate }}</p>
+  }
+  @if (!store.loading() && store.ready()) {
+    <wm-tabs
+      class="survey-tabs"
+      [tabs]="tabs()"
+      [activeTab]="tab()"
+      [ariaLabel]="'surveys.sections' | translate"
+      (tabChange)="tab.set($event)"
+    />
+    <section [hidden]="tab() !== 'questions'">
+      @if (store.locked()) {
+        <p class="notice">{{ 'surveys.locked' | translate }}</p>
+      }
+      <form
+        class="survey-editor"
+        (ngSubmit)="save()"
+        [wmUnsavedChanges]="store.dirty()"
+      >
+        <fieldset [disabled]="store.locked() || store.pending()">
+          <section class="card survey-settings">
+            <div class="field">
+              <label for="survey-title">{{ 'surveys.name' | translate }}</label>
+              <wm-input
+                fieldId="survey-title"
+                name="title"
+                required
+                [maxLength]="limits.title"
+                [disabled]="store.locked() || store.pending()"
+                [ariaLabel]="'surveys.name' | translate"
+                [ngModel]="store.draft().title"
+                (ngModelChange)="store.change({ title: $event })"
+              />
+            </div>
+            <div class="field">
+              <label for="survey-description">{{
+                'surveys.description' | translate
+              }}</label>
+              <wm-textarea
+                fieldId="survey-description"
+                name="description"
+                [rows]="3"
+                [maxLength]="limits.description"
+                [disabled]="store.locked() || store.pending()"
+                [ngModel]="store.draft().description"
+                (ngModelChange)="store.change({ description: $event })"
+              />
+            </div>
+            <div class="field">
+              <label for="survey-thank-you">{{
+                'surveys.thankYou' | translate
+              }}</label>
+              <wm-textarea
+                fieldId="survey-thank-you"
+                name="thankYou"
+                [rows]="2"
+                [maxLength]="limits.description"
+                [disabled]="store.locked() || store.pending()"
+                [ngModel]="store.draft().thankYou"
+                (ngModelChange)="store.change({ thankYou: $event })"
+              />
+            </div>
+            <wm-checkbox
+              [label]="'surveys.authOnly' | translate"
+              [checked]="store.draft().authenticatedOnly"
+              [disabled]="store.locked() || store.pending()"
+              (checkedChange)="store.change({ authenticatedOnly: $event })"
+            />
+          </section>
+          @for (
+            question of store.questions();
+            track question.id;
+            let index = $index
+          ) {
+            <section class="card question-card">
+              <header class="question-heading">
+                <h2>{{ 'surveys.question' | translate }} {{ index + 1 }}</h2>
+                <div class="actions actions--compact">
+                  <button
+                    class="button survey-button"
+                    type="button"
+                    (click)="store.move(question.id, -1)"
+                    [disabled]="index === 0"
+                  >
+                    {{ 'surveys.up' | translate }}
+                  </button>
+                  <button
+                    class="button survey-button"
+                    type="button"
+                    (click)="store.move(question.id, 1)"
+                    [disabled]="index === store.questions().length - 1"
+                  >
+                    {{ 'surveys.down' | translate }}
+                  </button>
+                  <button
+                    class="button survey-button"
+                    type="button"
+                    (click)="store.removeQuestion(question.id)"
+                  >
+                    {{ 'surveys.remove' | translate }}
+                  </button>
+                </div>
+              </header>
+              <div class="question-fields">
+                <div class="field">
+                  <label [for]="'question-title-' + question.id">{{
+                    'surveys.questionText' | translate
+                  }}</label>
+                  <wm-input
+                    [fieldId]="'question-title-' + question.id"
+                    [name]="'title-' + question.id"
+                    required
+                    [maxLength]="limits.title"
+                    [disabled]="store.locked() || store.pending()"
+                    [ariaLabel]="'surveys.questionText' | translate"
+                    [ngModel]="question.title"
+                    (ngModelChange)="
+                      store.question(question.id, { title: $event })
+                    "
+                  />
+                </div>
+                <div class="field">
+                  <span class="field-label">{{
+                    'surveys.answerType' | translate
+                  }}</span>
+                  <wm-select
+                    [value]="question.type"
+                    [disabled]="store.locked() || store.pending()"
+                    [ariaLabel]="'surveys.answerType' | translate"
+                    (valueChange)="changeType(question.id, $event)"
+                  >
+                    @for (type of types; track type.value) {
+                      <wm-option
+                        [value]="type.value"
+                        [label]="type.label | translate"
+                        >{{ type.label | translate }}</wm-option
+                      >
+                    }
+                  </wm-select>
+                </div>
+              </div>
+              <wm-checkbox
+                [label]="'surveys.requiredQuestion' | translate"
+                [checked]="question.required"
+                [disabled]="store.locked() || store.pending()"
+                (checkedChange)="
+                  store.question(question.id, { required: $event })
+                "
+              />
+              @if (question.choices) {
+                <div class="question-options">
+                  @for (
+                    option of question.options;
+                    track option.id;
+                    let optionIndex = $index
+                  ) {
+                    <div class="option-row">
+                      <div class="field">
+                        <label [for]="'option-' + option.id"
+                          >{{ 'surveys.option' | translate }}
+                          {{ optionIndex + 1 }}</label
+                        >
+                        <wm-input
+                          [fieldId]="'option-' + option.id"
+                          [name]="option.id"
+                          required
+                          [maxLength]="limits.option"
+                          [disabled]="store.locked() || store.pending()"
+                          [ariaLabel]="
+                            ('surveys.option' | translate) +
+                            ' ' +
+                            (optionIndex + 1)
+                          "
+                          [ngModel]="option.label"
+                          (ngModelChange)="
+                            store.option(question.id, option.id, $event)
+                          "
+                        />
+                      </div>
+                      <button
+                        class="button survey-button"
+                        type="button"
+                        (click)="store.removeOption(question.id, option.id)"
+                        [disabled]="question.options.length <= 2"
+                      >
+                        {{ 'surveys.remove' | translate }}
+                      </button>
+                    </div>
+                  }
+                  <button
+                    class="button survey-button"
+                    type="button"
+                    (click)="store.addOption(question.id)"
+                    [disabled]="question.options.length >= limits.options"
+                  >
+                    {{ 'surveys.addOption' | translate }}
+                  </button>
+                </div>
+              }
+            </section>
+          }
+          @if (!store.locked()) {
+            <div class="actions editor-actions">
+              <button
+                class="button survey-button"
+                type="button"
+                (click)="store.addQuestion()"
+                [disabled]="store.questions().length >= limits.questions"
+              >
+                {{ 'surveys.addQuestion' | translate }}
+              </button>
+              <button
+                class="button survey-button survey-button--primary"
+                type="submit"
+                [disabled]="!store.draft().questions.length"
+              >
+                {{ 'surveys.save' | translate }}
+              </button>
+            </div>
+          }
+        </fieldset>
+      </form>
+      <div class="actions">
+        <button
+          class="button survey-button"
+          type="button"
+          (click)="preview.set(!preview())"
+        >
+          {{ 'surveys.preview' | translate }}
+        </button>
+        @if (store.survey(); as survey) {
+          <button
+            type="button"
+            class="button survey-button survey-button--primary"
+            (click)="changeAvailability()"
+            [disabled]="
+              store.pending() || store.dirty() || publicationConfirmationOpen()
+            "
+          >
+            {{
+              (survey.active ? 'surveys.disable' : 'surveys.enable') | translate
+            }}
+          </button>
+        }
+      </div>
+      @if (store.dirty()) {
+        <p class="notice">{{ 'surveys.saveFirst' | translate }}</p>
+      }
+      @if (preview()) {
+        <section class="card survey-preview">
+          <h2>{{ store.draft().title }}</h2>
+          <p>{{ store.draft().description }}</p>
+          <wm-survey-fields [survey]="store.draft()" [disabled]="true" />
+        </section>
+      }
+    </section>
+    @if (store.survey(); as survey) {
+      <wm-survey-results
+        [survey]="survey"
+        [statistics]="false"
+        [hidden]="tab() !== 'responses'"
+        [visible]="tab() === 'responses'"
+      />
+      <wm-survey-results
+        [survey]="survey"
+        [statistics]="true"
+        [hidden]="tab() !== 'statistics'"
+        [visible]="tab() === 'statistics'"
+      />
+    }
+  }
+</ng-container>

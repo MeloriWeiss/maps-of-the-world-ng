@@ -1,0 +1,7 @@
+@if (visible()) {
+  <ng-container *wmTranslations>
+    <button type="button" (click)="open()" aria-haspopup="dialog">
+      {{ 'surveys.feedback' | translate }} · {{ store.available().length }}
+    </button>
+  </ng-container>
+}

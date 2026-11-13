@@ -7,6 +7,7 @@ import {
 import { ModalHostComponent, ToastHostComponent } from '@wm/web/common-ui';
 import { SiteVisitTrackerService } from '@wm/web/data-access/site-visits';
 import { RouterScrollService } from '@wm/web/shared';
+import { SurveyReminderComponent } from '@wm/web/surveys';
 
 /** Корневой компонент, который размещает маршрутизируемые страницы приложения. */
 @Component({
@@ -17,6 +18,7 @@ import { RouterScrollService } from '@wm/web/shared';
     ModalHostComponent,
     ToastHostComponent,
     PrivacyNoticeComponent,
+    SurveyReminderComponent,
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',

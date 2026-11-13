@@ -1,0 +1,187 @@
+<h2>
+  {{ (statistics() ? 'surveys.statistics' : 'surveys.responses') | translate }}
+</h2>
+<form class="filters filters--results" (ngSubmit)="apply()">
+  <div class="field field--wide">
+    <label [for]="fieldPrefix() + 'search'">{{
+      'surveys.searchResponses' | translate
+    }}</label>
+    <wm-input
+      [fieldId]="fieldPrefix() + 'search'"
+      name="search"
+      [(ngModel)]="search"
+      [maxLength]="200"
+      [ariaLabel]="'surveys.searchResponses' | translate"
+    />
+  </div>
+  <div class="field">
+    <span class="field-label">{{ 'surveys.audience' | translate }}</span>
+    <wm-select
+      [value]="audience"
+      (valueChange)="audience = $event"
+      [ariaLabel]="'surveys.audience' | translate"
+    >
+      <wm-option value="all" [label]="'surveys.all' | translate">{{
+        'surveys.all' | translate
+      }}</wm-option>
+      <wm-option value="guest" [label]="'surveys.guests' | translate">{{
+        'surveys.guests' | translate
+      }}</wm-option>
+      <wm-option
+        value="authenticated"
+        [label]="'surveys.accounts' | translate"
+        >{{ 'surveys.accounts' | translate }}</wm-option
+      >
+    </wm-select>
+  </div>
+  <div class="field">
+    <label [for]="fieldPrefix() + 'from'">{{
+      'surveys.from' | translate
+    }}</label>
+    <wm-input
+      [fieldId]="fieldPrefix() + 'from'"
+      type="datetime-local"
+      name="from"
+      [(ngModel)]="from"
+      [ariaLabel]="'surveys.from' | translate"
+    />
+  </div>
+  <div class="field">
+    <label [for]="fieldPrefix() + 'to'">{{ 'surveys.to' | translate }}</label>
+    <wm-input
+      [fieldId]="fieldPrefix() + 'to'"
+      type="datetime-local"
+      name="to"
+      [(ngModel)]="to"
+      [ariaLabel]="'surveys.to' | translate"
+    />
+  </div>
+  <div class="field">
+    <span class="field-label">{{ 'surveys.question' | translate }}</span>
+    <wm-select
+      [value]="questionId()"
+      (valueChange)="questionId.set($event); optionId = ''"
+      [ariaLabel]="'surveys.question' | translate"
+    >
+      <wm-option value="" [label]="'surveys.all' | translate">{{
+        'surveys.all' | translate
+      }}</wm-option>
+      @for (question of survey().questions; track question.id) {
+        <wm-option [value]="question.id" [label]="question.title">{{
+          question.title
+        }}</wm-option>
+      }
+    </wm-select>
+  </div>
+  @if (options().length) {
+    <div class="field">
+      <span class="field-label">{{ 'surveys.option' | translate }}</span>
+      <wm-select
+        [value]="optionId"
+        (valueChange)="optionId = $event"
+        [ariaLabel]="'surveys.option' | translate"
+      >
+        <wm-option value="" [label]="'surveys.all' | translate">{{
+          'surveys.all' | translate
+        }}</wm-option>
+        @for (option of options(); track option.id) {
+          <wm-option [value]="option.id" [label]="option.label">{{
+            option.label
+          }}</wm-option>
+        }
+      </wm-select>
+    </div>
+  }
+  <button
+    class="button survey-button survey-button--primary"
+    type="submit"
+    [disabled]="store.loading()"
+  >
+    {{ 'surveys.apply' | translate }}
+  </button>
+</form>
+@if (store.loading()) {
+  <p role="status">{{ 'surveys.loading' | translate }}</p>
+}
+@if (store.error()) {
+  <p role="alert">{{ store.error() | translate }}</p>
+}
+@if (!store.loading() && !store.error()) {
+  @if (statistics()) {
+    @if (store.stats(); as stats) {
+      <p class="notice">
+        {{ 'surveys.total' | translate }}: {{ stats.total }} ·
+        {{ 'surveys.guests' | translate }}: {{ stats.guests }} ·
+        {{ 'surveys.accounts' | translate }}: {{ stats.authenticated }}
+      </p>
+      <p class="statistics-hint">{{ 'surveys.statisticsHint' | translate }}</p>
+      @for (question of store.questionStats(); track question.id) {
+        <article class="card">
+          <h3>{{ question.title }}</h3>
+          <p>
+            {{ 'surveys.answered' | translate }}: {{ question.answered }} /
+            {{ stats.total }}
+          </p>
+          @for (option of question.options; track option.id) {
+            <p class="distribution">
+              <span>{{ option.label }}</span
+              ><strong>{{ option.count }} · {{ option.percent }}%</strong>
+            </p>
+            <progress
+              max="100"
+              [value]="option.percent"
+              [attr.aria-label]="option.label"
+            ></progress>
+          }
+        </article>
+      }
+    }
+  } @else {
+    @for (response of store.rows(); track response.id) {
+      <article class="card">
+        <h3>
+          {{ response.username || ('surveys.guest' | translate) }}
+          @if (response.userId) {
+            · #{{ response.userId }}
+          }
+        </h3>
+        <p>{{ response.createdAt | date: 'dd.MM.yyyy HH:mm' }}</p>
+        <dl>
+          @for (answer of response.answers; track answer.questionId) {
+            <dt>{{ answer.title }}</dt>
+            <dd>{{ answer.text || ('surveys.skipped' | translate) }}</dd>
+          }
+        </dl>
+      </article>
+    } @empty {
+      @if (!store.loading()) {
+        <p>{{ 'surveys.noResponses' | translate }}</p>
+      }
+    }
+    <nav class="pagination" [attr.aria-label]="'surveys.pages' | translate">
+      <button
+        class="button survey-button"
+        type="button"
+        [disabled]="store.data().page <= 1 || store.loading()"
+        (click)="store.load({ page: store.data().page - 1 })"
+      >
+        {{ 'surveys.previous' | translate }}
+      </button>
+      <span
+        >{{ store.data().page }} · {{ 'surveys.total' | translate }}:
+        {{ store.data().total }}</span
+      >
+      <button
+        class="button survey-button"
+        type="button"
+        [disabled]="
+          store.data().page * store.data().pageSize >= store.data().total ||
+          store.loading()
+        "
+        (click)="store.load({ page: store.data().page + 1 })"
+      >
+        {{ 'surveys.next' | translate }}
+      </button>
+    </nav>
+  }
+}

@@ -1,5 +1,6 @@
 /** Русские подписи интерфейса раздела admin; пользовательский контент не переводится. */
 export const ADMIN_RU = {
+  'admin.surveys': 'Опросники',
   'admin.siteManagement': 'Управление сайтом',
   'admin.administrationSections': 'Разделы администрирования',
   'admin.overview': 'Обзор',

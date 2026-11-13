@@ -2,6 +2,8 @@
   class="input"
   [formControl]="innerFormControl"
   [type]="type()"
+  [attr.id]="fieldId()"
+  [attr.maxlength]="maxLength()"
   [placeholder]="placeholder()"
   [attr.aria-label]="ariaLabel()"
   [attr.autocomplete]="autocomplete()"

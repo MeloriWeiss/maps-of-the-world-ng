@@ -34,6 +34,9 @@ export class InputComponent implements ControlValueAccessor {
   placeholder = input('');
   ariaLabel = input<string | null>(null);
   autocomplete = input<string | null>(null);
+  /** Связывает внешнюю подпись с нативным полем и ограничивает длину ввода. */
+  readonly fieldId = input<string | null>(null);
+  readonly maxLength = input<number | null>(null);
   disabled = signal(false);
   readonly innerFormControl = new FormControl('');
 

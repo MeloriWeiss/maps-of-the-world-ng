@@ -1,0 +1,11 @@
+<label class="checkbox" [class.checkbox--disabled]="disabled()">
+  <input
+    #control
+    type="checkbox"
+    [checked]="checked()"
+    [disabled]="disabled()"
+    (change)="checkedChange.emit(control.checked)"
+  />
+  <span class="checkbox__control" aria-hidden="true"></span>
+  <span class="checkbox__label">{{ label() }}</span>
+</label>

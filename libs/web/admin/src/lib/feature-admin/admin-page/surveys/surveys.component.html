@@ -1,0 +1,123 @@
+<ng-container *wmTranslations>
+  <header class="heading">
+    <h1>{{ 'surveys.title' | translate }}</h1>
+    <a class="button survey-button survey-button--primary" routerLink="new">{{
+      'surveys.create' | translate
+    }}</a>
+  </header>
+  <form
+    class="filters filters--list"
+    (ngSubmit)="store.load({ search, status, page: 1 })"
+  >
+    <div class="field">
+      <label for="survey-search">{{ 'surveys.search' | translate }}</label>
+      <wm-input
+        fieldId="survey-search"
+        name="search"
+        [(ngModel)]="search"
+        [maxLength]="200"
+        [ariaLabel]="'surveys.search' | translate"
+      />
+    </div>
+    <div class="field">
+      <span class="field-label">{{ 'surveys.status' | translate }}</span>
+      <wm-select
+        [value]="status"
+        (valueChange)="status = $event"
+        [ariaLabel]="'surveys.status' | translate"
+      >
+        <wm-option value="all" [label]="'surveys.all' | translate">{{
+          'surveys.all' | translate
+        }}</wm-option>
+        <wm-option value="draft" [label]="'surveys.draft' | translate">{{
+          'surveys.draft' | translate
+        }}</wm-option>
+        <wm-option value="active" [label]="'surveys.active' | translate">{{
+          'surveys.active' | translate
+        }}</wm-option>
+        <wm-option value="inactive" [label]="'surveys.inactive' | translate">{{
+          'surveys.inactive' | translate
+        }}</wm-option>
+      </wm-select>
+    </div>
+    <button
+      class="button survey-button survey-button--primary"
+      type="submit"
+      [disabled]="store.loading()"
+    >
+      {{ 'surveys.apply' | translate }}
+    </button>
+  </form>
+  @if (store.error()) {
+    <p role="alert">{{ store.error() | translate }}</p>
+  }
+  @if (store.loading()) {
+    <p role="status">{{ 'surveys.loading' | translate }}</p>
+  }
+  <div class="cards">
+    @for (survey of store.data().items; track survey.id) {
+      <article class="card">
+        <h2>
+          <a [routerLink]="[survey.id]">{{ survey.title }}</a>
+        </h2>
+        <p>
+          {{
+            (survey.active
+              ? 'surveys.active'
+              : survey.publishedAt
+                ? 'surveys.inactive'
+                : 'surveys.draft'
+            ) | translate
+          }}
+        </p>
+        <p>
+          {{
+            (survey.authenticatedOnly ? 'surveys.authOnly' : 'surveys.everyone')
+              | translate
+          }}
+        </p>
+        <p>
+          {{ 'surveys.responses' | translate }}: {{ survey.responsesCount }} ·
+          {{ survey.createdAt | date: 'dd.MM.yyyy' }}
+        </p>
+        <button
+          class="button survey-button"
+          type="button"
+          (click)="remove(survey)"
+          [disabled]="store.pending()"
+        >
+          {{ 'surveys.delete' | translate }}
+        </button>
+      </article>
+    } @empty {
+      @if (!store.loading()) {
+        <p>{{ 'surveys.empty' | translate }}</p>
+      }
+    }
+  </div>
+  <nav class="pagination" [attr.aria-label]="'surveys.pages' | translate">
+    <button
+      class="button survey-button"
+      type="button"
+      [disabled]="store.data().page <= 1 || store.loading()"
+      (click)="store.load({ page: store.data().page - 1 })"
+    >
+      {{ 'surveys.previous' | translate }}
+    </button>
+    <span
+      >{{ store.data().page }} · {{ 'surveys.total' | translate }}:
+      {{ store.data().total }}</span
+    >
+    <button
+      class="button survey-button"
+      type="button"
+      [disabled]="
+        store.data().page * store.data().pageSize >= store.data().total ||
+        store.loading()
+      "
+      (click)="store.load({ page: store.data().page + 1 })"
+    >
+      {{ 'surveys.next' | translate }}
+    </button>
+  </nav>
+</ng-container>

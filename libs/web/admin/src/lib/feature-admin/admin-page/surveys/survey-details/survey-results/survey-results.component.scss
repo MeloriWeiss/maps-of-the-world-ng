@@ -1,0 +1,10 @@
+@use '../../survey-admin';
+
+.card + .card {
+  margin-top: 16px;
+}
+
+.statistics-hint {
+  margin-bottom: 24px;
+  line-height: 1.6;
+}

@@ -1,0 +1,107 @@
+@for (question of questions(); track question.id; let index = $index) {
+  <fieldset [disabled]="disabled()">
+    <legend>
+      {{ index + 1 }}. {{ question.title }}
+      @if (question.required) {
+        <span aria-hidden="true">*</span>
+      }
+    </legend>
+    @if (question.required) {
+      <p class="hint">{{ 'surveys.requiredQuestion' | translate }}</p>
+    }
+    @switch (question.type) {
+      @case ('text') {
+        <wm-input
+          [fieldId]="'answer-' + question.id"
+          [ariaLabel]="question.title"
+          [required]="question.required"
+          [disabled]="disabled()"
+          [maxLength]="limits.shortText"
+          [ngModel]="question.value"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="single(question.id, $event)"
+        />
+      }
+      @case ('long-text') {
+        <label class="sr-only" [for]="'answer-' + question.id">{{
+          question.title
+        }}</label>
+        <wm-textarea
+          [fieldId]="'answer-' + question.id"
+          [rows]="4"
+          [disabled]="disabled()"
+          [required]="question.required"
+          [maxLength]="limits.longText"
+          [ngModel]="question.value"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="single(question.id, $event)"
+        />
+      }
+      @case ('select') {
+        <wm-select
+          [ariaLabel]="question.title"
+          [disabled]="disabled()"
+          [placeholder]="'surveys.choose' | translate"
+          [value]="question.value"
+          (valueChange)="single(question.id, $event)"
+        >
+          <wm-option value="" [label]="'surveys.choose' | translate">{{
+            'surveys.choose' | translate
+          }}</wm-option>
+          @for (option of question.options; track option.id) {
+            <wm-option [value]="option.id" [label]="option.label">{{
+              option.label
+            }}</wm-option>
+          }
+        </wm-select>
+      }
+      @case ('multiple') {
+        <div class="choices">
+          @for (option of question.options; track option.id) {
+            <wm-checkbox
+              [label]="option.label"
+              [checked]="option.checked"
+              [disabled]="disabled()"
+              (checkedChange)="multiple(question.id, option.id, $event)"
+            />
+          }
+        </div>
+      }
+      @default {
+        <div
+          class="choices"
+          [class.choices--rating]="question.type === 'rating'"
+        >
+          @for (option of question.options; track option.id) {
+            <label class="radio-choice"
+              ><input
+                type="radio"
+                [name]="question.id"
+                [value]="option.id"
+                [disabled]="disabled()"
+                [ngModel]="question.value"
+                [ngModelOptions]="{ standalone: true }"
+                (ngModelChange)="single(question.id, $event)"
+              /><span>{{ option.label }}</span></label
+            >
+          }
+        </div>
+      }
+    }
+    @if (
+      !question.required &&
+      question.value &&
+      question.type !== 'text' &&
+      question.type !== 'long-text'
+    ) {
+      <button
+        class="button survey-button"
+        type="button"
+        [disabled]="disabled()"
+        (click)="single(question.id, '')"
+      >
+        {{ 'surveys.clear' | translate }}
+      </button>
+    }
+  </fieldset>
+}

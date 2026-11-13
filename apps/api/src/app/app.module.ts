@@ -10,6 +10,7 @@ import { TexturesModule } from '@wm/api/texture-packs';
 import { ForumModule } from '@wm/api/forum';
 import { HealthController } from './health.controller';
 import { AdminModule } from '@wm/api/admin';
+import { SurveysModule } from '@wm/api/surveys';
 
 /** Корневой модуль API и точка подключения серверных библиотек. */
 @Module({
@@ -22,6 +23,7 @@ import { AdminModule } from '@wm/api/admin';
     TexturesModule,
     ForumModule,
     AdminModule,
+    SurveysModule,
     ConfigModule.forRoot({
       isGlobal: true,
       expandVariables: true,

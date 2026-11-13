@@ -20,8 +20,55 @@ model User {
   personalAccount PersonalAccount? @relation("UserPersonalAccount")
   sessions        UserSession[]
   auditLogs       AdminAuditLog[] @relation("AuditActor")
+  surveyResponses SurveyResponse[]
 
   @@map("users")
+}
+
+// После первой публикации определение неизменно: ответы не требуют версионирования.
+model Survey {
+  id                String   @id @default(uuid()) @db.Uuid
+  title             String
+  description       String   @default("")
+  thankYou          String   @default("") @map("thank_you")
+  authenticatedOnly Boolean  @default(false) @map("authenticated_only")
+  questions         Json
+  active            Boolean  @default(false)
+  publishedAt       DateTime? @map("published_at")
+  createdAt         DateTime @default(now()) @map("created_at")
+  responses         SurveyResponse[]
+
+  @@index([active, createdAt])
+  @@map("surveys")
+}
+
+model SurveyResponse {
+  id         String   @id @default(uuid()) @db.Uuid
+  surveyId   String   @map("survey_id") @db.Uuid
+  survey     Survey   @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  browserKey String   @map("browser_key") @db.VarChar(64)
+  userId     Int?     @map("user_id")
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  answers    SurveyAnswer[]
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@unique([surveyId, browserKey])
+  @@unique([surveyId, userId])
+  @@index([surveyId, createdAt])
+  @@map("survey_responses")
+}
+
+model SurveyAnswer {
+  id         String @id @default(uuid()) @db.Uuid
+  responseId String @map("response_id") @db.Uuid
+  response   SurveyResponse @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  questionId String @map("question_id") @db.Uuid
+  values     String[]
+  text       String @default("")
+
+  @@unique([responseId, questionId])
+  @@index([questionId])
+  @@map("survey_answers")
 }
 
 enum UserRole {

@@ -1,0 +1,86 @@
+<wm-base-modal>
+  <section
+    class="survey-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="survey-modal-title"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <ng-container *wmTranslations>
+      <header>
+        <h2 id="survey-modal-title">{{ 'surveys.feedback' | translate }}</h2>
+        <button
+          class="button survey-button"
+          type="button"
+          (click)="close()"
+          [disabled]="store.pending()"
+          cdkFocusInitial
+        >
+          {{ 'surveys.close' | translate }}
+        </button>
+      </header>
+      @if (store.thankYou()) {
+        <p role="status">{{ store.thankYou() | translate }}</p>
+      }
+      @if (store.selected(); as survey) {
+        <h3>{{ survey.title }}</h3>
+        <p class="description">{{ survey.description }}</p>
+        <form (submit)="$event.preventDefault(); store.submit()">
+          <wm-survey-fields
+            [survey]="survey"
+            [values]="store.values()"
+            [disabled]="store.pending()"
+            (answer)="store.setAnswer($event)"
+          />
+          @if (store.error()) {
+            <p role="alert">{{ store.error() | translate }}</p>
+          }
+          <p class="hint">
+            {{ 'surveys.dataNotice' | translate }}
+            <a routerLink="/privacy" (click)="close()">{{
+              'surveys.privacy' | translate
+            }}</a>
+          </p>
+          <footer>
+            <button
+              class="button survey-button"
+              type="button"
+              (click)="store.selected.set(null)"
+              [disabled]="store.pending()"
+            >
+              {{ 'surveys.back' | translate }}
+            </button>
+            <button
+              class="button survey-button survey-button--primary"
+              type="submit"
+              [disabled]="store.pending()"
+            >
+              {{
+                (store.pending() ? 'surveys.sending' : 'surveys.send')
+                  | translate
+              }}
+            </button>
+          </footer>
+        </form>
+      } @else {
+        <p class="description">{{ 'surveys.listIntro' | translate }}</p>
+        <ul>
+          @for (survey of store.available(); track survey.id) {
+            <li>
+              <button
+                class="button survey-button"
+                type="button"
+                (click)="store.open(survey)"
+              >
+                {{ survey.title }}
+              </button>
+            </li>
+          } @empty {
+            <li>{{ 'surveys.allDone' | translate }}</li>
+          }
+        </ul>
+      }
+    </ng-container>
+  </section>
+</wm-base-modal>
