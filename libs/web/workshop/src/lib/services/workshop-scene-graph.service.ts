@@ -249,6 +249,10 @@ export class WorkshopSceneGraphService {
     newParent.children.splice(insertIndex, 0, node);
     node.parent = newParent;
 
+    this.#shapesStorageService.rememberChildOrder(oldParent);
+    if (newParent !== oldParent)
+      this.#shapesStorageService.rememberChildOrder(newParent);
+
     this.#markLayerDirty(oldParent);
     this.#markLayerDirty(newParent);
     this.#touchGraph();

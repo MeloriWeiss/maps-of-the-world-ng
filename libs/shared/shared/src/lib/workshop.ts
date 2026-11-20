@@ -45,6 +45,8 @@ export interface MapPreviewDescriptor {
 /** Заголовок сериализованной сцены карты четвёртой версии. */
 export interface MapSceneHeaderV4 {
   version: 4;
+  /** Самый подробный сохраняемый обзор; отсутствует у карт с полной пирамидой PNG. */
+  previewMinLevel?: number;
   previewContentVersion?: number;
   previewContentRevision?: number;
   bounds: WorldBounds;
@@ -84,11 +86,29 @@ export function mapPreviewBounds(
   return { x: x * size, y: y * size, width: size, height: size };
 }
 
+/** Выбирает обзор всей карты примерно в 1024 пикселя по большей стороне. */
+export function mapOverviewLevel(bounds: WorldBounds): number {
+  return Math.min(
+    mapPreviewMaxLevel,
+    Math.max(
+      0,
+      Math.ceil(
+        Math.log2(Math.max(bounds.width, bounds.height) / (4 * mapChunkSize)),
+      ),
+    ),
+  );
+}
+
 /** Проверяет структуру и допустимые значения заголовка сцены четвёртой версии. */
 export function isMapSceneHeaderV4(value: unknown): value is MapSceneHeaderV4 {
   return (
     isRecord(value) &&
     value['version'] === 4 &&
+    (value['previewMinLevel'] === undefined ||
+      (isFiniteNumber(value['previewMinLevel']) &&
+        Number.isInteger(value['previewMinLevel']) &&
+        value['previewMinLevel'] >= 0 &&
+        value['previewMinLevel'] <= mapPreviewMaxLevel)) &&
     isWorldBounds(value['bounds']) &&
     (value['previewContentVersion'] === undefined ||
       value['previewContentVersion'] === 1 ||

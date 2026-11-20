@@ -40,6 +40,12 @@ export default [
     },
   },
   {
+    files: ['**/*.spec.{ts,tsx,js,jsx}', '**/*.test.{ts,tsx,js,jsx}'],
+    rules: {
+      '@nx/workspace-no-direct-fetch': 'off',
+    },
+  },
+  {
     files: [
       '**/*.component.ts',
       '**/*.directive.ts',

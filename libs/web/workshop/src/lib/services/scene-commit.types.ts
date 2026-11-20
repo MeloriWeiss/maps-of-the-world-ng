@@ -37,6 +37,13 @@ export interface SceneTileUpload {
   png: Blob;
 }
 
+/** Отдельный проверяемый пакет частей одного атомарного коммита сцены. */
+export interface SceneBundleUpload {
+  file: Blob;
+  hash: string;
+  count: number;
+}
+
 /** Неизменяемый запрос, пригодный для восстановления: повторная отправка не включает последующие правки. */
 export interface PreparedSceneCommit {
   version: 1;

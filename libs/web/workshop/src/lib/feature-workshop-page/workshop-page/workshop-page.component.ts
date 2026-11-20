@@ -2,6 +2,7 @@ import {
   TranslationsDirective,
   TranslatePipe,
   I18nService,
+  TranslationService,
 } from '@wm/web/shared';
 import {
   AfterViewInit,
@@ -82,6 +83,7 @@ import { WorldGenerationDialogStateService } from '../../world-generation/servic
 })
 export class WorkshopPageComponent implements AfterViewInit, HasChanges {
   readonly uiLanguage = inject(I18nService).language;
+  readonly translationError = inject(TranslationService).error;
   #canvasSizeService = inject(WorkshopCanvasSizeService);
   #panningService = inject(WorkshopPanningService);
   #canvasManagerService = inject(WorkshopCanvasManagerService);

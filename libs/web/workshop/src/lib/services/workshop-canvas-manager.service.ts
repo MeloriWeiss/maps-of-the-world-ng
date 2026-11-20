@@ -93,14 +93,14 @@ export class WorkshopCanvasManagerService {
 
     ctx.clearRect(viewport.x, viewport.y, viewport.width, viewport.height);
     this.#chunks.update(viewport);
-    const overview = this.#chunks.drawOverview(ctx);
     this.#renderer.render(
       ctx,
       this.#rootNode(),
       viewport,
       zoom,
       this.#workshopSceneGraphStorageService.graphVersion(),
-      (bounds) => overview && this.#chunks.hasOverviewFor(bounds),
+      this.#workshopSceneGraphStorageService.rasterVersion,
+      (bounds) => this.#chunks.drawOverview(ctx, bounds),
       (bounds) => this.#chunks.ready(bounds),
       () => this.requestRedraw(),
     );

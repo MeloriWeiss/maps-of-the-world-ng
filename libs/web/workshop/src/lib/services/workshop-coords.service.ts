@@ -12,7 +12,7 @@ export class WorkshopCoordsService {
 
   worldViewport: Bounds = { x: 0, y: 0, width: 0, height: 0 };
 
-  minZoom = 0.01;
+  minZoom = 0.001;
   maxZoom = 10;
 
   /**

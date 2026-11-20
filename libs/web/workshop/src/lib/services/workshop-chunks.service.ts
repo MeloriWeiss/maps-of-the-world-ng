@@ -19,6 +19,8 @@ import {
   mapCellOf,
   mapChunkSize,
   mapPreviewBounds,
+  mapOverviewLevel,
+  mapPreviewPixels,
   mapPreviewMaxLevel,
   mapWorldHalfSize,
   WorldBounds,
@@ -42,6 +44,8 @@ import { WorkshopSceneCommitCoordinator } from './workshop-scene-commit-coordina
 import { SceneOperationJournal } from './scene-operation-journal';
 import { createSceneMutation } from './scene-history';
 import { canvasColor } from '../rendering/palette';
+import { SCENE_SAVE_LIMITS } from '../consts/scene-save';
+import { equalSceneContainers } from './utils/scene-container-changes';
 import {
   pageKey,
   cellKey,
@@ -224,11 +228,52 @@ export class WorkshopChunksService {
     return this.#mapId === id && this.#header !== null;
   }
 
-  /** Рисует доступные обзорные тайлы в текущей области холста. */
-  drawOverview(ctx: CanvasRenderingContext2D) {
+  /** Проверяет изменения сцены без подготовки PNG, запросов геометрии и записи черновика. */
+  hasUnsavedChanges(): boolean {
+    if (
+      this.#header === null ||
+      this.#preparedCommit !== null ||
+      this.#draftRecoveryError ||
+      this.#dirtyPages.size > 0 ||
+      this.#storage.deletedShapeIds.size > 0 ||
+      this.#containerChanges().length > 0
+    )
+      return true;
+
+    const savedIds = new Set<string>();
+    for (const [key, ids] of this.#pageIds) {
+      if (!this.#loaded.has(key)) continue;
+      if (this.#signature(ids) !== this.#clean.get(key)) return true;
+      for (const id of ids) savedIds.add(id);
+    }
+
+    return [...this.#storage.shapes.keys()].some((id) => !savedIds.has(id));
+  }
+
+  /**
+   * Рисует превью только внутри участка, для которого ещё не загружена геометрия.
+   * Ограничение области не позволяет обзору перекрывать соседние готовые тайлы.
+   */
+  drawOverview(ctx: CanvasRenderingContext2D, area: WorldBounds) {
+    if (!this.hasOverviewFor(area)) return false;
+
     const viewport = this.#coords.worldViewport;
     const targetLevel = this.#viewportPreviewLevel(viewport);
     let drawn = false;
+
+    const transform = ctx.getTransform();
+    const left = Math.round(area.x * transform.a + transform.e);
+    const top = Math.round(area.y * transform.d + transform.f);
+    const right = Math.round((area.x + area.width) * transform.a + transform.e);
+    const bottom = Math.round(
+      (area.y + area.height) * transform.d + transform.f,
+    );
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.beginPath();
+    ctx.rect(left, top, right - left, bottom - top);
+    ctx.clip();
+    ctx.setTransform(transform);
 
     for (const [key, tile] of [...this.#tiles].sort(
       ([a], [b]) => Number(b.split(':')[0]) - Number(a.split(':')[0]),
@@ -236,7 +281,7 @@ export class WorkshopChunksService {
       const [level, x, y] = key.split(':').map(Number);
       if (level < targetLevel) continue;
       const bounds = mapPreviewBounds(level, x, y);
-      if (!intersectsBounds(bounds, viewport)) continue;
+      if (!intersectsBounds(bounds, area)) continue;
 
       let parentX = x,
         parentY = y;
@@ -264,6 +309,7 @@ export class WorkshopChunksService {
       drawn = true;
     }
 
+    ctx.restore();
     return drawn;
   }
 
@@ -325,7 +371,20 @@ export class WorkshopChunksService {
     if (!this.#header || this.#mapId === null) return;
 
     this.#scheduleViewportTiles(viewport);
-    if (!this.#forceDetails && this.#coords.zoom * mapChunkSize < 80) return;
+    if (!this.#forceDetails) {
+      const overviewOnly = (this.#header.previewMinLevel ?? 0) > 0;
+      const overviewSize = Math.max(
+        this.#header.bounds.width,
+        this.#header.bounds.height,
+      );
+      const viewportSize = Math.max(viewport.width, viewport.height);
+      if (
+        overviewOnly
+          ? viewportSize > overviewSize * SCENE_SAVE_LIMITS.overviewDetailRatio
+          : this.#coords.zoom * mapChunkSize < 80
+      )
+        return;
+    }
 
     const margin = Math.min(
       mapChunkSize,
@@ -456,25 +515,23 @@ export class WorkshopChunksService {
       const sourceId =
         copy && this.#mapId !== null && this.#mapId !== id ? this.#mapId : null;
       const initial = this.#header === null;
+      const bounds = this.#contentBounds();
+      const previewMinLevel = mapOverviewLevel(bounds);
       const repairPreviews =
         !initial &&
         (this.#header?.previewContentVersion !== 3 ||
-          this.#header.previewContentRevision === undefined);
+          this.#header.previewContentRevision === undefined ||
+          this.#header.previewMinLevel !== previewMinLevel);
       if (repairPreviews && this.#header)
         await this.#discover(this.#header.bounds, true);
 
       const prepared = await this.#preparePages(initial);
       const containers = this.#containerChanges();
-      const changedContainers = containers.some(
-        (item) =>
-          JSON.stringify(item) !==
-          JSON.stringify(this.#baselineContainers.get(item.id)),
-      );
       if (
         !initial &&
         sourceId === null &&
         !prepared.uploads.length &&
-        !changedContainers &&
+        !containers.length &&
         !repairPreviews
       ) {
         this.saveProgress.set(100);
@@ -491,12 +548,14 @@ export class WorkshopChunksService {
             ? [...this.#pages.values()].map((page) => page.bounds)
             : [],
         ),
-        repairPreviews,
+        initial || repairPreviews,
+        previewMinLevel,
       );
       const previewContentRevision =
         sourceId !== null
           ? 1
-          : this.#header?.previewContentVersion === 3 &&
+          : !repairPreviews &&
+              this.#header?.previewContentVersion === 3 &&
               this.#header.previewContentRevision !== undefined
             ? this.#header.previewContentRevision
             : this.revision + 1;
@@ -514,6 +573,7 @@ export class WorkshopChunksService {
           ...(this.#header ?? createEmptyMapSceneHeader()),
           rootId: this.#storage.nodesRoot().id,
           bounds: this.#contentBounds(),
+          previewMinLevel,
           bootstrap: [],
           previewContentVersion: 3,
           previewContentRevision,
@@ -1111,7 +1171,10 @@ export class WorkshopChunksService {
     const projected = Math.max(this.#coords.zoom, 0.000_001) * mapChunkSize;
     let level = Math.min(
       mapPreviewMaxLevel,
-      Math.max(0, Math.ceil(Math.log2(128 / projected))),
+      Math.max(
+        this.#header?.previewMinLevel ?? 0,
+        Math.ceil(Math.log2(128 / projected)),
+      ),
     );
     while (level < mapPreviewMaxLevel) {
       const size = mapChunkSize * 2 ** level;
@@ -1588,13 +1651,16 @@ export class WorkshopChunksService {
         top = mapCellOf(bounds.y);
       const right = Math.ceil((bounds.x + bounds.width) / mapChunkSize) - 1;
       const bottom = Math.ceil((bounds.y + bounds.height) / mapChunkSize) - 1;
-      if ((right - left + 1) * (bottom - top + 1) > 4096)
+      if (
+        (right - left + 1) * (bottom - top + 1) >
+        SCENE_SAVE_LIMITS.previewLeafTiles
+      )
         throw new Error('Слишком большая область изменения');
 
       for (let y = top; y <= bottom; y++)
         for (let x = left; x <= right; x++) {
           leaves.add(tileKey(0, x, y));
-          if (leaves.size > 4096)
+          if (leaves.size > SCENE_SAVE_LIMITS.previewLeafTiles)
             throw new Error(
               'Слишком много затронутых тайлов за одно сохранение',
             );
@@ -1616,8 +1682,16 @@ export class WorkshopChunksService {
     return leaves;
   }
 
-  /** Перерисовывает изменённые обзорные тайлы и собирает их родительские уровни. */
-  async #preparePreviewTiles(leaves: Set<string>, rebuildAllPreviews = false) {
+  /**
+   * Готовит только обзорные PNG и их родительские уровни.
+   * При локальной правке обновляет затронутые участки сохранённого обзора;
+   * детальные тайлы создаёт клиентский рендерер при приближении.
+   */
+  async #preparePreviewTiles(
+    leaves: Set<string>,
+    rebuildAllPreviews: boolean,
+    minLevel: number,
+  ) {
     const result: { level: number; x: number; y: number; data: Blob }[] = [];
     const prepared = new Map<string, Blob>();
     let totalBytes = 0;
@@ -1632,7 +1706,12 @@ export class WorkshopChunksService {
       dirtyByLevel.push(next);
     }
 
-    if (dirtyByLevel.reduce((count, level) => count + level.size, 0) > 10_000) {
+    if (
+      dirtyByLevel
+        .slice(minLevel)
+        .reduce((count, level) => count + level.size, 0) >
+      SCENE_SAVE_LIMITS.previewTiles
+    ) {
       throw new Error('Слишком много тайлов превью за одно сохранение');
     }
     if (!rebuildAllPreviews)
@@ -1646,23 +1725,27 @@ export class WorkshopChunksService {
       );
 
     const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 256;
+    canvas.width = mapPreviewPixels;
+    canvas.height = mapPreviewPixels;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas unavailable');
 
     let processed = 0;
-    for (let level = 0; level <= mapPreviewMaxLevel; level++) {
+    for (let level = minLevel; level <= mapPreviewMaxLevel; level++) {
       for (const key of dirtyByLevel[level]) {
         const [, x, y] = key.split(':').map(Number);
 
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, 256, 256);
-        if (level === 0) {
-          const bounds = mapPreviewBounds(0, x, y);
-          await this.#readyGeometry(bounds);
-          ctx.setTransform(1 / 8, 0, 0, 1 / 8, -bounds.x / 8, -bounds.y / 8);
-          this.#drawScene(ctx, bounds);
+        if (level === minLevel) {
+          await this.#drawOverviewTile(
+            ctx,
+            level,
+            x,
+            y,
+            leaves,
+            rebuildAllPreviews,
+          );
         } else {
           for (let cy = 0; cy < 2; cy++)
             for (let cx = 0; cx < 2; cx++) {
@@ -1715,6 +1798,55 @@ export class WorkshopChunksService {
       }
     }
     return result;
+  }
+
+  /** Перерисовывает обзор целиком либо только изменённые ячейки поверх прежнего PNG. */
+  async #drawOverviewTile(
+    ctx: CanvasRenderingContext2D,
+    level: number,
+    x: number,
+    y: number,
+    leaves: ReadonlySet<string>,
+    rebuild: boolean,
+  ) {
+    const bounds = mapPreviewBounds(level, x, y);
+    if (!rebuild && level > 0) {
+      const image = (await this.#hasSavedTile(level, x, y))
+        ? (await this.#fetchTile(level, x, y))?.image
+        : null;
+      if (this.#tileFailed.has(tileKey(level, x, y)))
+        throw new Error('Не удалось загрузить исходный обзор карты');
+      if (image) ctx.drawImage(image, 0, 0, mapPreviewPixels, mapPreviewPixels);
+    }
+
+    const scale = mapPreviewPixels / bounds.width;
+    ctx.setTransform(scale, 0, 0, scale, -bounds.x * scale, -bounds.y * scale);
+    if (rebuild || level === 0) {
+      await this.#readyGeometry(bounds);
+      this.#drawScene(ctx, bounds);
+      return;
+    }
+
+    for (const key of leaves) {
+      const [, leafX, leafY] = key.split(':').map(Number);
+      if (
+        Math.floor(leafX / 2 ** level) !== x ||
+        Math.floor(leafY / 2 ** level) !== y
+      )
+        continue;
+      const area = mapPreviewBounds(0, leafX, leafY);
+      await this.#readyGeometry(area);
+      ctx.save();
+      try {
+        ctx.beginPath();
+        ctx.rect(area.x, area.y, area.width, area.height);
+        ctx.clip();
+        ctx.clearRect(area.x, area.y, area.width, area.height);
+        this.#drawScene(ctx, area);
+      } finally {
+        ctx.restore();
+      }
+    }
   }
 
   /** Импортирует страницу и игнорирует результат устаревшей загрузки. */
@@ -1822,20 +1954,10 @@ export class WorkshopChunksService {
   /** Формирует список изменённых, удалённых и новых контейнеров сцены. */
   #containerChanges() {
     const current = new Set<string>();
-    const changes: {
-      id: string;
-      parentId?: string;
-      kind: 'layer' | 'group';
-      name: string;
-      visible: boolean;
-      locked: boolean;
-      orderKey: number;
-      childIndex: number;
-      deleted?: boolean;
-    }[] = [];
+    const changes: SceneContainerChange[] = [];
 
-    const visit = (node: GraphNode, childIndex: number) => {
-      if (node instanceof ShapeNode) return;
+    const visit = (node: SerializedNode, parentId?: string) => {
+      if (node.type === NodesTypes.SHAPE) return;
       current.add(node.id);
       const raw = 'layerData' in node ? node.layerData : null;
       const name =
@@ -1847,18 +1969,18 @@ export class WorkshopChunksService {
           : 'Группа';
       changes.push({
         id: node.id,
-        parentId: node.parent?.id,
+        parentId,
         kind: node.type === NodesTypes.LAYER ? 'layer' : 'group',
         name,
         visible: node.visible,
-        locked: node.locked,
+        locked: node.locked ?? false,
         orderKey: node.zIndex,
-        childIndex,
+        childIndex: node.childIndex ?? 0,
       });
-      node.children.forEach((child, index) => visit(child, index));
+      node.children.forEach((child) => visit(child, node.id));
     };
 
-    visit(this.#storage.nodesRoot(), 0);
+    visit(this.#storage.exportManifestNodes());
     for (const id of this.#knownContainers)
       if (!current.has(id))
         changes.push({
@@ -1871,7 +1993,10 @@ export class WorkshopChunksService {
           childIndex: 0,
           deleted: true,
         });
-    return changes;
+    return changes.filter(
+      (item) =>
+        !equalSceneContainers(item, this.#baselineContainers.get(item.id)),
+    );
   }
 
   /** Вычисляет итоговые границы карты по загруженным фигурам и контейнерам. */
@@ -2129,16 +2254,11 @@ export class WorkshopChunksService {
     }
 
     const containers = this.#containerChanges();
-    const changedContainers = containers.some(
-      (item) =>
-        JSON.stringify(item) !==
-        JSON.stringify(this.#baselineContainers.get(item.id)),
-    );
     if (
       !records.length &&
       !removedIds.length &&
       !changedPages.size &&
-      !changedContainers &&
+      !containers.length &&
       sourceMapId === null
     ) {
       await this.#draftStore.remove(accountId, mapId);

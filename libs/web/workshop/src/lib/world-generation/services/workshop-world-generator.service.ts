@@ -18,6 +18,8 @@ import { WorkshopPanningService } from '../../services/workshop-panning.service'
 import { WorkshopCanvasManagerService } from '../../services/workshop-canvas-manager.service';
 import { WorkshopModeService } from '../../services/workshop-mode.service';
 import { generateWorldGeography } from '../utils/world-geography';
+import { generateWorldSettlements } from '../utils/world-settlements';
+import { WORLD_DETAIL } from '../consts/world-generation';
 import { editorShapeRenderContext } from '../../rendering/shape-render-context';
 import type { GeneratedWorldSummary } from '../../interfaces/workshop-world-generator';
 
@@ -110,6 +112,22 @@ export class WorkshopWorldGeneratorService {
       }
     }
     // По одному запросу подготовки на изображение, а не на каждый мазок.
+    if (config.algorithmVersion === 2) {
+      for (const shape of shapes) {
+        if (shape instanceof StampShape || shape instanceof RectangleShape) {
+          shape.minZoom = WORLD_DETAIL.cityScreenWidth / config.width;
+        }
+      }
+    }
+    const generatedLayers = [
+      { layer, shapes },
+      ...(config.algorithmVersion === 2
+        ? generateWorldSettlements(config, geography).map((detail) => ({
+            layer: new LayerNode({ name: `${detail.name} · ${config.seed}` }),
+            shapes: detail.shapes,
+          }))
+        : []),
+    ];
     const sources = new Map<string, Shape>();
     for (const shape of shapes) {
       if ('textureId' in shape && typeof shape.textureId === 'string')
@@ -133,20 +151,23 @@ export class WorkshopWorldGeneratorService {
 
     this.#history.endOperation();
     this.#history.beginOperation();
-    layer.zIndex =
+    const firstZIndex =
       Math.max(
         0,
         ...this.#storage.nodesRoot().children.map((node) => node.zIndex),
       ) + 1;
-    this.#storage.nodesRoot().addChild(layer);
-    this.#storage.nodes.set(layer.id, layer);
-    shapes.forEach((shape, index) => {
-      shape.layerId = layer.id;
-      const node = new ShapeNode(shape);
-      node.zIndex = index;
-      layer.addChild(node);
-      this.#storage.shapes.set(shape.id, shape);
-      this.#storage.nodes.set(node.id, node);
+    generatedLayers.forEach((generated, layerIndex) => {
+      generated.layer.zIndex = firstZIndex + layerIndex;
+      targetRoot.addChild(generated.layer);
+      this.#storage.nodes.set(generated.layer.id, generated.layer);
+      generated.shapes.forEach((shape, index) => {
+        shape.layerId = generated.layer.id;
+        const node = new ShapeNode(shape);
+        node.zIndex = index;
+        generated.layer.addChild(node);
+        this.#storage.shapes.set(shape.id, shape);
+        this.#storage.nodes.set(node.id, node);
+      });
     });
     this.#storage.activeNodeId.set(layer.id);
     this.#storage.graphVersion.update((version) => version + 1);
@@ -156,7 +177,13 @@ export class WorkshopWorldGeneratorService {
     this.#panning.setWorldBounds(bounds);
     this.#panning.fitBounds(bounds);
     this.#canvas.requestRedraw();
-    return { seed: config.seed, objects: shapes.length };
+    return {
+      seed: config.seed,
+      objects: generatedLayers.reduce(
+        (count, generated) => count + generated.shapes.length,
+        0,
+      ),
+    };
   }
 
   /** Горизонтальные мазки используют существующий формат сериализации текстур. */

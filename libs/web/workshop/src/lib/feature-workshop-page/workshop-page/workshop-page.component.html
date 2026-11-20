@@ -17,33 +17,6 @@
     }
   </div>
 
-  @if (!isReady()) {
-    <div
-      class="workshop-loader"
-      role="progressbar"
-      [attr.aria-label]="'workshop.loadingMapEditor' | translate"
-      aria-live="polite"
-    >
-      <div class="workshop-loader__map" aria-hidden="true">
-        <span class="workshop-loader__orbit"></span>
-        <span
-          class="workshop-loader__orbit workshop-loader__orbit--inner"
-        ></span>
-        <span class="workshop-loader__marker"></span>
-        <span class="workshop-loader__pulse"></span>
-      </div>
-
-      <p class="workshop-loader__title">
-        {{ 'workshop.openingYourWorld' | translate }}
-      </p>
-      <p class="workshop-loader__status">{{ loadingMessage() | translate }}</p>
-
-      <div class="workshop-loader__progress" aria-hidden="true">
-        <span></span>
-      </div>
-    </div>
-  }
-
   @if (saving()) {
     <div
       class="workshop-loader workshop-loader--saving"
@@ -72,3 +45,34 @@
     </div>
   }
 </ng-container>
+
+@if (!isReady() && !translationError()) {
+  <div
+    class="workshop-loader"
+    role="progressbar"
+    [attr.aria-label]="
+      ('workshop.loadingMapEditor' | translate) ||
+      ('common.status.loading' | translate)
+    "
+    aria-live="polite"
+  >
+    <div class="workshop-loader__map" aria-hidden="true">
+      <span class="workshop-loader__orbit"></span>
+      <span class="workshop-loader__orbit workshop-loader__orbit--inner"></span>
+      <span class="workshop-loader__marker"></span>
+      <span class="workshop-loader__pulse"></span>
+    </div>
+
+    <p class="workshop-loader__title">
+      {{
+        ('workshop.openingYourWorld' | translate) ||
+          ('common.status.loading' | translate)
+      }}
+    </p>
+    <p class="workshop-loader__status">{{ loadingMessage() | translate }}</p>
+
+    <div class="workshop-loader__progress" aria-hidden="true">
+      <span></span>
+    </div>
+  </div>
+}

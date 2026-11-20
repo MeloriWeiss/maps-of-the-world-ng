@@ -15,6 +15,7 @@ import {
   MapSceneHeaderV4,
   mapCellOf,
   mapPreviewMaxLevel,
+  mapOverviewLevel,
   mapChunkSize,
   mapWorldHalfSize,
 } from '@wm/shared/workshop';
@@ -53,17 +54,9 @@ export class MapSceneV4Service {
         const header: unknown = JSON.parse(map.body);
         if (!isMapSceneHeaderV4(header))
           throw new BadRequestException('Unsupported map scene');
-        const level = Math.min(
-          mapPreviewMaxLevel,
-          Math.max(
-            0,
-            Math.ceil(
-              Math.log2(
-                Math.max(header.bounds.width, header.bounds.height) /
-                  (4 * mapChunkSize),
-              ),
-            ),
-          ),
+        const level = Math.max(
+          header.previewMinLevel ?? 0,
+          mapOverviewLevel(header.bounds),
         );
         const size = mapChunkSize * 2 ** level;
         const tiles = await tx.mapSceneTile.findMany({

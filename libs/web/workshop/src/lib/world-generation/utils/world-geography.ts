@@ -1,6 +1,7 @@
 import type { WorldGenerationConfig } from '@wm/shared/workshop';
 import type { WorldGeography } from '../interfaces/world-geography';
 import {
+  WORLD_DETAIL,
   WORLD_GRID_COLUMNS,
   WORLD_GRID_ROWS,
 } from '../consts/world-generation';
@@ -35,8 +36,10 @@ function noise(x: number, y: number, seed: number) {
 export function generateWorldGeography(
   config: WorldGenerationConfig,
 ): WorldGeography {
-  const columns = WORLD_GRID_COLUMNS;
-  const rows = WORLD_GRID_ROWS;
+  const multiplier =
+    config.algorithmVersion === 2 ? WORLD_DETAIL.gridMultiplier : 1;
+  const columns = WORLD_GRID_COLUMNS * multiplier;
+  const rows = WORLD_GRID_ROWS * multiplier;
   const seed = hashSeed(config.seed);
   const random = mulberry32(seed);
   const centers = Array.from({ length: config.continents }, (_, index) => ({
@@ -56,12 +59,13 @@ export function generateWorldGeography(
           ),
         ),
       );
-      const edge = Math.min(x, y, columns - 1 - x, rows - 1 - y) / 12;
+      const edge =
+        Math.min(x, y, columns - 1 - x, rows - 1 - y) / (12 * multiplier);
       heights.push(
         1 -
           distance * 1.5 +
-          noise(x / 19, y / 19, seed) * 0.45 +
-          noise(x / 6, y / 6, seed + 1) * 0.16 -
+          noise(x / (19 * multiplier), y / (19 * multiplier), seed) * 0.45 +
+          noise(x / (6 * multiplier), y / (6 * multiplier), seed + 1) * 0.16 -
           Math.max(0, 1 - edge) * 2,
       );
     }

@@ -25,12 +25,23 @@ export const WORLD_TEXTURE_ROLES: readonly {
 export function createWorldGenerationConfig(): WorldGenerationConfig {
   return {
     version: 1,
-    algorithmVersion: 1,
+    algorithmVersion: 2,
     seed: crypto.randomUUID().slice(0, 8),
-    width: 16000,
+    width: 96000,
     landPercent: 35,
-    continents: 3,
+    continents: 5,
     forestPercent: 40,
     textures: {},
   };
 }
+
+/** Плотность детализации и пороги видимости относительно ширины мира. */
+export const WORLD_DETAIL = {
+  gridMultiplier: 2,
+  countrySpacing: 13,
+  citiesPerCountry: 4,
+  buildingsPerCity: 12,
+  countryScreenWidth: 2400,
+  cityScreenWidth: 10000,
+  terrainScreenWidth: 40000,
+} as const;

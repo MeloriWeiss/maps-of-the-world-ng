@@ -117,18 +117,24 @@ function shapeBounds(record: MapChunkShapeRecord): WorldBounds {
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-function affectedPreviewTiles(bounds: WorldBounds, result: Set<string>) {
-  const minX = Math.floor(bounds.x / mapChunkSize);
-  const minY = Math.floor(bounds.y / mapChunkSize);
-  const maxX = Math.ceil((bounds.x + bounds.width) / mapChunkSize) - 1;
-  const maxY = Math.ceil((bounds.y + bounds.height) / mapChunkSize) - 1;
+/** Проверяет покрытие изменённой области только сохраняемыми уровнями обзора. */
+function affectedPreviewTiles(
+  bounds: WorldBounds,
+  result: Set<string>,
+  minLevel: number,
+) {
+  const size = mapChunkSize * 2 ** minLevel;
+  const minX = Math.floor(bounds.x / size);
+  const minY = Math.floor(bounds.y / size);
+  const maxX = Math.ceil((bounds.x + bounds.width) / size) - 1;
+  const maxY = Math.ceil((bounds.y + bounds.height) / size) - 1;
   if ((maxX - minX + 1) * (maxY - minY + 1) > 4096)
     throw new BadRequestException('Change affects too many preview tiles');
   for (let y = minY; y <= maxY; y++)
     for (let x = minX; x <= maxX; x++) {
       let currentX = x,
         currentY = y;
-      for (let level = 0; level <= mapPreviewMaxLevel; level++) {
+      for (let level = minLevel; level <= mapPreviewMaxLevel; level++) {
         result.add(`${level}:${currentX}:${currentY}`);
         currentX = Math.floor(currentX / 2);
         currentY = Math.floor(currentY / 2);
@@ -168,6 +174,7 @@ export class MapSceneCommitService {
     )
       throw new BadRequestException('Duplicate scene containers');
     const header = rawHeader;
+    const previewMinLevel = header.previewMinLevel ?? 0;
     return this.prisma.$transaction(
       async (tx) => {
         await lockSceneCommit(tx, mapId, accountId, commitId);
@@ -180,6 +187,9 @@ export class MapSceneCommitService {
           return { revision: commit.expectedRevision + 1 };
         if (commit.status !== 'uploading' || commit.expiresAt < new Date())
           throw new ConflictException('Map save is closed');
+        const tiles = commit.tiles.filter(
+          (tile) => tile.level >= previewMinLevel,
+        );
         const initialMap =
           commit.expectedRevision === 0 && commit.sourceMapId === null;
         const pageBodies = new Map<string, MapChunkShapeRecord[]>();
@@ -369,6 +379,7 @@ export class MapSceneCommitService {
                 height: previous.maxY - previous.minY,
               },
               dirty,
+              previewMinLevel,
             );
           const oldTextures = await tx.mapSceneTextureRef.findMany({
             where: { mapId, ...key },
@@ -409,6 +420,7 @@ export class MapSceneCommitService {
               height: page.maxY - page.minY,
             },
             dirty,
+            previewMinLevel,
           );
           const body = pageBodies.get(
             `${page.cellX}:${page.cellY}:${page.pageId}`,
@@ -614,20 +626,42 @@ export class MapSceneCommitService {
 
         for (const id of visualContainerIds) {
           const previousBounds = previousVisualBounds.get(id);
-          if (previousBounds) affectedPreviewTiles(previousBounds, dirty);
+          if (previousBounds)
+            affectedPreviewTiles(previousBounds, dirty, previewMinLevel);
           const nextBounds = await sceneContainerCoverage(tx, mapId, id);
-          if (nextBounds) affectedPreviewTiles(nextBounds, dirty);
+          if (nextBounds)
+            affectedPreviewTiles(nextBounds, dirty, previewMinLevel);
         }
 
         const staged = new Set(
-          commit.tiles.map((tile) => `${tile.level}:${tile.x}:${tile.y}`),
+          tiles.map((tile) => `${tile.level}:${tile.x}:${tile.y}`),
         );
         if ([...dirty].some((key) => !staged.has(key)))
           throw new BadRequestException('Missing changed preview tiles');
+
+        if (previewMinLevel > 0) {
+          const detailedTiles = await tx.mapSceneTile.findMany({
+            where: { mapId, level: { lt: previewMinLevel } },
+            select: { objectKey: true },
+          });
+          const unusedKeys = [
+            ...detailedTiles.flatMap((tile) =>
+              tile.objectKey ? [tile.objectKey] : [],
+            ),
+            ...commit.tiles
+              .filter((tile) => tile.level < previewMinLevel)
+              .flatMap((tile) => (tile.objectKey ? [tile.objectKey] : [])),
+          ];
+          if (unusedKeys.length) await queueSceneBlobCleanup(tx, unusedKeys);
+          await tx.mapSceneTile.deleteMany({
+            where: { mapId, level: { lt: previewMinLevel } },
+          });
+        }
+
         if (initialMap) {
-          for (let start = 0; start < commit.tiles.length; start += 1000)
+          for (let start = 0; start < tiles.length; start += 1000)
             await tx.mapSceneTile.createMany({
-              data: commit.tiles.slice(start, start + 1000).map((tile) => ({
+              data: tiles.slice(start, start + 1000).map((tile) => ({
                 mapId,
                 level: tile.level,
                 x: tile.x,
@@ -638,8 +672,8 @@ export class MapSceneCommitService {
             });
         }
         if (!initialMap)
-          for (let start = 0; start < commit.tiles.length; start += 100) {
-            const batch = commit.tiles.slice(start, start + 100);
+          for (let start = 0; start < tiles.length; start += 100) {
+            const batch = tiles.slice(start, start + 100);
             const keys = batch.map(({ level, x, y }) => ({ level, x, y }));
             const previous = await tx.mapSceneTile.findMany({
               where: { mapId, OR: keys },

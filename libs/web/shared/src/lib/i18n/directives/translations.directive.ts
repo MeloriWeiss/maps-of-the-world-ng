@@ -4,6 +4,7 @@ import {
   Directive,
   effect,
   inject,
+  input,
   TemplateRef,
   ViewContainerRef,
 } from '@angular/core';
@@ -15,12 +16,17 @@ import { TranslationStatusComponent } from '../components/translation-status/tra
 /**
  * Создаёт содержимое после первой успешной загрузки ближайшего словаря.
  *
- * Самостоятельно показывает ожидание, ошибку и повтор. После создания представление
- * сохраняется при смене языка: формы, дочерние компоненты и Workshop не пересоздаются.
+ * По умолчанию ожидает словарь без текстового статуса; ошибку и повтор показывает всегда.
+ * `[wmTranslationsShowLoading]="true"` на ng-template включает текст ожидания.
+ * После создания представление сохраняется при смене языка: формы, дочерние
+ * компоненты и Workshop не пересоздаются.
  * Используется как `*wmTranslations` на ng-container вокруг содержимого страницы.
  */
 @Directive({ selector: '[wmTranslations]', standalone: true })
 export class TranslationsDirective {
+  /** Включает текст ожидания по запросу страницы; по умолчанию он скрыт. */
+  readonly wmTranslationsShowLoading = input(false);
+
   readonly #template = inject<TemplateRef<unknown>>(TemplateRef);
   readonly #container = inject(ViewContainerRef);
   readonly #translations = inject(TranslationService);
@@ -39,13 +45,23 @@ export class TranslationsDirective {
         return;
       }
 
+      const failed = this.#translations.error();
+      if (!failed && !this.wmTranslationsShowLoading()) {
+        if (this.#status) {
+          this.#container.clear();
+          this.#status = undefined;
+        }
+        return;
+      }
+
       if (!this.#status) {
+        this.#container.clear();
         this.#status = this.#container.createComponent(
           TranslationStatusComponent,
         );
         this.#status.instance.retry.subscribe(() => this.#translations.retry());
       }
-      this.#status.setInput('failed', this.#translations.error());
+      this.#status.setInput('failed', failed);
     });
   }
 }

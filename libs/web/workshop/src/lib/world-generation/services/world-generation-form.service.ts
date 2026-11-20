@@ -91,12 +91,21 @@ export class WorldGenerationFormService implements HasChanges {
     }),
   );
 
-  /** Загружает сохранённый рецепт, не изменяя его исходный объект. */
+  /**
+   * Восстанавливает настройки для новой генерации, не изменяя сохранённый рецепт.
+   * Старые рецепты переводит на текущий алгоритм и предлагает мировую ширину;
+   * явно настроенные размеры рецептов текущей версии сохраняет.
+   */
   initialize(config: WorldGenerationConfig | null) {
     const initial = config ?? this.#defaults;
+    const width =
+      initial.algorithmVersion === 1
+        ? Math.max(initial.width, this.#defaults.width)
+        : initial.width;
+
     this.settingsForm.reset({
       seed: initial.seed,
-      width: initial.width,
+      width,
       landPercent: initial.landPercent,
       continents: initial.continents,
       forestPercent: initial.forestPercent,

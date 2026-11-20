@@ -4,7 +4,7 @@ export type WorldTextureRole = 'water' | 'land' | 'forest' | 'mountain';
 /** Общие ограничения рецепта для API, формы и HTML-полей. */
 export const worldGenerationLimits = {
   seedMaxLength: 120,
-  width: { min: 4000, max: 48000 },
+  width: { min: 4000, max: 192000 },
   landPercent: { min: 10, max: 70 },
   continents: { min: 1, max: 8 },
   forestPercent: { min: 0, max: 100 },
@@ -22,7 +22,7 @@ export interface WorldTextureAssignment {
 /** Последний рецепт мира. Версия алгоритма необходима для воспроизводимости seed. */
 export interface WorldGenerationConfig {
   version: 1;
-  algorithmVersion: 1;
+  algorithmVersion: 1 | 2;
   seed: string;
   width: number;
   landPercent: number;
@@ -37,7 +37,10 @@ export function isWorldGenerationConfig(
 ): value is WorldGenerationConfig {
   if (!value || typeof value !== 'object') return false;
   if (!('version' in value) || value.version !== 1) return false;
-  if (!('algorithmVersion' in value) || value.algorithmVersion !== 1)
+  if (
+    !('algorithmVersion' in value) ||
+    (value.algorithmVersion !== 1 && value.algorithmVersion !== 2)
+  )
     return false;
   if (
     !('seed' in value) ||

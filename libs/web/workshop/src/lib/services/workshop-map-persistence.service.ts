@@ -8,6 +8,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
   createTransientMessage,
+  ErrorToastComponent,
   SuccessToastComponent,
   ToastService,
 } from '@wm/web/common-ui';
@@ -132,14 +133,19 @@ export class WorkshopMapPersistenceService {
     }
   }
 
-  /** Сохраняет текущую карту и её сцену в личные карты пользователя. */
+  /** Сохраняет метаданные; коммит сцены создаёт только при наличии изменений или новой карты. */
   async save() {
     if (this.isReadOnly() || this.busy()) return;
 
     this.#shapes.endOperation();
 
+    const id = this.mapId();
+    const saveScene =
+      id === null ||
+      !this.#chunks.hasSceneFor(id) ||
+      this.#chunks.hasUnsavedChanges();
     this.busy.set(true);
-    this.saving.set(true);
+    this.saving.set(saveScene);
     this.#statusMessage.show(
       this.#translations.translate('workshop.status.saving'),
       0,
@@ -148,11 +154,10 @@ export class WorkshopMapPersistenceService {
     const payload: SaveMap = {
       generationConfig: this.generationConfig() ?? undefined,
       name: this.mapName().trim() || 'Новая карта',
-      description: this.mapDescription().trim() || undefined,
+      description: this.mapDescription().trim(),
     };
 
     try {
-      const id = this.mapId();
       let map: MapSummary;
 
       if (id) {
@@ -172,14 +177,17 @@ export class WorkshopMapPersistenceService {
 
       this.#rememberMap(map);
       await this.#setRoute(map.id);
-      await this.#chunks.save(map.id, !this.#chunks.hasSceneFor(map.id));
+      if (saveScene || !this.#chunks.hasSceneFor(map.id)) {
+        this.saving.set(true);
+        await this.#chunks.save(map.id, !this.#chunks.hasSceneFor(map.id));
+      }
       const message = this.#translations.translate('workshop.status.saved', {
         name: map.name,
       });
       this.#statusMessage.show(message);
       this.#toasts.show(SuccessToastComponent, { message });
     } catch (error) {
-      this.#statusMessage.show(saveFailure(error, this.#translations));
+      this.#showError(saveFailure(error, this.#translations));
     } finally {
       this.saving.set(false);
       this.busy.set(false);
@@ -220,7 +228,7 @@ export class WorkshopMapPersistenceService {
       this.#statusMessage.show(message);
       this.#toasts.show(SuccessToastComponent, { message });
     } catch (error) {
-      this.#statusMessage.show(saveFailure(error, this.#translations));
+      this.#showError(saveFailure(error, this.#translations));
     } finally {
       this.saving.set(false);
       this.busy.set(false);
@@ -261,7 +269,7 @@ export class WorkshopMapPersistenceService {
         }),
       );
     } catch {
-      this.#statusMessage.show(
+      this.#showError(
         this.#translations.translate('workshop.status.publicLoadError'),
       );
     } finally {
@@ -308,7 +316,7 @@ export class WorkshopMapPersistenceService {
       );
     } catch {
       this.#forgetMapId();
-      this.#statusMessage.show(
+      this.#showError(
         this.#translations.translate('workshop.status.loadError'),
       );
     } finally {
@@ -370,6 +378,12 @@ export class WorkshopMapPersistenceService {
     } finally {
       this.isUpdatingLike.set(false);
     }
+  }
+
+  /** Показывает ошибку поверх редактора и сохраняет её в статусе меню карты. */
+  #showError(message: string) {
+    this.#statusMessage.show(message);
+    this.#toasts.show(ErrorToastComponent, { message });
   }
 
   /** Обновляет выбранную карту и сохраняет её идентификатор между сеансами. */

@@ -26,6 +26,13 @@ import {
 /** Сериализует и восстанавливает граф сцены для локальных снимков. */
 @Injectable()
 export class WorkshopSceneGraphStorageService {
+  #streamVersion = 0;
+
+  /** Версия содержимого растра: подгрузка и выгрузка страниц не меняют сохранённую сцену. */
+  get rasterVersion() {
+    return this.graphVersion() - this.#streamVersion;
+  }
+
   persistRemoteDraft: (() => void) | null = null;
   persistCompletedOperation:
     | ((mutation: SceneMutation, direction: 'undo' | 'redo') => void)
@@ -121,6 +128,7 @@ export class WorkshopSceneGraphStorageService {
       this.nodes.set(node.id, node);
     }
 
+    if (!overwrite) this.#streamVersion += 1;
     this.graphVersion.update((value) => value + 1);
   }
 
@@ -254,6 +262,7 @@ export class WorkshopSceneGraphStorageService {
       );
     }
 
+    if (!overwrite) this.#streamVersion += 1;
     this.graphVersion.update((value) => value + 1);
   }
 
@@ -271,6 +280,17 @@ export class WorkshopSceneGraphStorageService {
   /** Сериализует граф вместе с узлами фигур. */
   exportNodes() {
     return this.#serializeNode(this.nodesRoot());
+  }
+
+  /**
+   * Фиксирует новый порядок после явного перемещения дочерних узлов пользователем.
+   * Загрузка части сцены не должна менять сохранённые индексы остальных контейнеров.
+   */
+  rememberChildOrder(parent: GraphNode) {
+    parent.children.forEach((child, index) => {
+      this.#nodeOrder.set(child.id, index);
+      this.#nodeParent.set(child.id, parent.id);
+    });
   }
 
   /** Сериализует описание контейнеров без загруженных узлов фигур. */
@@ -317,6 +337,7 @@ export class WorkshopSceneGraphStorageService {
       this.nodes.delete(node.id);
       this.shapes.delete(node.shape.id);
     }
+    this.#streamVersion += 1;
     this.graphVersion.update((value) => value + 1);
   }
 
@@ -407,6 +428,7 @@ export class WorkshopSceneGraphStorageService {
       throw new Error('Unsupported map format');
     }
 
+    this.indexSceneNodes(snapshot.nodes);
     this.shapes = this.#deserializeShapes(snapshot.shapes);
     for (const id of this.shapes.keys()) this.deletedShapeIds.delete(id);
     const root = this.#deserializeNode(snapshot.nodes);

@@ -13,6 +13,7 @@ interface Tile {
 /** Временный растровый кэш; исходными данными остаются геометрия и ресурсы объектов. */
 export class ChunkRenderer {
   #version = -1;
+  #rasterVersion = -1;
   #ordered: Shape[] = [];
   #order = new Map<Shape, number>();
   #spatial = new Map<string, Shape[]>();
@@ -26,13 +27,17 @@ export class ChunkRenderer {
     viewport: WorldBounds,
     zoom: number,
     version: number,
-    overviewAt: (bounds: WorldBounds) => boolean,
+    rasterVersion: number,
+    drawOverview: (bounds: WorldBounds) => boolean,
     ready: (bounds: WorldBounds) => boolean,
     schedule: () => void,
   ) {
+    if (this.#rasterVersion !== rasterVersion) {
+      this.#rasterVersion = rasterVersion;
+      this.#tiles.clear();
+    }
     if (this.#version !== version) {
       this.#version = version;
-      this.#tiles.clear();
       this.#ordered = [];
       this.#order.clear();
       this.#spatial.clear();
@@ -81,20 +86,19 @@ export class ChunkRenderer {
     for (let y = startY; y <= endY; y++)
       for (let x = startX; x <= endX; x++) {
         const bounds = { x: x * size, y: y * size, width: size, height: size };
-        const hasOverview = overviewAt(bounds);
-        if (!ready(bounds)) {
-          if (!hasOverview) this.#direct(ctx, bounds, zoom);
-          continue;
-        }
         const key = `${level}:${x}:${y}`;
         let tile = this.#tiles.get(key);
+        if (!tile && !ready(bounds)) {
+          if (!drawOverview(bounds)) this.#direct(ctx, bounds, zoom);
+          continue;
+        }
         if (!tile && performance.now() - start < 8) {
           tile = this.#create(bounds, scale, zoom);
           this.#tiles.set(key, tile);
         }
         if (!tile) {
-          // Local edits can always render from geometry while their cache is rebuilt.
-          if (!hasOverview) this.#direct(ctx, bounds, zoom);
+          // Загруженная геометрия остаётся источником изображения при пересборке кэша.
+          this.#direct(ctx, bounds, zoom);
           pending = true;
           continue;
         }
@@ -129,17 +133,20 @@ export class ChunkRenderer {
     if (right <= left || bottom <= top) return;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.beginPath();
+    ctx.rect(left, top, right - left, bottom - top);
+    ctx.clip();
     ctx.clearRect(left, top, right - left, bottom - top);
     ctx.drawImage(
       canvas,
-      1,
-      1,
-      512,
-      512,
-      left,
-      top,
-      right - left,
-      bottom - top,
+      0,
+      0,
+      514,
+      514,
+      left - (right - left) / 512,
+      top - (bottom - top) / 512,
+      ((right - left) * 514) / 512,
+      ((bottom - top) * 514) / 512,
     );
     ctx.restore();
   }
@@ -173,11 +180,31 @@ export class ChunkRenderer {
   }
 
   #direct(ctx: CanvasRenderingContext2D, bounds: WorldBounds, zoom: number) {
+    const transform = ctx.getTransform();
+    const left = Math.round(bounds.x * transform.a + transform.e);
+    const top = Math.round(bounds.y * transform.d + transform.f);
+    const right = Math.round(
+      (bounds.x + bounds.width) * transform.a + transform.e,
+    );
+    const bottom = Math.round(
+      (bounds.y + bounds.height) * transform.d + transform.f,
+    );
     ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.beginPath();
-    ctx.rect(bounds.x, bounds.y, bounds.width, bounds.height);
+    ctx.rect(left, top, right - left, bottom - top);
     ctx.clip();
-    this.#draw(ctx, bounds, zoom);
+    ctx.setTransform(transform);
+    this.#draw(
+      ctx,
+      {
+        x: bounds.x - 1 / zoom,
+        y: bounds.y - 1 / zoom,
+        width: bounds.width + 2 / zoom,
+        height: bounds.height + 2 / zoom,
+      },
+      zoom,
+    );
     ctx.restore();
   }
 
