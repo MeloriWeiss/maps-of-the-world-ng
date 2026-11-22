@@ -11,6 +11,7 @@ import { ForumModule } from '@wm/api/forum';
 import { HealthController } from './health.controller';
 import { AdminModule } from '@wm/api/admin';
 import { SurveysModule } from '@wm/api/surveys';
+import { NewsModule } from '@wm/api/news';
 
 /** Корневой модуль API и точка подключения серверных библиотек. */
 @Module({
@@ -24,6 +25,7 @@ import { SurveysModule } from '@wm/api/surveys';
     ForumModule,
     AdminModule,
     SurveysModule,
+    NewsModule,
     ConfigModule.forRoot({
       isGlobal: true,
       expandVariables: true,

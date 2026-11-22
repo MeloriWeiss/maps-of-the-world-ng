@@ -1,4 +1,5 @@
 import {
+  DecorativeMotionDirective,
   TranslationsDirective,
   TranslatePipe,
   I18nService,
@@ -8,6 +9,7 @@ import { RouterLink } from '@angular/router';
 
 /** Страница с описанием проекта и его возможностей. */
 @Component({
+  hostDirectives: [DecorativeMotionDirective],
   host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-about-page',
   imports: [TranslationsDirective, TranslatePipe, RouterLink],

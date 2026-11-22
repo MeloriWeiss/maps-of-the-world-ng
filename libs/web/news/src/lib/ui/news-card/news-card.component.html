@@ -1,0 +1,18 @@
+<article class="news-card" [class.news-card--unread]="!article().read">
+  <div class="news-card__meta">
+    <time [attr.datetime]="article().publishedAt">{{
+      article().publishedAt | date: 'dd.MM.yyyy'
+    }}</time>
+    <span>{{ (article().read ? 'news.read' : 'news.new') | translate }}</span>
+  </div>
+  @if (headingLevel() === 2) {
+    <h2>
+      <a [routerLink]="['/news', article().slug]">{{ article().title }}</a>
+    </h2>
+  } @else {
+    <h3>
+      <a [routerLink]="['/news', article().slug]">{{ article().title }}</a>
+    </h3>
+  }
+  <p>{{ article().summary }}</p>
+</article>

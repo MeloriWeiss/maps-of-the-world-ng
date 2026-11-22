@@ -4,11 +4,13 @@ import { RouterLink } from '@angular/router';
 import { HomeHeroComponent } from './home-hero/home-hero.component';
 import { MapsService, PublishedMapPage } from '@wm/web/data-access/maps';
 import {
+  DecorativeMotionDirective,
   TranslationsDirective,
   I18nService,
   TranslatePipe,
 } from '@wm/web/shared';
 import { catchError, of } from 'rxjs';
+import { LatestNewsComponent } from '@wm/web/news';
 
 const EMPTY_MAP_PAGE: PublishedMapPage = {
   items: [],
@@ -19,12 +21,14 @@ const EMPTY_MAP_PAGE: PublishedMapPage = {
 
 /** Главная страница с представлением основных разделов проекта. */
 @Component({
+  hostDirectives: [DecorativeMotionDirective],
   selector: 'wm-home-page',
   imports: [
     TranslationsDirective,
     AsyncPipe,
     RouterLink,
     HomeHeroComponent,
+    LatestNewsComponent,
     TranslatePipe,
   ],
   templateUrl: './home-page.component.html',

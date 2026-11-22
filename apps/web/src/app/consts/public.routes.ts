@@ -17,6 +17,11 @@ export const publicRoutes: BaseRoutes = [
     },
     children: [
       {
+        path: 'news',
+        loadChildren: () =>
+          import('@wm/web/news').then((module) => module.newsRoutes),
+      },
+      {
         path: '',
         redirectTo: 'home',
         pathMatch: 'full',

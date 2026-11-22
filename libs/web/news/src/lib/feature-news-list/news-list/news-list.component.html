@@ -1,0 +1,34 @@
+<ng-container *wmTranslations>
+  <main class="news-page" [attr.aria-busy]="store.loading()">
+    <h1>{{ 'news.title' | translate }}</h1>
+    <p>{{ 'news.intro' | translate }}</p>
+    @if (store.loading()) {
+      <p role="status">{{ 'news.loading' | translate }}</p>
+    }
+    @if (store.error()) {
+      <p role="alert">{{ store.error() | translate }}</p>
+      <button type="button" (click)="store.load(store.data().page)">
+        {{ 'news.retry' | translate }}
+      </button>
+    }
+    <div class="news-grid">
+      @for (article of store.data().items; track article.id) {
+        <wm-news-card [article]="article" />
+      } @empty {
+        @if (!store.loading() && !store.error()) {
+          <wm-empty-state [title]="'news.empty' | translate" />
+        }
+      }
+    </div>
+    @if (!store.loading() && !store.error()) {
+      <wm-pagination
+        class="news-pagination"
+        [pageLabel]="'common.pagination.page' | translate"
+        [omittedLabel]="'common.pagination.omitted' | translate"
+        [nextLabel]="'common.pagination.next' | translate"
+        [previousLabel]="'common.pagination.previous' | translate"
+        [attr.aria-label]="'news.title' | translate"
+      />
+    }
+  </main>
+</ng-container>

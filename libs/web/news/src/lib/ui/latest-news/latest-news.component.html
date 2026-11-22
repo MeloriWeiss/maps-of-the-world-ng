@@ -1,0 +1,15 @@
+<ng-container *wmTranslations>
+  @if (feed.latest().length) {
+    <section aria-labelledby="latest-news-heading">
+      <header>
+        <h2 id="latest-news-heading">{{ 'news.latest' | translate }}</h2>
+        <a routerLink="/news">{{ 'news.all' | translate }} →</a>
+      </header>
+      <div class="news-grid">
+        @for (article of feed.latest(); track article.id) {
+          <wm-news-card [article]="article" [headingLevel]="3" />
+        }
+      </div>
+    </section>
+  }
+</ng-container>

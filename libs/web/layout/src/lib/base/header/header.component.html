@@ -53,6 +53,7 @@
       [attr.aria-label]="'common.navigation.primary' | translate"
     >
       <ul class="header__nav-list">
+        <li><wm-news-menu (navigated)="closeMenu()" /></li>
         <li>
           <a
             [routerLink]="['workshop']"

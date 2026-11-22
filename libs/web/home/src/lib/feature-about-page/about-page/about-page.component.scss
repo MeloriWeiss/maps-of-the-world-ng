@@ -702,3 +702,18 @@ blockquote {
     transition-duration: 0.01ms !important;
   }
 }
+
+:host([data-decorative-motion='off']) {
+  .intro__symbol,
+  .intro__symbol > span,
+  .intro__horizon,
+  .intro__horizon::after,
+  .intro h1 em,
+  .invitation h2 em,
+  .invitation::before,
+  .ecosystem__orbit::before,
+  .ecosystem__orbit::after,
+  .ecosystem__core::before {
+    animation: none !important;
+  }
+}

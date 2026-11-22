@@ -1,0 +1,97 @@
+<ng-container *wmTranslations>
+  <div class="news-admin" [attr.aria-busy]="store.loading()">
+    <header>
+      <h1>{{ 'news.title' | translate }}</h1>
+      <a class="news-button" routerLink="new">{{
+        'news.create' | translate
+      }}</a>
+    </header>
+    <form
+      class="news-filters"
+      (submit)="$event.preventDefault(); applyFilters()"
+    >
+      <div>
+        <label for="news-search">{{ 'news.search' | translate }}</label
+        ><wm-input
+          fieldId="news-search"
+          name="search"
+          [(ngModel)]="search"
+          [maxLength]="limits.title"
+        />
+      </div>
+      <div>
+        <span>{{ 'news.status' | translate }}</span
+        ><wm-select
+          [value]="status ?? 'all'"
+          (valueChange)="selectStatus($event)"
+          [ariaLabel]="'news.status' | translate"
+        >
+          <wm-option value="all" [label]="'news.anyStatus' | translate">{{
+            'news.anyStatus' | translate
+          }}</wm-option>
+          <wm-option value="draft" [label]="'news.draft' | translate">{{
+            'news.draft' | translate
+          }}</wm-option>
+          <wm-option value="active" [label]="'news.active' | translate">{{
+            'news.active' | translate
+          }}</wm-option>
+          <wm-option value="inactive" [label]="'news.inactive' | translate">{{
+            'news.inactive' | translate
+          }}</wm-option>
+        </wm-select>
+      </div>
+      <button class="news-button" type="submit">
+        {{ 'news.apply' | translate }}
+      </button>
+    </form>
+    @if (store.loading()) {
+      <p role="status">{{ 'news.loading' | translate }}</p>
+    }
+    @if (store.error()) {
+      <p role="alert">{{ store.error() | translate }}</p>
+      <button class="news-button" type="button" (click)="store.load()">
+        {{ 'news.retry' | translate }}
+      </button>
+    }
+    <p>{{ 'news.viewsHint' | translate }}</p>
+    <div class="news-items">
+      @for (article of store.data().items; track article.id) {
+        <article class="news-item">
+          <h2>
+            <a [routerLink]="article.id">{{ article.title }}</a>
+          </h2>
+          <p>
+            {{
+              (article.active
+                ? 'news.active'
+                : article.publishedAt
+                  ? 'news.inactive'
+                  : 'news.draft'
+              ) | translate
+            }}
+            · {{ article.createdAt | date: 'dd.MM.yyyy' }}
+          </p>
+          <p>
+            {{ 'news.views' | translate: { count: article.views.total } }} ·
+            {{ 'news.accounts' | translate: { count: article.views.accounts } }}
+            · {{ 'news.guests' | translate: { count: article.views.guests } }}
+          </p>
+        </article>
+      } @empty {
+        @if (!store.loading() && !store.error()) {
+          <wm-empty-state [title]="'news.empty' | translate" />
+        }
+      }
+    </div>
+    @if (!store.loading() && !store.error()) {
+      <wm-pagination
+        class="news-pagination"
+        [pageLabel]="'common.pagination.page' | translate"
+        [omittedLabel]="'common.pagination.omitted' | translate"
+        [nextLabel]="'common.pagination.next' | translate"
+        [previousLabel]="'common.pagination.previous' | translate"
+        [attr.aria-label]="'news.title' | translate"
+      />
+    }
+  </div>
+</ng-container>

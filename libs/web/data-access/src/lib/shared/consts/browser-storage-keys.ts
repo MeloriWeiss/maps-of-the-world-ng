@@ -6,8 +6,16 @@
  */
 export const BROWSER_STORAGE_KEYS = {
   local: {
-    theme: 'theme',
-    language: 'gmhelper.language',
+    preferences: {
+      appearance: { theme: 'theme' },
+      localization: { language: 'gmhelper.language' },
+      motion: {
+        decorativeAnimationsDisabled: 'gmhelper.decorativeAnimationsDisabled',
+      },
+    },
+    privacy: {
+      noticeVersion: 'wm-privacy-notice-version',
+    },
     siteVisits: {
       visitorId: 'wm-site-visitor-id',
     },

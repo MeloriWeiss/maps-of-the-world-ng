@@ -37,6 +37,10 @@ export class InputComponent implements ControlValueAccessor {
   /** Связывает внешнюю подпись с нативным полем и ограничивает длину ввода. */
   readonly fieldId = input<string | null>(null);
   readonly maxLength = input<number | null>(null);
+  /** Позволяет показывать неизменяемое значение, сохраняя его в Angular Forms. */
+  readonly readOnly = input(false);
+  /** ID пояснения или сообщения об ошибке для нативного поля. */
+  readonly ariaDescribedBy = input<string | null>(null);
   disabled = signal(false);
   readonly innerFormControl = new FormControl('');
 

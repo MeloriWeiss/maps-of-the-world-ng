@@ -791,3 +791,25 @@ h1 em {
     transition-duration: 0.01ms !important;
   }
 }
+
+:host-context([data-decorative-motion='off']) {
+  .hero__content > *,
+  .atlas,
+  .atlas__map,
+  .atlas__orbit,
+  .hotspot span::after,
+  .atlas__map::after,
+  .atlas__route,
+  .atlas__destination,
+  .atlas__badge--top,
+  .atlas__badge--bottom,
+  .hero__aurora::before,
+  .hero__aurora::after,
+  h1 em {
+    animation: none !important;
+  }
+
+  .atlas__route {
+    stroke-dashoffset: 0;
+  }
+}

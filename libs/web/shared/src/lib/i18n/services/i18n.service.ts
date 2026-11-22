@@ -1,34 +1,29 @@
-import { DOCUMENT } from '@angular/common';
 import { inject, Injectable, signal } from '@angular/core';
 import type { DestroyRef } from '@angular/core';
 import { ErrorToastComponent, ToastService } from '@wm/web/common-ui';
 import { translate } from '@wm/shared/i18n';
 import { TranslationScope } from './translation-scope';
 import { toObservable } from '@angular/core/rxjs-interop';
-import {
-  APP_LANGUAGES,
-  DEFAULT_LANGUAGE,
-  isAppLanguage,
-} from '@wm/shared/i18n';
+import { APP_LANGUAGES, isAppLanguage } from '@wm/shared/i18n';
 import type { AppLanguage } from '@wm/shared/i18n';
-import { BROWSER_STORAGE_KEYS } from '@wm/web/data-access/shared';
+import { UserPreferencesService } from '../../preferences/user-preferences.service';
 
 /**
- * Хранит реактивное предпочтение языка интерфейса на текущем устройстве.
+ * Координирует загрузку словарей и атомарное переключение языка интерфейса.
  *
- * Не меняет маршруты, SEO и язык всего документа. При недоступном хранилище
- * продолжает работать в памяти; без сохранённого выбора использует русский.
+ * Фиксирует язык в UserPreferencesService только после подготовки активных scope.
+ * Не меняет маршруты, SEO и язык всего документа; ошибка загрузки сохраняет
+ * предыдущий рабочий язык и сохранённое предпочтение.
  */
 @Injectable({ providedIn: 'root' })
 export class I18nService {
-  readonly #document = inject(DOCUMENT);
+  readonly #preferences = inject(UserPreferencesService);
   readonly #toast = inject(ToastService);
   readonly #scopes = new Map<TranslationScope, number>();
   #request = 0;
   readonly #switching = signal(false);
   readonly switching = this.#switching.asReadonly();
-  readonly #language = signal<AppLanguage>(this.#readLanguage());
-  readonly language = this.#language.asReadonly();
+  readonly language = this.#preferences.localization.language;
   /** Общий поток языка для реактивного API перевода в TypeScript. */
   readonly languageChanges$ = toObservable(this.language);
   readonly languages = APP_LANGUAGES;
@@ -76,8 +71,7 @@ export class I18nService {
         if (request !== this.#request) return;
       } while ([...this.#activeScopes()].some((scope) => !scopes.has(scope)));
 
-      this.#language.set(value);
-      this.#saveLanguage(value);
+      this.#preferences.localization.setLanguage(value);
     } catch {
       if (request === this.#request) this.#showLoadError();
     } finally {
@@ -101,29 +95,5 @@ export class I18nService {
         this.language(),
       ),
     });
-  }
-
-  #saveLanguage(language: AppLanguage) {
-    try {
-      this.#document.defaultView?.localStorage.setItem(
-        BROWSER_STORAGE_KEYS.local.language,
-        language,
-      );
-    } catch {
-      // Запрет хранилища браузером не препятствует переключению интерфейса.
-    }
-  }
-
-  /** Восстанавливает только поддерживаемое значение из браузерного хранилища. */
-  #readLanguage(): AppLanguage {
-    try {
-      const value = this.#document.defaultView?.localStorage.getItem(
-        BROWSER_STORAGE_KEYS.local.language,
-      );
-
-      return isAppLanguage(value) ? value : DEFAULT_LANGUAGE;
-    } catch {
-      return DEFAULT_LANGUAGE;
-    }
   }
 }

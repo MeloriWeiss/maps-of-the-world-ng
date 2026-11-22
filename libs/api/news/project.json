@@ -1,0 +1,14 @@
+{
+  "name": "api-news",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/api/news/src",
+  "projectType": "library",
+  "tags": [],
+  "targets": {
+    "lint": { "executor": "@nx/eslint:lint" },
+    "test": {
+      "executor": "@nx/jest:jest",
+      "options": { "jestConfig": "libs/api/news/jest.config.ts" }
+    }
+  }
+}

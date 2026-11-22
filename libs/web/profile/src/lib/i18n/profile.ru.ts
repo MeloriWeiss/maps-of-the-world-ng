@@ -1,5 +1,13 @@
 /** Русские подписи интерфейса раздела profile; пользовательский контент не переводится. */
 export const PROFILE_RU = {
+  'profile.animations': 'Анимации',
+  'profile.decorativeAnimationsDescription':
+    'Отключает тяжёлые декоративные анимации страниц.',
+  'profile.disableDecorativeAnimations': 'Отключить декоративные анимации',
+  'profile.animationSwitchOn': 'Включено',
+  'profile.animationSwitchOff': 'Выключено',
+  'profile.animationPreferenceHint': 'Выбор сохраняется в этом браузере.',
+
   'profile.accountSettings': 'Настройки аккаунта',
   'profile.passwordActiveSessionsAndInterfacePreferences':
     'Пароль, активные сессии и настройки интерфейса.',

@@ -17,6 +17,8 @@
     "target": "ES2022",
     "module": "ES2022",
     "paths": {
+      "@wm/api/news": ["libs/api/news/src/index.ts"],
+      "@wm/web/news": ["libs/web/news/src/index.ts"],
       "@wm/api/surveys": ["libs/api/surveys/src/index.ts"],
       "@wm/web/surveys": ["libs/web/surveys/src/index.ts"],
       "@wm/api/auth": ["libs/api/auth/src/index.ts"],

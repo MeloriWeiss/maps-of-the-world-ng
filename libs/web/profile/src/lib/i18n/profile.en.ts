@@ -2,6 +2,14 @@ import type { PROFILE_RU } from './profile.ru';
 
 /** Английские подписи интерфейса раздела profile; пользовательский контент не переводится. */
 export const PROFILE_EN = {
+  'profile.animations': 'Animations',
+  'profile.decorativeAnimationsDescription':
+    'Disables heavy decorative page animations.',
+  'profile.disableDecorativeAnimations': 'Disable decorative animations',
+  'profile.animationSwitchOn': 'On',
+  'profile.animationSwitchOff': 'Off',
+  'profile.animationPreferenceHint': 'Your choice is saved in this browser.',
+
   'profile.accountSettings': 'Account settings',
   'profile.passwordActiveSessionsAndInterfacePreferences':
     'Password, active sessions and interface preferences.',

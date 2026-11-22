@@ -509,3 +509,11 @@ em {
     transition-duration: 0.01ms !important;
   }
 }
+
+:host([data-decorative-motion='off']) {
+  .featured__compass,
+  .manifesto__mark::before,
+  .manifesto__mark::after {
+    animation: none !important;
+  }
+}

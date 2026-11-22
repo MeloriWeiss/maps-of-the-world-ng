@@ -59,11 +59,44 @@
             >
               {{ 'profile.language' | translate }}
             </button>
+            <button
+              type="button"
+              class="settings-navigation-item"
+              [class.is-active]="activeSection() === 'animations'"
+              [attr.aria-pressed]="activeSection() === 'animations'"
+              aria-controls="animations-section"
+              (click)="activeSection.set('animations')"
+            >
+              {{ 'profile.animations' | translate }}
+            </button>
           </div>
         </wm-accordion-item>
       </nav>
 
       <div class="settings-content">
+        <section
+          id="animations-section"
+          aria-labelledby="animations-heading"
+          class="settings-card"
+          [hidden]="activeSection() !== 'animations'"
+        >
+          <h2 id="animations-heading">
+            {{ 'profile.animations' | translate }}
+          </h2>
+          <p id="animations-description">
+            {{ 'profile.decorativeAnimationsDescription' | translate }}
+          </p>
+          <wm-toggle
+            aria-describedby="animations-description"
+            [checked]="motion.decorativeAnimationsDisabled()"
+            (checkedChange)="motion.setDecorativeAnimationsDisabled($event)"
+          >
+            {{ 'profile.disableDecorativeAnimations' | translate }}
+          </wm-toggle>
+          <p class="hint">
+            {{ 'profile.animationPreferenceHint' | translate }}
+          </p>
+        </section>
         <section
           id="language-section"
           aria-labelledby="language-heading"

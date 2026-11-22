@@ -19,6 +19,7 @@ import { authConfig } from '@wm/shared/auth';
 import { validatePassword } from '@wm/web/auth';
 import { AccountSettingsStore } from '@wm/web/data-access/auth';
 import {
+  UserPreferencesService,
   TranslationsDirective,
   I18nService,
   TranslatePipe,
@@ -27,6 +28,7 @@ import {
   AccordionItemComponent,
   SelectComponent,
   SelectOptionComponent,
+  ToggleComponent,
 } from '@wm/web/common-ui';
 import type { AccountSettingsSection } from './account-settings.types';
 
@@ -44,6 +46,7 @@ import type { AccountSettingsSection } from './account-settings.types';
     SelectComponent,
     SelectOptionComponent,
     AccordionItemComponent,
+    ToggleComponent,
   ],
   providers: [AccountSettingsStore],
   templateUrl: './account-settings.component.html',
@@ -55,6 +58,7 @@ export class AccountSettingsComponent {
   readonly store = inject(AccountSettingsStore);
   readonly activeSection = signal<AccountSettingsSection>('password');
   readonly i18n = inject(I18nService);
+  readonly motion = inject(UserPreferencesService).motion;
   readonly #destroyRef = inject(DestroyRef);
   readonly passwordRules = authConfig.password;
   readonly form = new FormGroup(

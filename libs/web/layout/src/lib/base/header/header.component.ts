@@ -17,6 +17,7 @@ import { firstValueFrom } from 'rxjs';
 import { CurrentAccountStore } from '@wm/web/data-access/profile';
 import { I18nService, ThemeService, TranslatePipe } from '@wm/web/shared';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { NewsMenuComponent } from '@wm/web/news';
 import {
   animate,
   state,
@@ -36,6 +37,7 @@ import {
     RouterLinkActive,
     PopoverComponent,
     TranslatePipe,
+    NewsMenuComponent,
   ],
   animations: [
     trigger('slideInOut', [

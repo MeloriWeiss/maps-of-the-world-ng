@@ -1,0 +1,118 @@
+<ng-container *wmTranslations>
+  <div
+    class="news-admin"
+    [wmUnsavedChanges]="hasChanges()"
+    [attr.aria-busy]="store.loading() || store.pending()"
+  >
+    <a routerLink="/admin/news">← {{ 'news.back' | translate }}</a>
+    <header>
+      <h1>{{ (store.item() ? 'news.edit' : 'news.create') | translate }}</h1>
+    </header>
+    @if (store.loading()) {
+      <p role="status">{{ 'news.loading' | translate }}</p>
+    }
+    @if (store.error()) {
+      <p role="alert">{{ store.error() | translate }}</p>
+      @if (id && !store.item()) {
+        <button class="news-button" type="button" (click)="retry()">
+          {{ 'news.retry' | translate }}
+        </button>
+      }
+    }
+    @if (store.saved() && !hasChanges()) {
+      <p role="status">{{ 'news.saved' | translate }}</p>
+    }
+    @if (!id || store.item()) {
+      <form
+        class="news-form"
+        [formGroup]="editor.form"
+        (ngSubmit)="editor.save()"
+      >
+        <fieldset [disabled]="store.pending() || store.loading()">
+          <div>
+            <label for="news-title">{{ 'news.heading' | translate }}</label
+            ><wm-input
+              fieldId="news-title"
+              formControlName="title"
+              [maxLength]="editor.limits.title"
+            />
+          </div>
+          <div>
+            <label for="news-slug">{{ 'news.slug' | translate }}</label
+            ><wm-input
+              fieldId="news-slug"
+              formControlName="slug"
+              [maxLength]="editor.limits.slug"
+              [readOnly]="!!store.item()?.publishedAt"
+              ariaDescribedBy="news-slug-hint"
+            />
+            <p id="news-slug-hint">{{ 'news.slugHint' | translate }}</p>
+          </div>
+          <div>
+            <label for="news-summary">{{ 'news.summary' | translate }}</label
+            ><wm-textarea
+              fieldId="news-summary"
+              formControlName="summary"
+              [rows]="3"
+              [maxLength]="editor.limits.summary"
+            />
+          </div>
+          <div>
+            <label for="news-body">{{ 'news.body' | translate }}</label
+            ><wm-textarea
+              fieldId="news-body"
+              formControlName="body"
+              [rows]="12"
+              [maxLength]="editor.limits.body"
+            />
+            <p>{{ 'news.bodyHint' | translate }}</p>
+          </div>
+          @if (editor.form.touched && editor.form.invalid) {
+            <p role="alert">{{ 'news.invalid' | translate }}</p>
+          }
+          <div class="news-actions">
+            <button class="news-button" type="submit">
+              {{ (store.pending() ? 'news.saving' : 'news.save') | translate }}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    }
+    @if (store.item(); as item) {
+      <div class="news-actions">
+        <button
+          class="news-button"
+          type="button"
+          [disabled]="store.pending() || hasChanges()"
+          (click)="editor.publish()"
+        >
+          {{ (item.active ? 'news.withdraw' : 'news.publish') | translate }}
+        </button>
+        @if (item.active) {
+          <a [routerLink]="['/news', item.slug]">{{
+            'news.open' | translate
+          }}</a>
+        }
+      </div>
+      @if (hasChanges()) {
+        <p>{{ 'news.unsaved' | translate }}</p>
+      }
+      <p>
+        {{
+          (item.active
+            ? 'news.active'
+            : item.publishedAt
+              ? 'news.inactive'
+              : 'news.draft'
+          ) | translate
+        }}
+      </p>
+      <p>
+        {{ 'news.views' | translate: { count: item.views.total } }} ·
+        {{ 'news.accounts' | translate: { count: item.views.accounts } }} ·
+        {{ 'news.guests' | translate: { count: item.views.guests } }}
+      </p>
+      <p>{{ 'news.viewsHint' | translate }}</p>
+    }
+  </div>
+</ng-container>

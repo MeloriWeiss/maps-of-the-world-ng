@@ -1,50 +1,31 @@
-import type { Theme } from '../interfaces/theme';
-import { effect, Injectable, signal } from '@angular/core';
-import { BROWSER_STORAGE_KEYS } from '@wm/web/data-access/shared';
+import { DOCUMENT } from '@angular/common';
+import { effect, inject, Injectable } from '@angular/core';
+import { UserPreferencesService } from '../preferences/user-preferences.service';
 
-/** Загружает, сохраняет и применяет выбранную тему оформления. */
+/** Применяет тему к документу; хранением управляет UserPreferencesService. */
 @Injectable({
   providedIn: 'root',
 })
 export class ThemeService {
-  readonly themes: Theme[] = [
-    { id: 'light', title: 'Светлая' },
-    { id: 'dark', title: 'Темная' },
-    { id: 'steampunk', title: 'Стимпанк' },
-    { id: 'neon-sunset', title: 'Неоновый вечер' },
-  ];
-
-  readonly currentTheme = signal<string>('light');
+  readonly #document = inject(DOCUMENT);
+  readonly #appearance = inject(UserPreferencesService).appearance;
+  readonly themes = this.#appearance.themes;
+  readonly currentTheme = this.#appearance.theme;
 
   constructor() {
-    this.initializeTheme();
+    // Сохраняет прежнее поведение: начальная системная тема запоминается.
+    this.#appearance.setTheme(this.currentTheme());
 
     effect(() => {
-      const themeId = this.currentTheme();
-
-      localStorage.setItem(BROWSER_STORAGE_KEYS.local.theme, themeId);
-
-      document.documentElement.setAttribute('data-theme', themeId);
+      this.#document.documentElement.setAttribute(
+        'data-theme',
+        this.currentTheme(),
+      );
     });
   }
 
+  /** Передаёт выбор владельцу предпочтений; неизвестные темы игнорируются. */
   setTheme(theme: string) {
-    if (this.themes.some((t) => t.id === theme)) this.currentTheme.set(theme);
-  }
-
-  private initializeTheme() {
-    const savedTheme = localStorage.getItem(BROWSER_STORAGE_KEYS.local.theme);
-
-    if (savedTheme && this.themes.some((theme) => theme.id === savedTheme)) {
-      this.setTheme(savedTheme);
-      return;
-    }
-
-    const isSystemDark = window.matchMedia(
-      '(prefers-color-scheme: dark)',
-    ).matches;
-
-    if (isSystemDark) this.setTheme('dark');
-    else this.setTheme('light');
+    this.#appearance.setTheme(theme);
   }
 }

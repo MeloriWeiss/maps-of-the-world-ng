@@ -1,8 +1,9 @@
 import { afterNextRender, Injectable, signal } from '@angular/core';
+import { BROWSER_STORAGE_KEYS } from '@wm/web/data-access/shared';
 
 /** Версия информационного уведомления; отметка не является согласием на обработку. */
 const NOTICE_VERSION = '1';
-const NOTICE_STORAGE_KEY = 'wm-privacy-notice-version';
+const NOTICE_STORAGE_KEY = BROWSER_STORAGE_KEYS.local.privacy.noticeVersion;
 
 /** Управляет показом уведомления и запоминает его закрытие на текущем устройстве. */
 @Injectable({ providedIn: 'root' })

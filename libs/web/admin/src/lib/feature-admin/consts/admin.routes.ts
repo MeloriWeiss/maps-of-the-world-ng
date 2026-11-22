@@ -32,6 +32,13 @@ export const adminRoutes: BaseRoutes = [
     },
     children: [
       {
+        path: 'news',
+        loadChildren: () =>
+          import('../admin-page/news/consts/news.routes').then(
+            (m) => m.adminNewsRoutes,
+          ),
+      },
+      {
         path: 'surveys',
         loadChildren: () =>
           import('../admin-page/surveys/consts/surveys.routes').then(

@@ -1,0 +1,29 @@
+<ng-container *wmTranslations>
+  <main class="news-page news-article" [attr.aria-busy]="store.loading()">
+    <a routerLink="/news">← {{ 'news.back' | translate }}</a>
+    @if (store.article(); as article) {
+      <article>
+        <h1>{{ article.title }}</h1>
+        <time [attr.datetime]="article.publishedAt">{{
+          article.publishedAt | date: 'dd.MM.yyyy'
+        }}</time>
+        <p>{{ article.summary }}</p>
+        <div class="news-body">{{ article.body }}</div>
+      </article>
+      @if (store.viewFailed()) {
+        <p role="status">{{ 'news.viewFailed' | translate }}</p>
+      }
+    } @else {
+      <h1>{{ 'news.title' | translate }}</h1>
+      @if (store.loading()) {
+        <p role="status">{{ 'news.loading' | translate }}</p>
+      }
+      @if (store.error()) {
+        <p role="alert">{{ store.error() | translate }}</p>
+        <button type="button" (click)="page.retry()">
+          {{ 'news.retry' | translate }}
+        </button>
+      }
+    }
+  </main>
+</ng-container>
