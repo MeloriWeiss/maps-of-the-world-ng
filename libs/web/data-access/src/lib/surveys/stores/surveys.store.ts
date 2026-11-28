@@ -107,7 +107,6 @@ export class SurveysStore {
           this.thankYou.set(result.thankYou || 'surveys.thanks');
           this.selected.set(null);
           this.values.set({});
-          this.refresh();
         },
         error: (error) => {
           this.pending.set(false);
@@ -115,8 +114,11 @@ export class SurveysStore {
           if (
             error instanceof HttpErrorResponse &&
             [404, 409].includes(error.status)
-          )
-            this.refresh();
+          ) {
+            this.available.update((items) =>
+              items.filter((item) => item.id !== survey.id),
+            );
+          }
         },
       });
   }

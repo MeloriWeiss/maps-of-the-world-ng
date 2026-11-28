@@ -22,6 +22,7 @@ import {
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
+  ApiServiceUnavailableResponse,
 } from '@nestjs/swagger';
 import { Request, Response } from 'express';
 import { LoginDto, RegisterDto } from '../dto';
@@ -32,15 +33,30 @@ import { AccessRequest, RefreshRequest } from '../interfaces';
 import { DefaultResponseDto } from '@wm/shared/common';
 import { UserResponseDto } from '@wm/shared/users';
 import { ChangePasswordDto } from '../dto/change-password.dto';
+import { ConsentDocumentsService } from '../services/consent-documents.service';
+import { LEGAL_DOCUMENT_KEYS } from '@wm/shared/legal';
 
 @ApiTags('Auth')
 /** Обрабатывает HTTP-запросы входа, регистрации и управления сеансами. */
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly consents: ConsentDocumentsService,
+  ) {}
 
   @Post('register')
-  @ApiOperation({ summary: 'Create new user' })
+  @ApiOperation({
+    summary:
+      'Создать аккаунт с подтверждением текущей редакции согласия на обработку ПД',
+  })
+  @ApiBadRequestResponse({
+    description:
+      'Нет явного согласия или указана неактуальная редакция документа',
+  })
+  @ApiServiceUnavailableResponse({
+    description: 'Текущая редакция согласия недоступна для подтверждения',
+  })
   @ApiCreatedResponse({
     description: 'User created',
   })
@@ -95,12 +111,19 @@ export class AuthController {
 
     setAuthCookies(res, { accessToken, refreshToken });
 
+    const pendingDocuments = await this.consents.pendingAll(user.id);
     const result: UserResponseDto = {
       id: user.id,
       email: user.email,
       username: user.username,
       role: user.role,
       status: user.status,
+      pendingDocuments,
+      pendingConsent:
+        pendingDocuments.find(
+          (document) =>
+            document.documentKey === LEGAL_DOCUMENT_KEYS.personalDataProcessing,
+        ) ?? null,
     };
 
     return result;

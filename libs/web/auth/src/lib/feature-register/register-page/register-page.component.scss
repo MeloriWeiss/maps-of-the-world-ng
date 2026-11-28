@@ -49,3 +49,20 @@
     color: var(--text-secondary-color);
   }
 }
+
+.registration-consent,
+.registration-terms {
+  font-size: rem(12);
+  line-height: 1.6;
+  color: var(--text-secondary-color);
+
+  a {
+    color: var(--accent-main-color);
+    text-decoration: underline;
+  }
+}
+
+.registration-consent__error {
+  min-height: rem(20);
+  color: var(--red-color);
+}

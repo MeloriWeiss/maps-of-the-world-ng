@@ -8,3 +8,4 @@ export {
   NavigationManagerComponent,
   CommentsSectionComponent,
 };
+export { ConsentNoticeComponent } from './consent-notice/consent-notice.component';

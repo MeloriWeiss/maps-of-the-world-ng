@@ -14,6 +14,9 @@ import {
 } from './jwt';
 import { PassportModule } from '@nestjs/passport';
 import { RolesGuard } from './roles';
+import { RegistrationConsentsService } from './services/registration-consents.service';
+import { ConsentDocumentsService } from './services/consent-documents.service';
+import { ConsentDocumentsController } from './controllers/consent-documents.controller';
 
 /** Подключает аутентификацию, стратегии токенов и защиту API. */
 @Module({
@@ -23,9 +26,11 @@ import { RolesGuard } from './roles';
     PassportModule.register({ defaultStrategy: jwtStrategies.access.name }),
     JwtModule.register({}),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, ConsentDocumentsController],
   providers: [
     AuthService,
+    RegistrationConsentsService,
+    ConsentDocumentsService,
     JwtAccessStrategy,
     JwtRefreshStrategy,
     JwtAccessGuard,
@@ -34,6 +39,7 @@ import { RolesGuard } from './roles';
     RolesGuard,
   ],
   exports: [
+    ConsentDocumentsService,
     PassportModule,
     JwtAccessGuard,
     JwtRefreshGuard,

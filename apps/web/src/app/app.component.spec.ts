@@ -9,6 +9,7 @@ import { provideRouter } from '@angular/router';
 import { AppComponent } from './app.component';
 import { SiteVisitTrackerService } from '@wm/web/data-access/site-visits';
 import { SurveyReminderComponent } from '@wm/web/surveys';
+import { ConsentNoticeComponent } from '@wm/web/shared';
 
 /** Изолирует тест оболочки от состояния опросов и HTTP-запросов. */
 @Component({
@@ -18,6 +19,15 @@ import { SurveyReminderComponent } from '@wm/web/surveys';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class SurveyReminderStubComponent {}
+
+/** Изолирует тест оболочки от состояния согласий и HTTP-запросов. */
+@Component({
+  selector: 'wm-consent-notice',
+  standalone: true,
+  template: '',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class ConsentNoticeStubComponent {}
 
 describe('AppComponent (shell with NavigationManagerComponent)', () => {
   let component: AppComponent;
@@ -36,8 +46,12 @@ describe('AppComponent (shell with NavigationManagerComponent)', () => {
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     })
       .overrideComponent(AppComponent, {
-        remove: { imports: [SurveyReminderComponent] },
-        add: { imports: [SurveyReminderStubComponent] },
+        remove: {
+          imports: [SurveyReminderComponent, ConsentNoticeComponent],
+        },
+        add: {
+          imports: [SurveyReminderStubComponent, ConsentNoticeStubComponent],
+        },
       })
       .compileComponents();
 

@@ -70,11 +70,70 @@
         </wm-form-input>
       </wm-labeled-form-field-wrapper>
 
-      <wm-labeled-checkbox
-        [label]="'auth.iAgreeToThePrivacyPolicy' | translate"
-      ></wm-labeled-checkbox>
+      <div class="registration-consent">
+        <wm-labeled-checkbox
+          formControlName="personalDataConsent"
+          [required]="true"
+          [label]="'auth.personalDataConsent' | translate"
+          [invalid]="
+            registerForm.controls.personalDataConsent.touched &&
+            registerForm.controls.personalDataConsent.invalid
+          "
+          describedBy="registration-consent-documents registration-consent-error"
+        />
+        <p id="registration-consent-documents">
+          <a
+            routerLink="/personal-data-consent"
+            [queryParams]="{ version: consentDocument.data()?.id }"
+            target="_blank"
+            rel="noopener"
+            >{{ 'auth.consentDocument' | translate }}</a
+          >
+          ·
+          <a routerLink="/privacy" target="_blank" rel="noopener">{{
+            'auth.privacyDocument' | translate
+          }}</a>
+        </p>
+        <p
+          id="registration-consent-error"
+          class="registration-consent__error"
+          aria-live="polite"
+        >
+          @if (
+            registerForm.controls.personalDataConsent.touched &&
+            registerForm.controls.personalDataConsent.invalid
+          ) {
+            {{ authConfig.personalDataConsent.required.messageKey | translate }}
+          }
+        </p>
+      </div>
 
-      <button class="button" type="submit">
+      @if (consentDocument.loading()) {
+        <p role="status">{{ 'auth.consentLoading' | translate }}</p>
+      }
+      @if (consentDocument.error()) {
+        <p role="alert">{{ consentDocument.error() }}</p>
+        <button type="button" (click)="consentDocument.load()">
+          {{ 'auth.consentReload' | translate }}
+        </button>
+      }
+
+      <p class="registration-terms">
+        {{ 'auth.acceptTermsPrefix' | translate }}
+        <a
+          routerLink="/terms"
+          [queryParams]="{ version: consentDocument.terms()?.id }"
+          target="_blank"
+          rel="noopener"
+          >{{ 'auth.termsDocument' | translate }}</a
+        >.
+      </p>
+
+      <button
+        class="button"
+        type="submit"
+        [disabled]="!consentDocument.data() || !consentDocument.terms()"
+      >
         {{ 'auth.signUp' | translate }}
       </button>
     </div>

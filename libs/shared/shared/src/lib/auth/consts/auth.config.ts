@@ -1,5 +1,17 @@
-/** Настройки cookie и сроков действия авторизационных токенов. */
+/** Общие правила валидации данных регистрации и сообщений об ошибках. */
 export const authConfig = {
+  personalDataConsent: {
+    required: {
+      message:
+        'Для регистрации необходимо согласие на обработку персональных данных',
+      messageKey: 'auth.validation.personalDataConsent.required',
+    },
+    errorName: 'validatePersonalDataConsent',
+    version: {
+      message:
+        'Редакция согласия изменилась. Обновите страницу и ознакомьтесь с новым текстом',
+    },
+  },
   password: {
     minLength: {
       value: 6,

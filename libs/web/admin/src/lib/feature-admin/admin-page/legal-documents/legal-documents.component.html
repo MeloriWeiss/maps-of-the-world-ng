@@ -1,0 +1,104 @@
+<section class="legal-admin" lang="ru">
+  <header class="document-heading">
+    <div class="list-title">
+      <h1>Документы</h1>
+      <span
+        class="list-count"
+        aria-label="Найдено редакций"
+        aria-live="polite"
+        >{{ store.total() }}</span
+      >
+    </div>
+    @if (store.canEdit()) {
+      <a
+        class="button document-button document-button--primary"
+        routerLink="new"
+        [queryParams]="{ type: store.type() === 'all' ? null : store.type() }"
+        >Создать редакцию</a
+      >
+    }
+  </header>
+  <form class="document-filters" (ngSubmit)="applyFilters()">
+    <div class="field">
+      <label for="document-search">Название или версия</label
+      ><wm-input
+        fieldId="document-search"
+        name="search"
+        [(ngModel)]="search"
+        [maxLength]="200"
+      />
+    </div>
+    <div class="field">
+      <span class="field-label">Тип документа</span
+      ><wm-select
+        [value]="type"
+        (valueChange)="type = $event"
+        ariaLabel="Тип документа"
+      >
+        <wm-option value="all" label="Все типы">Все типы</wm-option>
+        @for (item of store.types; track item.key) {
+          <wm-option [value]="item.key" [label]="item.label">{{
+            item.label
+          }}</wm-option>
+        }
+      </wm-select>
+    </div>
+    <div class="field">
+      <span class="field-label">Статус</span
+      ><wm-select
+        [value]="status"
+        (valueChange)="status = $event"
+        ariaLabel="Статус редакции"
+      >
+        <wm-option value="all" label="Все статусы">Все статусы</wm-option
+        ><wm-option value="current" label="Текущая">Текущая</wm-option
+        ><wm-option value="archived" label="Архивная">Архивная</wm-option>
+      </wm-select>
+    </div>
+    <button
+      class="button document-button document-button--primary"
+      type="submit"
+    >
+      Применить
+    </button>
+  </form>
+  @if (store.loading()) {
+    <p role="status">Загрузка…</p>
+  }
+  @if (store.error()) {
+    <p role="alert">{{ store.error() }}</p>
+    <button class="button document-button" type="button" (click)="store.load()">
+      Повторить загрузку
+    </button>
+  }
+  <div class="document-cards">
+    @for (document of store.visible(); track document.id) {
+      <article class="document-card">
+        <h2>
+          <a
+            [routerLink]="[document.id]"
+            [queryParams]="{ type: document.documentKey }"
+            >{{ document.title }}</a
+          >
+        </h2>
+        <p>{{ document.typeLabel }}</p>
+        <p>
+          {{ document.current ? 'Текущая' : 'Архивная' }} · версия
+          {{ document.version }}
+        </p>
+        <p>Опубликована {{ document.createdAt | date: 'dd.MM.yyyy HH:mm' }}</p>
+        <a
+          class="button document-button"
+          [routerLink]="[document.id]"
+          [queryParams]="{ type: document.documentKey }"
+          >Открыть редакцию</a
+        >
+      </article>
+    } @empty {
+      @if (!store.loading() && !store.error()) {
+        <p>Редакции не найдены.</p>
+      }
+    }
+  </div>
+  <wm-pagination aria-label="Страницы документов" />
+</section>

@@ -1,5 +1,7 @@
 import {
   IsDefined,
+  Equals,
+  IsBoolean,
   IsString,
   Matches,
   MaxLength,
@@ -7,9 +9,50 @@ import {
 } from 'class-validator';
 import { authConfig } from '@wm/shared/auth';
 import { ApiProperty } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
+import { CONSENT_LIMITS } from '@wm/shared/legal';
 
 /** Проверяет данные нового аккаунта. */
 export class RegisterDto {
+  @ApiProperty({
+    description:
+      'Явное согласие на обработку ПД; допускается только boolean true',
+    type: Boolean,
+    enum: [true],
+  })
+  @Transform(
+    ({ obj }: { obj: unknown }) =>
+      typeof obj === 'object' &&
+      obj !== null &&
+      'personalDataConsent' in obj &&
+      obj.personalDataConsent === true,
+    { toClassOnly: true },
+  )
+  @IsDefined({ message: authConfig.personalDataConsent.required.message })
+  @IsBoolean({ message: authConfig.personalDataConsent.required.message })
+  @Equals(true, { message: authConfig.personalDataConsent.required.message })
+  personalDataConsent!: boolean;
+
+  @ApiProperty({
+    description: 'Версия текста, с которым ознакомился пользователь',
+    example: '2026-12-01.1',
+  })
+  @IsDefined({ message: authConfig.personalDataConsent.version.message })
+  @IsString()
+  @MinLength(1, { message: authConfig.personalDataConsent.version.message })
+  @MaxLength(CONSENT_LIMITS.versionLength)
+  personalDataConsentVersion!: string;
+
+  @ApiProperty({
+    description:
+      'Принятая при регистрации редакция пользовательского соглашения',
+  })
+  @IsDefined()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(CONSENT_LIMITS.versionLength)
+  termsVersion!: string;
+
   @ApiProperty()
   @IsDefined({ message: authConfig.email.required.message })
   @IsString()

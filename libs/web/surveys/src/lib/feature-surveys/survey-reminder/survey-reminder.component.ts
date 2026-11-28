@@ -15,6 +15,7 @@ import { filter } from 'rxjs';
 import { ModalService } from '@wm/web/common-ui';
 import { SurveysStore } from '@wm/web/data-access/surveys';
 import { CurrentAccountStore } from '@wm/web/data-access/profile';
+import { ConsentNoticeStore } from '@wm/web/data-access/legal';
 import {
   PrivacyNoticeService,
   provideComponentTranslations,
@@ -42,6 +43,7 @@ export class SurveyReminderComponent {
   readonly #userId = computed(() => this.#account.user()?.id);
   readonly #destroy = inject(DestroyRef);
   readonly privacy = inject(PrivacyNoticeService);
+  readonly consent = inject(ConsentNoticeStore);
   readonly ready = signal(false);
   readonly modalOpen = signal(false);
   readonly adminRoute = signal(this.#router.url.startsWith('/admin'));
@@ -50,6 +52,7 @@ export class SurveyReminderComponent {
       this.ready() &&
       !this.adminRoute() &&
       !this.privacy.visible() &&
+      !this.consent.available() &&
       this.store.available().length > 0,
   );
 
@@ -66,13 +69,11 @@ export class SurveyReminderComponent {
       )
       .subscribe(() => {
         this.adminRoute.set(this.#router.url.startsWith('/admin'));
-        this.store.refresh();
       });
   }
   open() {
     if (this.modalOpen()) return;
     this.modalOpen.set(true);
-    this.store.refresh();
     this.#modal
       .show<void>(SurveyModalComponent)
       .pipe(takeUntilDestroyed(this.#destroy))

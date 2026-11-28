@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthController } from './auth.controller';
 import { AuthService } from '../services';
+import { ConsentDocumentsService } from '../services/consent-documents.service';
 
 jest.mock('../jwt', () => ({
   JwtAccessGuard: class {},
@@ -41,6 +42,10 @@ describe('AuthController (smoke)', () => {
     const moduleRef: TestingModule = await Test.createTestingModule({
       controllers: [AuthController],
       providers: [
+        {
+          provide: ConsentDocumentsService,
+          useValue: { pendingAll: jest.fn() },
+        },
         {
           provide: AuthService,
           useValue: authServiceMock,

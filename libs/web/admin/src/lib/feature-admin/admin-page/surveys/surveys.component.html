@@ -1,14 +1,19 @@
 <ng-container *wmTranslations>
   <header class="heading">
-    <h1>{{ 'surveys.title' | translate }}</h1>
+    <div class="list-title">
+      <h1>{{ 'surveys.title' | translate }}</h1>
+      <span
+        class="list-count"
+        [attr.aria-label]="'surveys.total' | translate"
+        aria-live="polite"
+        >{{ store.data().total }}</span
+      >
+    </div>
     <a class="button survey-button survey-button--primary" routerLink="new">{{
       'surveys.create' | translate
     }}</a>
   </header>
-  <form
-    class="filters filters--list"
-    (ngSubmit)="store.load({ search, status, page: 1 })"
-  >
+  <form class="filters filters--list" (ngSubmit)="applyFilters()">
     <div class="field">
       <label for="survey-search">{{ 'surveys.search' | translate }}</label>
       <wm-input
@@ -95,29 +100,13 @@
       }
     }
   </div>
-  <nav class="pagination" [attr.aria-label]="'surveys.pages' | translate">
-    <button
-      class="button survey-button"
-      type="button"
-      [disabled]="store.data().page <= 1 || store.loading()"
-      (click)="store.load({ page: store.data().page - 1 })"
-    >
-      {{ 'surveys.previous' | translate }}
-    </button>
-    <span
-      >{{ store.data().page }} · {{ 'surveys.total' | translate }}:
-      {{ store.data().total }}</span
-    >
-    <button
-      class="button survey-button"
-      type="button"
-      [disabled]="
-        store.data().page * store.data().pageSize >= store.data().total ||
-        store.loading()
-      "
-      (click)="store.load({ page: store.data().page + 1 })"
-    >
-      {{ 'surveys.next' | translate }}
-    </button>
-  </nav>
+  <wm-pagination
+    [attr.inert]="store.loading() ? '' : null"
+    class="pagination"
+    [attr.aria-label]="'surveys.pages' | translate"
+    [pageLabel]="'common.pagination.page' | translate"
+    [omittedLabel]="'common.pagination.omitted' | translate"
+    [nextLabel]="'common.pagination.next' | translate"
+    [previousLabel]="'common.pagination.previous' | translate"
+  />
 </ng-container>

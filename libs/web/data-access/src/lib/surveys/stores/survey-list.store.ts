@@ -5,13 +5,11 @@ import { catchError, EMPTY, Subject, switchMap, tap } from 'rxjs';
 import type { Survey, SurveyFilters, SurveyPage } from '@wm/shared/surveys';
 import { SurveysApiService } from '../services/surveys-api.service';
 import { surveyError } from '../utils/survey-error';
-import { SurveysStore } from './surveys.store';
 
 /** Пагинация списка и удаление явно выбранного опросника. */
 @Injectable()
 export class SurveyListStore {
   readonly #api = inject(SurveysApiService);
-  readonly #public = inject(SurveysStore);
   readonly #destroy = inject(DestroyRef);
   readonly #requests = new Subject<SurveyFilters>();
   readonly filters = signal<SurveyFilters>({
@@ -65,7 +63,6 @@ export class SurveyListStore {
         next: () => {
           this.pending.set(false);
           this.load({ page: 1 });
-          this.#public.refresh();
         },
         error: (error) => {
           this.pending.set(false);

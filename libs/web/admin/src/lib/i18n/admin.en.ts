@@ -2,6 +2,7 @@ import type { ADMIN_RU } from './admin.ru';
 
 /** Английские подписи интерфейса раздела admin; пользовательский контент не переводится. */
 export const ADMIN_EN = {
+  'admin.legalDocuments': 'Documents',
   'admin.news': 'News',
   'admin.surveys': 'Surveys',
   'admin.siteManagement': 'Site management',

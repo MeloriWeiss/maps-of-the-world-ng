@@ -43,6 +43,11 @@ export const publicRoutes: BaseRoutes = [
         canActivate: [canActivateAuth],
       },
       {
+        path: '',
+        loadChildren: () =>
+          import('@wm/web/home').then((module) => module.legalRoutes),
+      },
+      {
         path: 'privacy',
         loadChildren: () =>
           import('@wm/web/home').then((module) => module.privacyRoutes),

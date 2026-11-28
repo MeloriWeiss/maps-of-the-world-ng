@@ -1,0 +1,70 @@
+@if (visible()) {
+  <aside
+    class="consent-notice"
+    lang="ru"
+    aria-labelledby="consent-notice-title"
+  >
+    <header>
+      <h2 id="consent-notice-title">Обновлены документы</h2>
+      <button
+        type="button"
+        aria-label="Напомнить при следующем заходе"
+        (click)="store.postpone()"
+        [disabled]="store.saving()"
+      >
+        ×
+      </button>
+    </header>
+    <p>{{ store.proposed()?.title }} · {{ store.proposed()?.version }}</p>
+    <p>
+      Ознакомьтесь с новой редакцией. Отказ не ограничивает доступ к сервису и
+      не удаляет ранее сохранённые подтверждения.
+    </p>
+    @if (store.error()) {
+      <p role="alert">{{ store.error() }}</p>
+    }
+    @if (store.loading()) {
+      <p role="status">Загрузка текста…</p>
+    }
+    @if (store.document(); as document) {
+      <div
+        class="consent-notice__text"
+        tabindex="0"
+        role="region"
+        aria-label="Полный текст предлагаемой редакции"
+      >
+        {{ document.body }}
+      </div>
+      <footer>
+        <button
+          type="button"
+          (click)="store.decide(true)"
+          [disabled]="store.saving()"
+        >
+          {{ store.actionLabel() }}
+        </button>
+        <button
+          type="button"
+          (click)="store.decide(false)"
+          [disabled]="store.saving()"
+        >
+          Не согласен
+        </button>
+      </footer>
+      @if (store.saving()) {
+        <p role="status">Сохранение решения…</p>
+      }
+    } @else {
+      <footer>
+        <button
+          type="button"
+          (click)="store.open()"
+          [disabled]="store.loading()"
+        >
+          Прочитать новую редакцию
+        </button>
+        <button type="button" (click)="store.postpone()">Позже</button>
+      </footer>
+    }
+  </aside>
+}

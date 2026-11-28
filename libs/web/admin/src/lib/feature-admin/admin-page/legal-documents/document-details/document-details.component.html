@@ -1,0 +1,171 @@
+<section class="legal-admin" lang="ru">
+  <a
+    class="back-link"
+    routerLink="/admin/legal-documents"
+    [queryParams]="{ type: store.documentKey() }"
+    >← К списку документов</a
+  >
+  <header class="document-intro">
+    <h1>{{ creating ? 'Новая редакция' : 'Просмотр редакции' }}</h1>
+  </header>
+  @if (creating && store.canEdit()) {
+    <wm-tabs
+      [tabs]="documentTabs"
+      [activeTab]="store.documentKey()"
+      ariaLabel="Тип документа"
+      [attr.inert]="store.publishing() || hasSource() ? '' : null"
+      (tabChange)="selectType($event)"
+    />
+  }
+  @if (store.loading()) {
+    <p role="status">Загрузка…</p>
+  }
+  @if (store.error()) {
+    <p role="alert">{{ store.error() }}</p>
+    <button
+      class="button document-button"
+      type="button"
+      (click)="reload()"
+      [disabled]="store.publishing()"
+    >
+      Повторить загрузку
+    </button>
+  }
+  @if (store.success()) {
+    <p role="status">{{ store.success() }}</p>
+  }
+  @if (store.pageMissing()) {
+    <p role="alert">Редакция не найдена. Вернитесь к списку документов.</p>
+  }
+  @if (store.ready() && !store.pageMissing()) {
+    @if (creating) {
+      @if (store.canEdit()) {
+        <section class="document-editor">
+          <form (ngSubmit)="publish()">
+            <fieldset [disabled]="!store.canEdit() || store.publishing()">
+              <div class="document-fields">
+                <div class="field">
+                  <label for="document-version">Номер версии</label>
+                  <wm-input
+                    fieldId="document-version"
+                    name="version"
+                    required
+                    [maxLength]="store.limits.versionLength"
+                    [pattern]="store.limits.versionPattern"
+                    [disabled]="!store.canEdit() || store.publishing()"
+                    [ngModel]="store.draft().version"
+                    (ngModelChange)="store.patch({ version: $event })"
+                  />
+                </div>
+                <div class="field">
+                  <label for="document-title">Название</label>
+                  <wm-input
+                    fieldId="document-title"
+                    name="title"
+                    required
+                    [maxLength]="store.limits.titleLength"
+                    [disabled]="!store.canEdit() || store.publishing()"
+                    [ngModel]="store.draft().title"
+                    (ngModelChange)="store.patch({ title: $event })"
+                  />
+                </div>
+              </div>
+              <wm-tabs
+                class="editor-tabs"
+                [tabs]="editorTabs"
+                [activeTab]="editorActiveTab()"
+                ariaLabel="Режим редактора"
+                (tabChange)="selectEditorTab($event)"
+              />
+              @if (store.preview()) {
+                <div
+                  class="legal-text editor-preview"
+                  role="region"
+                  aria-label="Предпросмотр текста"
+                  tabindex="0"
+                >
+                  {{ store.draft().body || 'Текст ещё не добавлен.' }}
+                </div>
+              } @else {
+                <div class="field document-body-field">
+                  <label for="document-body">Полный текст без HTML</label>
+                  <wm-textarea
+                    fieldId="document-body"
+                    name="body"
+                    required
+                    [rows]="16"
+                    [maxLength]="store.limits.bodyLength"
+                    [disabled]="!store.canEdit() || store.publishing()"
+                    [ngModel]="store.draft().body"
+                    (ngModelChange)="store.patch({ body: $event })"
+                  />
+                </div>
+              }
+              <p class="editor-help">
+                {{ store.draft().body.length }} /
+                {{ store.limits.bodyLength }} символов. Проверьте реквизиты,
+                дату и номер версии внутри текста. До публикации изменения видны
+                только здесь.
+              </p>
+              <button
+                class="button document-button document-button--primary"
+                type="submit"
+                [disabled]="!store.valid() || store.publishing()"
+              >
+                {{
+                  store.publishing()
+                    ? 'Сохранение…'
+                    : 'Проверить и опубликовать'
+                }}
+              </button>
+            </fieldset>
+          </form>
+        </section>
+      } @else {
+        <p class="notice">Создание редакций доступно супер-администратору.</p>
+      }
+    } @else {
+      @if (store.selected(); as selected) {
+        <section class="document-preview" aria-label="Выбранная редакция">
+          <h2>{{ selected.title }}</h2>
+          <p>
+            Версия {{ selected.version }} ·
+            {{ selected.createdAt | date: 'dd.MM.yyyy HH:mm' }} ·
+            {{ store.current()?.id === selected.id ? 'Текущая' : 'Архивная' }}
+          </p>
+          <div class="document-actions">
+            @if (store.canEdit()) {
+              <a
+                class="button document-button"
+                routerLink="/admin/legal-documents/new"
+                [queryParams]="{
+                  type: store.documentKey(),
+                  source: selected.id,
+                }"
+                >Создать на основе этой</a
+              >
+            }
+            @if (store.canRestore()) {
+              <button
+                class="button document-button"
+                type="button"
+                (click)="restore()"
+                [disabled]="store.publishing()"
+              >
+                Сделать текущей
+              </button>
+            }
+          </div>
+          <div
+            class="legal-text"
+            role="region"
+            aria-label="Полный текст редакции"
+            tabindex="0"
+          >
+            {{ selected.body }}
+          </div>
+        </section>
+      }
+    }
+  }
+</section>

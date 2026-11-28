@@ -25,7 +25,12 @@
         (tabChange)="activeTab.set($event)"
       />
 
-      <div class="privacy-notice__content" aria-live="polite">
+      <div
+        class="privacy-notice__content"
+        role="region"
+        aria-label="Информация выбранной вкладки"
+        tabindex="0"
+      >
         @switch (activeTab()) {
           @case ('overview') {
             <h3>Чтобы сайт помнил вас</h3>
@@ -69,10 +74,7 @@
                 </dd>
               </div>
             </dl>
-            <a
-              routerLink="/privacy"
-              fragment="cookies"
-              (click)="notice.dismiss()"
+            <a routerLink="/cookies" (click)="notice.dismiss()"
               >Подробнее о хранилищах →</a
             >
           }

@@ -15,7 +15,6 @@ import type {
   SurveyQuestionType,
 } from '@wm/shared/surveys';
 import { SurveysApiService } from '../services/surveys-api.service';
-import { SurveysStore } from './surveys.store';
 import { emptySurvey, SURVEY_TYPE_OPTIONS } from '../consts/survey-editor';
 import { surveyError } from '../utils/survey-error';
 
@@ -23,7 +22,6 @@ import { surveyError } from '../utils/survey-error';
 @Injectable()
 export class SurveyEditorStore {
   readonly #api = inject(SurveysApiService);
-  readonly #public = inject(SurveysStore);
   readonly #destroyRef = inject(DestroyRef);
   readonly survey = signal<Survey | null>(null);
   readonly draft = signal<SurveyDraft>(emptySurvey());
@@ -180,7 +178,6 @@ export class SurveyEditorStore {
       .subscribe({
         next: (survey) => {
           this.#accept(survey);
-          this.#public.refresh();
         },
         error: (error) => this.error.set(surveyError(error)),
       });

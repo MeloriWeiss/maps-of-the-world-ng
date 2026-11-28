@@ -21,8 +21,10 @@ import {
   validateEmail,
   validatePassword,
   validateUsername,
+  validatePersonalDataConsent,
 } from '../../validators';
 import { authConfig } from '@wm/shared/auth';
+import { RegistrationDocumentsStore } from '@wm/web/data-access/auth';
 import { firstValueFrom, tap } from 'rxjs';
 import { authReturnUrl } from '../../auth/auth-return-url';
 
@@ -43,8 +45,10 @@ import { authReturnUrl } from '../../auth/auth-return-url';
   templateUrl: './register-page.component.html',
   styleUrl: './register-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [RegistrationDocumentsStore],
 })
 export class RegisterPageComponent {
+  readonly consentDocument = inject(RegistrationDocumentsStore);
   readonly uiLanguage = inject(I18nService).language;
   #router = inject(Router);
   readonly #route = inject(ActivatedRoute);
@@ -53,6 +57,10 @@ export class RegisterPageComponent {
   authConfig = authConfig;
 
   registerForm = new FormGroup({
+    personalDataConsent: new FormControl(false, {
+      nonNullable: true,
+      validators: [validatePersonalDataConsent],
+    }),
     username: new FormControl('', {
       nonNullable: true,
       validators: [validateUsername],
@@ -67,11 +75,17 @@ export class RegisterPageComponent {
     }),
   });
 
+  constructor() {
+    this.consentDocument.load();
+  }
+
   register() {
     this.registerForm.markAllAsTouched();
     this.registerForm.updateValueAndValidity();
 
-    if (!this.registerForm.valid) return;
+    const consent = this.consentDocument.data();
+    const terms = this.consentDocument.terms();
+    if (!this.registerForm.valid || !consent || !terms) return;
 
     const formValue = this.registerForm.value;
 
@@ -79,6 +93,9 @@ export class RegisterPageComponent {
       username: formValue.username ?? '',
       email: formValue.email ?? '',
       password: formValue.password ?? '',
+      personalDataConsent: formValue.personalDataConsent === true,
+      personalDataConsentVersion: consent.version,
+      termsVersion: terms.version,
     };
 
     firstValueFrom(

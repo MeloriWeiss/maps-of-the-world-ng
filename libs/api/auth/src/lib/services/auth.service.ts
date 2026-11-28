@@ -15,6 +15,7 @@ import { UserStatus } from '@wm/shared/users';
 import { randomUUID } from 'node:crypto';
 import { refreshTokenDigest } from '../utils/refresh-token-hash';
 import { ChangePasswordDto } from '../dto/change-password.dto';
+import { RegistrationConsentsService } from './registration-consents.service';
 
 /** Выполняет операции авторизации, управления аккаунтом и сеансами. */
 @Injectable()
@@ -23,9 +24,19 @@ export class AuthService {
     private readonly prisma: PrismaMainService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
+    private readonly consents: RegistrationConsentsService,
   ) {}
 
+  /**
+   * Создаёт аккаунт и подтверждение текущей редакции согласия в одной транзакции.
+   * Без явного согласия или при ошибке его записи регистрация не завершается.
+   */
   async register(dto: RegisterDto, meta?: UserMeta) {
+    this.consents.assertAccepted(
+      dto.personalDataConsent,
+      dto.personalDataConsentVersion,
+    );
+
     const existingUser = await this.prisma.user.findUnique({
       where: { email: dto.email },
     });
@@ -35,20 +46,29 @@ export class AuthService {
 
     const passwordHash = await bcrypt.hash(dto.password, 10);
 
-    const user = await this.prisma.user.create({
-      data: {
-        email: dto.email,
-        username: dto.username,
-        passwordHash,
-        personalAccount: {
-          create: {
-            nickname: dto.email.split('@')[0],
+    const user = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: {
+          email: dto.email,
+          username: dto.username,
+          passwordHash,
+          personalAccount: {
+            create: {
+              nickname: dto.email.split('@')[0],
+            },
           },
         },
-      },
-      include: {
-        personalAccount: true,
-      },
+        include: { personalAccount: true },
+      });
+
+      await this.consents.record(
+        tx,
+        created.id,
+        dto.personalDataConsentVersion,
+        dto.termsVersion,
+      );
+
+      return created;
     });
 
     const { accessToken, refreshToken } =

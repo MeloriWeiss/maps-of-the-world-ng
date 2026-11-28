@@ -1,4 +1,6 @@
 import {
+  PaginationComponent,
+  PaginationService,
   InputComponent,
   SelectComponent,
   SelectOptionComponent,
@@ -6,12 +8,13 @@ import {
 import {
   ChangeDetectionStrategy,
   Component,
+  effect,
   DestroyRef,
   inject,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { ConfirmationModalComponent, ModalService } from '@wm/web/common-ui';
 import { SurveyListStore } from '@wm/web/data-access/surveys';
@@ -28,6 +31,7 @@ import { take } from 'rxjs';
   selector: 'wm-admin-surveys',
   standalone: true,
   imports: [
+    PaginationComponent,
     InputComponent,
     SelectComponent,
     SelectOptionComponent,
@@ -37,7 +41,7 @@ import { take } from 'rxjs';
     TranslatePipe,
     TranslationsDirective,
   ],
-  providers: [SurveyListStore],
+  providers: [SurveyListStore, PaginationService],
   templateUrl: './surveys.component.html',
   styleUrl: './surveys.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,9 +53,44 @@ export class SurveysComponent {
   readonly #destroy = inject(DestroyRef);
   search = '';
   status = 'all';
+  readonly #route = inject(ActivatedRoute);
+  readonly #router = inject(Router);
+  readonly #pagination = inject(PaginationService);
+
   constructor() {
-    this.store.load();
+    this.#route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const requested = Number(params.get('page'));
+      const page =
+        Number.isSafeInteger(requested) && requested > 0 ? requested : 1;
+      this.search = params.get('search') ?? '';
+      const status = params.get('status');
+      this.status =
+        status === 'draft' || status === 'active' || status === 'inactive'
+          ? status
+          : 'all';
+      this.store.load({ search: this.search, status: this.status, page });
+    });
+    effect(() => {
+      const data = this.store.data();
+      this.#pagination.currentPage.set(data.page);
+      this.#pagination.maxPage.set(
+        Math.max(1, Math.ceil(data.total / data.pageSize)),
+      );
+    });
   }
+
+  /** Общая пагинация сохраняет применённые фильтры в адресе страницы. */
+  applyFilters() {
+    void this.#router.navigate([], {
+      relativeTo: this.#route,
+      queryParams: {
+        search: this.search || null,
+        status: this.status === 'all' ? null : this.status,
+        page: 1,
+      },
+    });
+  }
+
   remove(survey: Survey) {
     this.#modal
       .show<boolean>(ConfirmationModalComponent, {

@@ -1,0 +1,16 @@
+<wm-legal-document-page [title]="document()?.title ?? title()">
+  @if (loading()) {
+    <p role="status">Загрузка редакции…</p>
+  }
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+    <button type="button" (click)="retry.emit()">Повторить загрузку</button>
+  }
+  @if (document(); as edition) {
+    <p>Версия {{ edition.version }}</p>
+    <section aria-labelledby="document-text-title">
+      <h2 id="document-text-title">Полный текст редакции</h2>
+      <div class="consent-document-text">{{ edition.body }}</div>
+    </section>
+  }
+</wm-legal-document-page>

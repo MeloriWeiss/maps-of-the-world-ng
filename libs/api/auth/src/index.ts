@@ -6,3 +6,4 @@ export * from './lib/api-auth.module';
 
 export { JwtAccessGuard, OptionalJwtAccessGuard, Roles, RolesGuard };
 export type { AccessRequest, OptionalAccessRequest };
+export { ConsentDocumentsService } from './lib/services/consent-documents.service';

@@ -1,4 +1,14 @@
 <label class="checkbox-wrapper no-select">
-  <input type="checkbox" />
-  <p>{{ label() }}</p>
+  <input
+    #control
+    type="checkbox"
+    [checked]="checked()"
+    [disabled]="disabled()"
+    [attr.aria-invalid]="invalid()"
+    [attr.aria-required]="required()"
+    [attr.aria-describedby]="describedBy()"
+    (change)="change(control.checked)"
+    (blur)="touch()"
+  />
+  <span>{{ label() }}</span>
 </label>

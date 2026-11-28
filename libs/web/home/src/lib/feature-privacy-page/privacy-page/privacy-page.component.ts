@@ -1,16 +1,17 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { PrivacyNoticeService } from '@wm/web/shared';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { LegalDocumentPageComponent } from '../../feature-legal-documents/legal-document-page/legal-document-page.component';
+import { legalDocuments } from '@wm/shared/legal';
 
-/** Представляет временную страницу политики, не подменяя её окончательный текст. */
+/** Представляет политику обработки ПД с явно отмеченными неподтверждёнными условиями. */
 @Component({
   selector: 'wm-privacy-page',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, LegalDocumentPageComponent],
   templateUrl: './privacy-page.component.html',
   styleUrl: './privacy-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PrivacyPageComponent {
-  protected readonly notice = inject(PrivacyNoticeService);
+  protected readonly details = legalDocuments;
 }

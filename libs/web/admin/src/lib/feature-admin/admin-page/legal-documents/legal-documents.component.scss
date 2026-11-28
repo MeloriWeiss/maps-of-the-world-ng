@@ -1,0 +1,25 @@
+@use './legal-admin';
+
+.list-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+.list-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 28px;
+  padding: 3px 10px;
+  border: 1px solid var(--border-separator-color);
+  border-radius: 999px;
+  background: var(--bg-card-color);
+  color: var(--text-secondary-color);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}

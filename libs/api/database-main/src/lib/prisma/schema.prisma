@@ -21,8 +21,65 @@ model User {
   sessions        UserSession[]
   auditLogs       AdminAuditLog[] @relation("AuditActor")
   surveyResponses SurveyResponse[]
+  consents        UserConsent[]
+  consentDismissals UserConsentDismissal[]
 
   @@map("users")
+}
+
+/// Неизменяемая редакция согласия; новый текст публикуется с новой версией.
+model ConsentDocumentVersion {
+  id          Int      @id @default(autoincrement())
+  documentKey String   @map("document_key") @db.VarChar(100)
+  version     String   @db.VarChar(64)
+  title       String
+  body        String   @db.Text
+  bodyHash    String   @map("body_hash") @db.VarChar(64)
+  createdAt   DateTime @default(now()) @map("created_at")
+  consents    UserConsent[]
+  publication ConsentPublication?
+  dismissals  UserConsentDismissal[]
+
+  @@unique([documentKey, version])
+  @@map("consent_document_versions")
+}
+
+/// Факт согласия при регистрации; время назначает БД, а не клиент.
+model UserConsent {
+  id                Int      @id @default(autoincrement())
+  userId            Int      @map("user_id")
+  documentVersionId Int      @map("document_version_id")
+  acceptedAt        DateTime @default(now()) @map("accepted_at")
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documentVersion   ConsentDocumentVersion @relation(fields: [documentVersionId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, documentVersionId])
+  @@index([documentVersionId])
+  @@map("user_consents")
+}
+
+/// Указатель текущей опубликованной редакции; историю текстов не изменяет.
+model ConsentPublication {
+  documentKey       String @id @map("document_key") @db.VarChar(100)
+  documentVersionId Int @unique @map("document_version_id")
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at")
+  documentVersion   ConsentDocumentVersion @relation(fields: [documentVersionId], references: [id], onDelete: Restrict)
+
+  @@map("consent_publications")
+}
+
+/// Отказ от предложенной редакции скрывает уведомление и не отзывает прежнее согласие.
+model UserConsentDismissal {
+  id                Int @id @default(autoincrement())
+  userId            Int @map("user_id")
+  documentVersionId Int @map("document_version_id")
+  dismissedAt       DateTime @default(now()) @map("dismissed_at")
+  user              User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documentVersion   ConsentDocumentVersion @relation(fields: [documentVersionId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, documentVersionId])
+  @@index([documentVersionId])
+  @@map("user_consent_dismissals")
 }
 
 model News {
