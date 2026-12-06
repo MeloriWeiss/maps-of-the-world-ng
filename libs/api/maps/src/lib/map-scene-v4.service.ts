@@ -25,6 +25,7 @@ import {
   ScenePagePartDto,
   SceneTileBlockQueryDto,
   SceneViewportQueryDto,
+  SceneGeometryQueryDto,
   StartSceneCommitDto,
 } from './map-scene-v4.dto';
 import { lockSceneCommit } from './scene-commit-lock';
@@ -34,6 +35,7 @@ import { isValidPreviewPng } from './preview-png';
 import { Request } from 'express';
 import { TextDecoder } from 'node:util';
 import { consumeSceneUpload } from './scene-bundle-reader';
+import { readSceneGeometry } from './read-scene-geometry';
 
 const pageLimit = 100;
 const stagedPageBatchSize = 24;
@@ -54,6 +56,19 @@ export class MapSceneV4Service {
         const header: unknown = JSON.parse(map.body);
         if (!isMapSceneHeaderV4(header))
           throw new BadRequestException('Unsupported map scene');
+        const object = await tx.mapSceneObject.findFirst({
+          where: { mapId },
+          select: { objectId: true },
+        });
+        if (!object)
+          return {
+            ...header,
+            isEmpty: true,
+            bootstrap: [],
+            revision: map.revision,
+            supportsCachedPages: true,
+            supportsViewportGeometry: true,
+          };
         const level = Math.max(
           header.previewMinLevel ?? 0,
           mapOverviewLevel(header.bounds),
@@ -75,7 +90,32 @@ export class MapSceneV4Service {
           take: 16,
           select: { level: true, x: true, y: true, version: true },
         });
-        return { ...header, bootstrap: tiles, revision: map.revision };
+        return {
+          ...header,
+          isEmpty: false,
+          bootstrap: tiles,
+          revision: map.revision,
+          supportsCachedPages: true,
+          supportsViewportGeometry: true,
+        };
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
+  }
+
+  /** Возвращает только части фигур нужных чанков и диапазона масштаба. */
+  async geometry(
+    mapId: number,
+    query: SceneGeometryQueryDto,
+    accountId?: number,
+  ) {
+    this.#checkViewport(query);
+    return this.prisma.$transaction(
+      async (tx) => {
+        const map = await this.#readable(mapId, accountId, tx);
+        if (map.revision !== query.revision)
+          throw new ConflictException('Map changed; reopen it');
+        return readSceneGeometry(tx, mapId, query);
       },
       { isolationLevel: 'RepeatableRead' },
     );
@@ -132,12 +172,17 @@ export class MapSceneV4Service {
         const items = rows.slice(0, query.limit);
         if (query.includeBody && query.limit > 24)
           throw new BadRequestException('Body page limit is 24');
+        const cachedPages = new Set(query.cachedPages?.split(',') ?? []);
+        const missingBodies = items.filter(
+          (item) =>
+            !cachedPages.has(`${item.cellX}:${item.cellY}:${item.pageId}`),
+        );
         const bodies =
-          query.includeBody && items.length
+          query.includeBody && missingBodies.length
             ? await tx.mapScenePage.findMany({
                 where: {
                   mapId,
-                  OR: items.map((item) => ({
+                  OR: missingBodies.map((item) => ({
                     cellX: item.cellX,
                     cellY: item.cellY,
                     pageId: item.pageId,

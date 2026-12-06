@@ -162,6 +162,41 @@ export class WorkshopSceneGraphService {
     return result;
   }
 
+  /**
+   * Собирает доступные выделению фигуры за один обход дерева.
+   * Скрытые и заблокированные ветви отсекаются до проверки потомков;
+   * повторный поиск родителей каждой фигуры по всему индексу не требуется.
+   */
+  getSelectableShapes(): Shape[] {
+    const result: Shape[] = [];
+    const stack = [this.root()];
+    while (stack.length) {
+      const node = stack.pop();
+      if (!node || !node.visible || node.locked) continue;
+      if (node instanceof ShapeNode) {
+        if (node.shape.isVisibleAtZoom(this.#coords.zoom))
+          result.push(node.shape);
+        continue;
+      }
+      for (let index = node.children.length - 1; index >= 0; index--)
+        stack.push(node.children[index]);
+    }
+    return result;
+  }
+
+  /** Помечает набор фигур одним проходом индекса и одним обновлением версии графа. */
+  markShapesDirty(shapes: Iterable<Shape>) {
+    const ids = new Set(Array.from(shapes, (shape) => shape.id));
+    if (!ids.size) return;
+    let changed = false;
+    for (const node of this.#shapesStorageService.nodes.values()) {
+      if (!(node instanceof ShapeNode) || !ids.has(node.shape.id)) continue;
+      this.#markLayerDirty(node.parent);
+      changed = true;
+    }
+    if (changed) this.#touchGraph();
+  }
+
   /** Возвращает видимые фигуры, пересекающие заданную область мира. */
   getVisibleShapesInViewport(viewport: Bounds): Shape[] {
     const result: Shape[] = [];
@@ -319,13 +354,7 @@ export class WorkshopSceneGraphService {
 
     if (node.type === NodesTypes.SHAPE) {
       const shapeNode = node as ShapeNode;
-      if (
-        this.#coords.zoom < (shapeNode.shape.minZoom ?? 0) ||
-        this.#coords.zoom >
-          (shapeNode.shape.maxZoom ?? Number.POSITIVE_INFINITY)
-      ) {
-        return;
-      }
+      if (!shapeNode.shape.isVisibleAtZoom(this.#coords.zoom)) return;
       target.push(shapeNode.shape);
       return;
     }
@@ -347,14 +376,11 @@ export class WorkshopSceneGraphService {
 
     if (node.type === NodesTypes.SHAPE) {
       const shapeNode = node as ShapeNode;
+      const bounds = shapeNode.shape.getBounds();
       if (
-        this.#coords.zoom < (shapeNode.shape.minZoom ?? 0) ||
-        this.#coords.zoom >
-          (shapeNode.shape.maxZoom ?? Number.POSITIVE_INFINITY)
+        shapeNode.shape.isVisibleAtZoom(this.#coords.zoom, bounds) &&
+        this.#intersects(bounds, viewport)
       ) {
-        return;
-      }
-      if (this.#intersects(shapeNode.shape.getBounds(), viewport)) {
         target.push(shapeNode.shape);
       }
       return;

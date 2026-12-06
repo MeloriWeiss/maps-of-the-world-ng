@@ -1,16 +1,24 @@
-import { effect, inject, Injectable, signal } from '@angular/core';
+import {
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  Injectable,
+  NgZone,
+  signal,
+} from '@angular/core';
 import { WorkshopCanvasService } from './workshop-canvas.service';
 import { WorkshopCoordsService } from './workshop-coords.service';
 import { fromEvent } from 'rxjs';
 import { WorkshopShapesService } from './workshop-shapes.service';
 import { Bounds } from '../interfaces';
-import { GraphNode, LayerNode, ShapeNode } from '../nodes';
-import { NodesTypes } from '../consts';
 import { WorkshopSceneGraphStorageService } from './workshop-scene-graph-storage.service';
 import { WorkshopChunksService } from './workshop-chunks.service';
 import { ChunkRenderer } from '../rendering/chunk-renderer';
 import { canvasColor } from '../rendering/palette';
 import { WorkshopModeService } from './workshop-mode.service';
+import { WORKSHOP_RENDERING } from '../consts/workshop-rendering';
+import type { Shape } from '../shapes';
 
 /** Управляет жизненным циклом и настройкой холста редактора Workshop. */
 @Injectable()
@@ -22,9 +30,28 @@ export class WorkshopCanvasManagerService {
   #mode = inject(WorkshopModeService);
   #chunks = inject(WorkshopChunksService);
   #renderer = new ChunkRenderer();
+  #zone = inject(NgZone);
+  #destroyed = false;
+  #frameId: number | null = null;
+  #interactionVersion = signal(0);
+  #selectionBounds = computed(() => {
+    this.#interactionVersion();
+    this.#workshopSceneGraphStorageService.graphVersion();
+    this.#workshopShapesService.selectedShapes();
+    return this.#workshopShapesService.getSelectionBounds();
+  });
 
   constructor() {
-    this.#chunks.changed = () => this.requestRedraw();
+    this.#chunks.previewChanged = () => this.requestRedraw();
+    this.#chunks.changed = () => {
+      this.#renderer.refresh();
+      this.requestRedraw();
+    };
+    inject(DestroyRef).onDestroy(() => {
+      this.#destroyed = true;
+      if (this.#frameId !== null) cancelAnimationFrame(this.#frameId);
+      this.#renderer.destroy();
+    });
     effect(() => {
       this.#workshopSceneGraphStorageService.graphVersion();
       if (this.#workshopCanvasService.ctx) this.requestRedraw();
@@ -57,10 +84,49 @@ export class WorkshopCanvasManagerService {
   }
 
   /** Сбрасывает пользовательское содержимое сцены и перерисовывает холст. */
-  clearUserContent() {
+  async clearUserContent() {
+    if (this.#mode.isReadOnly()) return;
+    this.#workshopShapesService.endOperation();
+    await this.#chunks.prepareSceneReplacement();
+    if (this.#destroyed) return;
+    this.#workshopShapesService.beginOperation();
     this.#workshopShapesService.clearSelection();
     this.#workshopSceneGraphStorageService.clearStorage();
+    this.#chunks.clearViewport();
+    this.#workshopShapesService.endOperation();
+    this.#workshopSceneGraphStorageService.saveToStorage();
+    this.#workshopShapesService.resetHistory();
     this.redraw();
+  }
+
+  /** Создаёт быстрый слой до изменения геометрии, сохраняя остальную карту в растре. */
+  beginShapeInteraction(shapes: readonly Shape[]) {
+    if (!shapes.length) return;
+    const viewport = this.#workshopCoordsService.worldViewport;
+    this.#renderer.beginInteraction(
+      this.#rootNode(),
+      shapes,
+      viewport,
+      this.#workshopCoordsService.zoom,
+      this.#workshopSceneGraphStorageService.rasterVersion,
+      (ctx) => this.#chunks.drawOverview(ctx, viewport),
+    );
+  }
+
+  /** Обновляет фигуры и рамку в ближайшем кадре без изменения версии всей сцены. */
+  updateShapeInteraction() {
+    this.#interactionVersion.update((version) => version + 1);
+    this.requestRedraw();
+  }
+
+  /** Передаёт завершённое преобразование обычной очереди, удерживая фигуру до готовности тайлов. */
+  finishShapeInteraction() {
+    this.#renderer.finishInteraction(
+      this.#workshopSceneGraphStorageService.rasterVersion,
+      this.#workshopCoordsService.worldViewport,
+      this.#workshopCoordsService.zoom,
+    );
+    this.updateShapeInteraction();
   }
 
   /** Полностью перерисовывает видимую область сцены. */
@@ -92,18 +158,31 @@ export class WorkshopCanvasManagerService {
     const viewport = this.#workshopCoordsService.worldViewport;
 
     ctx.clearRect(viewport.x, viewport.y, viewport.width, viewport.height);
-    this.#chunks.update(viewport);
-    this.#renderer.render(
-      ctx,
-      this.#rootNode(),
-      viewport,
-      zoom,
-      this.#workshopSceneGraphStorageService.graphVersion(),
-      this.#workshopSceneGraphStorageService.rasterVersion,
-      (bounds) => this.#chunks.drawOverview(ctx, bounds),
-      (bounds) => this.#chunks.ready(bounds),
-      () => this.requestRedraw(),
-    );
+    this.#zone.runOutsideAngular(() => {
+      this.#renderer.render(
+        ctx,
+        {
+          root: this.#rootNode(),
+          viewport,
+          zoom,
+          graphVersion: this.#workshopSceneGraphStorageService.graphVersion(),
+          rasterVersion: this.#workshopSceneGraphStorageService.rasterVersion,
+          independentViewportLoading: this.#chunks.usesViewportGeometry,
+          rasterPrefetchTiles: this.#chunks.usesViewportGeometry
+            ? 0
+            : WORKSHOP_RENDERING.rasterPrefetchTiles,
+          cameraChanged: () => this.#chunks.suspendViewportEditing(),
+          prepareViewport: (bounds) =>
+            this.#chunks.update(
+              this.#workshopCoordsService.worldViewport,
+              bounds,
+            ),
+          ready: (bounds) => this.#chunks.ready(bounds),
+          redraw: () => this.requestRedraw(),
+        },
+        () => this.#chunks.drawOverview(ctx, viewport),
+      );
+    });
     ctx.save();
     ctx.globalCompositeOperation = 'destination-over';
     if (this.showGrid()) this.#drawGrid(ctx, viewport, zoom);
@@ -115,7 +194,15 @@ export class WorkshopCanvasManagerService {
 
   /** Рисует сетку с шагом, выбранным для текущего масштаба. */
   #drawGrid(ctx: CanvasRenderingContext2D, viewport: Bounds, zoom: number) {
-    const gridSize = this.#gridSizeForZoom(zoom);
+    const baseGridSize = this.#gridSizeForZoom(zoom);
+    const multiplier = Math.max(
+      1,
+      2 **
+        Math.ceil(
+          Math.log2(WORKSHOP_RENDERING.minGridPixels / (baseGridSize * zoom)),
+        ),
+    );
+    const gridSize = baseGridSize * multiplier;
     const startX = Math.floor(viewport.x / gridSize) * gridSize;
     const endX = viewport.x + viewport.width;
     const startY = Math.floor(viewport.y / gridSize) * gridSize;
@@ -124,29 +211,29 @@ export class WorkshopCanvasManagerService {
     ctx.strokeStyle = canvasColor('--workshop-grid-color');
     ctx.lineWidth = 1 / zoom;
 
+    ctx.beginPath();
     for (let x = startX; x <= endX; x += gridSize) {
-      ctx.beginPath();
       ctx.moveTo(x, viewport.y);
       ctx.lineTo(x, endY);
-      ctx.stroke();
     }
 
     for (let y = startY; y <= endY; y += gridSize) {
-      ctx.beginPath();
       ctx.moveTo(viewport.x, y);
       ctx.lineTo(endX, y);
-      ctx.stroke();
     }
+    ctx.stroke();
   }
 
   /** Планирует перерисовку на ближайшем кадре браузера. */
   requestRedraw() {
+    if (this.#destroyed) return;
     this.#dirtyForRedraw = true;
 
     if (this.#frameScheduled) return;
     this.#frameScheduled = true;
 
-    requestAnimationFrame(() => {
+    this.#frameId = requestAnimationFrame(() => {
+      this.#frameId = null;
       this.#frameScheduled = false;
 
       if (!this.#dirtyForRedraw) return;
@@ -159,7 +246,7 @@ export class WorkshopCanvasManagerService {
   /** Создаёт поток горячих клавиш для отмены, повтора и удаления объектов. */
   listenKeyEvents() {
     return fromEvent<KeyboardEvent, void>(document.body, 'keydown', (e) => {
-      if (this.#mode.isReadOnly()) return;
+      if (this.#mode.isReadOnly() || this.#mode.isBusy()) return;
       if (
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement ||
@@ -178,296 +265,6 @@ export class WorkshopCanvasManagerService {
     });
   }
 
-  // #drawGraph(
-  //   mainCtx: CanvasRenderingContext2D,
-  //   rootNode: GraphNode,
-  //   viewport: Bounds,
-  //   zoom: number,
-  //   canvasWidth: number,
-  //   canvasHeight: number,
-  // ) {
-  //   const sortedChildren = [...rootNode.children].sort(
-  //     (a, b) => a.zIndex - b.zIndex,
-  //   );
-  //
-  //   for (const node of sortedChildren) {
-  //     if (!node.visible) continue;
-  //
-  //     if (node.type === NodesTypes.LAYER) {
-  //       this.#renderLayer(
-  //         mainCtx,
-  //         node as LayerNode,
-  //         viewport,
-  //         zoom,
-  //         canvasWidth,
-  //         canvasHeight,
-  //       );
-  //     } else {
-  //       this.#drawNodeDirect(mainCtx, node, viewport);
-  //     }
-  //   }
-  // }
-
-  // метод для использования offscreen canvas при панорамировании/зуме
-  // #renderLayer(
-  //   mainCtx: CanvasRenderingContext2D,
-  //   layer: LayerNode,
-  //   viewport: Bounds, // world-viewport
-  //   zoom: number,
-  //   canvasWidth: number,
-  //   canvasHeight: number,
-  // ) {
-  //   const key = `${canvasWidth}:${canvasHeight}`; // без камеры/zoom
-  //   const offscreen = this.#ensureLayerOffscreen(layer, canvasWidth, canvasHeight);
-  //   const offscreenCtx = layer.offscreenCtx;
-  //   if (!offscreenCtx) return;
-  //
-  //   if (layer.isDirty || layer.offscreenKey !== key) {
-  //     offscreenCtx.setTransform(1, 0, 0, 1, 0, 0);
-  //     offscreenCtx.clearRect(0, 0, canvasWidth, canvasHeight);
-  //
-  //     // ВАЖНО: здесь НЕ применяем camera/zoom
-  //     const sortedChildren = [...layer.children].sort((a, b) => a.zIndex - b.zIndex);
-  //     for (const child of sortedChildren) {
-  //       if (!child.visible) continue;
-  //       // Куллинг по world-viewport
-  //       this.#drawNodeDirect(offscreenCtx, child, viewport);
-  //     }
-  //
-  //     layer.isDirty = false;
-  //     layer.offscreenKey = key;
-  //   }
-  //
-  //   // Применяем камеру/zoom при копировании
-  //   mainCtx.save();
-  //   mainCtx.setTransform(1, 0, 0, 1, 0, 0);
-  //   mainCtx.translate(-this.#workshopCoordsService.cameraX, -this.#workshopCoordsService.cameraY);
-  //   mainCtx.scale(zoom, zoom);
-  //   mainCtx.drawImage(offscreen as CanvasImageSource, 0, 0);
-  //   mainCtx.restore();
-  // }
-
-  // метод для НЕ использования offscreen canvas при панорамировании/зуме
-  // #renderLayer(
-  //   mainCtx: CanvasRenderingContext2D,
-  //   layer: LayerNode,
-  //   viewport: Bounds,
-  //   zoom: number,
-  //   canvasWidth: number,
-  //   canvasHeight: number,
-  // ) {
-  //   if (this.useOffscreen()) {
-  //     const key = `${canvasWidth}:${canvasHeight}`; // без камеры/zoom
-  //     const offscreen = this.#ensureLayerOffscreen(
-  //       layer,
-  //       canvasWidth,
-  //       canvasHeight,
-  //     );
-  //     const offscreenCtx = layer.offscreenCtx;
-  //     if (!offscreenCtx) return;
-  //
-  //     if (layer.isDirty || layer.offscreenKey !== key) {
-  //       offscreenCtx.setTransform(1, 0, 0, 1, 0, 0);
-  //       offscreenCtx.clearRect(0, 0, canvasWidth, canvasHeight);
-  //
-  //       // ВАЖНО: здесь НЕ применяем camera/zoom
-  //       const sortedChildren = [...layer.children].sort(
-  //         (a, b) => a.zIndex - b.zIndex,
-  //       );
-  //       for (const child of sortedChildren) {
-  //         if (!child.visible) continue;
-  //         // Куллинг по world-viewport
-  //         this.#drawNodeDirect(offscreenCtx, child, viewport);
-  //       }
-  //
-  //       layer.isDirty = false;
-  //       layer.offscreenKey = key;
-  //     }
-  //
-  //     // Применяем камеру/zoom при копировании
-  //     mainCtx.save();
-  //     mainCtx.setTransform(1, 0, 0, 1, 0, 0);
-  //     mainCtx.translate(
-  //       -this.#workshopCoordsService.cameraX,
-  //       -this.#workshopCoordsService.cameraY,
-  //     );
-  //     mainCtx.scale(zoom, zoom);
-  //     mainCtx.drawImage(offscreen as CanvasImageSource, 0, 0);
-  //     mainCtx.restore();
-  //     return;
-  //   }
-  //
-  //   // ключ для использования offscreen canvas при панорамировании/зуме
-  //   // const key = `${viewport.x}:${viewport.y}:${viewport.width}:${viewport.height}:${zoom}:${canvasWidth}:${canvasHeight}`;
-  //   // метод для НЕ использования offscreen canvas при панорамировании/зуме
-  //   const key = `${viewport.x}:${viewport.y}:${viewport.width}:${viewport.height}:${zoom}:${canvasWidth}:${canvasHeight}`;
-  //   const offscreen = this.#ensureLayerOffscreen(
-  //     layer,
-  //     canvasWidth,
-  //     canvasHeight,
-  //   );
-  //   const offscreenCtx = layer.offscreenCtx;
-  //
-  //   if (!offscreenCtx) return;
-  //
-  //   if (layer.isDirty || layer.offscreenKey !== key) {
-  //     offscreenCtx.setTransform(1, 0, 0, 1, 0, 0);
-  //     offscreenCtx.clearRect(0, 0, canvasWidth, canvasHeight);
-  //     offscreenCtx.translate(
-  //       -this.#workshopCoordsService.cameraX,
-  //       -this.#workshopCoordsService.cameraY,
-  //     );
-  //     offscreenCtx.scale(zoom, zoom);
-  //
-  //     const sortedChildren = [...layer.children].sort(
-  //       (a, b) => a.zIndex - b.zIndex,
-  //     );
-  //     for (const child of sortedChildren) {
-  //       if (!child.visible) continue;
-  //       this.#drawNodeDirect(offscreenCtx, child, viewport);
-  //     }
-  //
-  //     layer.isDirty = false;
-  //     layer.offscreenKey = key;
-  //   }
-  //
-  //   // Offscreen already contains camera/zoom transformed pixels.
-  //   // Draw it in screen space to avoid double transform on pan/zoom.
-  //   mainCtx.save();
-  //   mainCtx.setTransform(1, 0, 0, 1, 0, 0);
-  //   mainCtx.drawImage(offscreen as CanvasImageSource, 0, 0);
-  //   mainCtx.restore();
-  // }
-
-  // #ensureLayerOffscreen(layer: LayerNode, width: number, height: number) {
-  //   if (layer.offscreen && layer.offscreenCtx) {
-  //     if (layer.offscreen instanceof HTMLCanvasElement) {
-  //       if (
-  //         layer.offscreen.width !== width ||
-  //         layer.offscreen.height !== height
-  //       ) {
-  //         layer.offscreen.width = width;
-  //         layer.offscreen.height = height;
-  //         layer.isDirty = true;
-  //       }
-  //     } else if (
-  //       layer.offscreen.width !== width ||
-  //       layer.offscreen.height !== height
-  //     ) {
-  //       layer.offscreen = new OffscreenCanvas(width, height);
-  //       layer.offscreenCtx = layer.offscreen.getContext('2d');
-  //       layer.isDirty = true;
-  //     }
-  //
-  //     return layer.offscreen;
-  //   }
-  //
-  //   if (typeof OffscreenCanvas !== 'undefined') {
-  //     layer.offscreen = new OffscreenCanvas(width, height);
-  //     layer.offscreenCtx = layer.offscreen.getContext('2d');
-  //     return layer.offscreen;
-  //   }
-  //
-  //   const fallbackCanvas = document.createElement('canvas');
-  //   fallbackCanvas.width = width;
-  //   fallbackCanvas.height = height;
-  //   layer.offscreen = fallbackCanvas;
-  //   layer.offscreenCtx = fallbackCanvas.getContext('2d');
-  //   return layer.offscreen;
-  // }
-
-  // метод для НЕ использования offscreen canvas при панорамировании/зуме
-  // добавляет куллинг
-  // #drawNodeDirect(
-  //   ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
-  //   node: GraphNode,
-  //   viewport: Bounds,
-  // ) {
-  //   if (node.type === NodesTypes.SHAPE) {
-  //     const shape = (node as ShapeNode).shape;
-  //     if (
-  //       this.#workshopCoordsService.zoom < (shape.minZoom ?? 0) ||
-  //       this.#workshopCoordsService.zoom >
-  //         (shape.maxZoom ?? Number.POSITIVE_INFINITY)
-  //     ) {
-  //       this.stats_culledNodesLastFrame++;
-  //       return;
-  //     }
-  //   }
-  //
-  //   if (this.useOffscreen()) {
-  //     if (!node.visible) return;
-  //
-  //     if (node.type === NodesTypes.SHAPE) {
-  //       const shapeNode = node as ShapeNode;
-  //       // БЕЗ куллинга: всегда рисуем
-  //       shapeNode.shape.render(ctx as CanvasRenderingContext2D);
-  //       return;
-  //     }
-  //
-  //     const sortedChildren = [...node.children].sort(
-  //       (a, b) => a.zIndex - b.zIndex,
-  //     );
-  //     for (const child of sortedChildren) {
-  //       this.#drawNodeDirect(ctx, child, viewport);
-  //     }
-  //     return;
-  //   }
-  //
-  //   this.stats_totalNodesLastFrame++;
-  //
-  //   if (!node.visible) return;
-  //
-  //   if (node.type === NodesTypes.SHAPE) {
-  //     const shapeNode = node as ShapeNode;
-  //     if (this.#intersects(shapeNode.shape.getBounds(), viewport)) {
-  //       this.stats_renderedNodesLastFrame++;
-  //       shapeNode.shape.render(ctx as CanvasRenderingContext2D);
-  //     } else {
-  //       this.stats_culledNodesLastFrame++;
-  //     }
-  //     return;
-  //   }
-  //
-  //   const sortedChildren = [...node.children].sort(
-  //     (a, b) => a.zIndex - b.zIndex,
-  //   );
-  //   for (const child of sortedChildren) {
-  //     this.#drawNodeDirect(ctx, child, viewport);
-  //   }
-  // }
-
-  // метод для использования offscreen canvas при панорамировании/зуме
-  // убирает куллинг
-  // #drawNodeDirect(
-  //   ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
-  //   node: GraphNode,
-  //   _viewport: Bounds, // пока не используем
-  // ) {
-  //   if (!node.visible) return;
-  //
-  //   if (node.type === NodesTypes.SHAPE) {
-  //     const shapeNode = node as ShapeNode;
-  //     // БЕЗ куллинга: всегда рисуем
-  //     shapeNode.shape.render(ctx as CanvasRenderingContext2D);
-  //     return;
-  //   }
-  //
-  //   const sortedChildren = [...node.children].sort((a, b) => a.zIndex - b.zIndex);
-  //   for (const child of sortedChildren) {
-  //     this.#drawNodeDirect(ctx, child, _viewport);
-  //   }
-  // }
-
-  // #intersects(a: Bounds, b: Bounds): boolean {
-  //   return !(
-  //     a.x + a.width < b.x ||
-  //     a.x > b.x + b.width ||
-  //     a.y + a.height < b.y ||
-  //     a.y > b.y + b.height
-  //   );
-  // }
-
   /** Возвращает читаемый шаг сетки для заданного масштаба. */
   #gridSizeForZoom(zoom: number) {
     if (zoom < 0.2) return 2000;
@@ -478,7 +275,7 @@ export class WorkshopCanvasManagerService {
 
   /** Рисует рамку и маркеры вокруг выбранных фигур. */
   #drawSelection() {
-    const bounds = this.#workshopShapesService.getSelectionBounds();
+    const bounds = this.#selectionBounds();
     if (!bounds) return;
 
     const ctx = this.#workshopCanvasService.ctx;

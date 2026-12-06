@@ -8,6 +8,7 @@ export interface WorkshopSceneDraft {
   accountId: number;
   mapId: number;
   baseRevision: number;
+  replaceScene?: boolean;
   rootId?: string;
   sourceMapId?: number;
   sourceRevision?: number;

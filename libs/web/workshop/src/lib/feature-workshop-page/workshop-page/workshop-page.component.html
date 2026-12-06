@@ -1,10 +1,12 @@
 <ng-container *wmTranslations>
-  <wm-workshop-header [attr.inert]="isReady() ? null : ''"></wm-workshop-header>
+  <wm-workshop-header
+    [attr.inert]="isReady() && !busy() ? null : ''"
+  ></wm-workshop-header>
 
   <div
     class="workshop__body"
     [class.workshop__body--viewer]="isReadOnly()"
-    [attr.inert]="isReady() ? null : ''"
+    [attr.inert]="isReady() && !busy() ? null : ''"
   >
     @if (!isReadOnly()) {
       <wm-workshop-left-sidebar

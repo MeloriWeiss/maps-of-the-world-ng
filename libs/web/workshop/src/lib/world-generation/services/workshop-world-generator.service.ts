@@ -1,6 +1,7 @@
-import { inject, Injectable } from '@angular/core';
+import { DestroyRef, inject, Injectable } from '@angular/core';
 import {
   WorldGenerationConfig,
+  worldTextureVariants,
   WorldTextureAssignment,
   WorldTextureRole,
 } from '@wm/shared/workshop';
@@ -19,18 +20,30 @@ import { WorkshopCanvasManagerService } from '../../services/workshop-canvas-man
 import { WorkshopModeService } from '../../services/workshop-mode.service';
 import { generateWorldGeography } from '../utils/world-geography';
 import { generateWorldSettlements } from '../utils/world-settlements';
-import { WORLD_DETAIL } from '../consts/world-generation';
+import {
+  worldSurfaceRuns,
+  worldMarkerPlacements,
+} from '../utils/world-texture-placement';
+import { hashSeed } from '../../services/utils/seeded-random';
 import { editorShapeRenderContext } from '../../rendering/shape-render-context';
 import type { GeneratedWorldSummary } from '../../interfaces/workshop-world-generator';
 
 /** Преобразует независимую географию в редактируемые объекты Workshop. */
 @Injectable()
 export class WorkshopWorldGeneratorService {
+  readonly #destroyRef = inject(DestroyRef);
+  #destroyed = false;
   #storage = inject(WorkshopSceneGraphStorageService);
   #history = inject(WorkshopShapesService);
   #panning = inject(WorkshopPanningService);
   #canvas = inject(WorkshopCanvasManagerService);
   #mode = inject(WorkshopModeService);
+
+  constructor() {
+    this.#destroyRef.onDestroy(() => {
+      this.#destroyed = true;
+    });
+  }
 
   /** Предпросмотр не читает и не изменяет открытую сцену. */
   preview(config: WorldGenerationConfig): WorldGenerationPreview {
@@ -41,8 +54,8 @@ export class WorkshopWorldGeneratorService {
   }
 
   /**
-   * Подготавливает изображения до изменения сцены и добавляет мир одной операцией.
-   * Существующие объекты сохраняются; невыбранные текстуры заменяются условными цветами.
+   * Подготавливает мир и изображения до замены содержимого сцены.
+   * При ошибке подготовки прежняя карта сохраняется; невыбранные текстуры заменяются условными цветами.
    */
   async apply(preview: WorldGenerationPreview): Promise<GeneratedWorldSummary> {
     if (this.#mode.isReadOnly())
@@ -53,52 +66,80 @@ export class WorkshopWorldGeneratorService {
     const height = cell * geography.rows;
     const layer = new LayerNode({ name: `Мир · ${config.seed}` });
     const shapes: Shape[] = [];
-    const water = config.textures.water;
+    const water = worldTextureVariants(config.textures.water);
+    const land = worldTextureVariants(config.textures.land);
+    const waterSeed = hashSeed(`${config.seed}:textures:water`);
+    const landSeed = hashSeed(`${config.seed}:textures:land`);
     for (let row = 0; row < geography.rows; row++) {
-      shapes.push(
-        this.#surface('water', water, 0, row * cell, config.width, cell),
-      );
+      for (const run of worldSurfaceRuns(
+        { x: 0, y: row, length: geography.columns },
+        water,
+        waterSeed,
+      )) {
+        shapes.push(
+          this.#surface(
+            'water',
+            run.texture,
+            run.x * cell,
+            row * cell,
+            run.length * cell,
+            cell,
+          ),
+        );
+      }
     }
     for (const run of geography.land) {
-      shapes.push(
-        this.#surface(
-          'land',
-          config.textures.land,
-          run.x * cell,
-          run.y * cell,
-          run.length * cell,
-          cell,
-        ),
-      );
+      for (const segment of worldSurfaceRuns(run, land, landSeed)) {
+        shapes.push(
+          this.#surface(
+            'land',
+            segment.texture,
+            segment.x * cell,
+            segment.y * cell,
+            segment.length * cell,
+            cell,
+          ),
+        );
+      }
     }
     for (const role of ['forest', 'mountain'] as const) {
-      const assignment = config.textures[role];
+      const variants = worldTextureVariants(config.textures[role]);
       const markers = geography.markers.filter(
         (marker) => marker.role === role,
       );
-      if (assignment && markers.length) {
-        shapes.push(
-          new StampShape({
-            name: role === 'forest' ? 'Леса' : 'Горы',
-            textureId: assignment.textureId,
-            textureUrl: this.#textureUrl(assignment.textureId),
-            opacity: 1,
-            strokeWidth: 0,
-            strokeColor: `--world-${role}-color`,
-            instances: markers.map((marker) => ({
-              x: marker.x * cell,
-              y: marker.y * cell,
-              width: assignment.scale * marker.size,
-              height: assignment.scale * marker.size * assignment.aspectRatio,
-              rotation: 0,
-            })),
-          }),
-        );
+      if (variants.length && markers.length) {
+        const seed = hashSeed(`${config.seed}:textures:${role}`);
+        const placements = worldMarkerPlacements(markers, variants, seed);
+        for (const { texture: assignment, marker } of placements) {
+          shapes.push(
+            new StampShape({
+              name: role === 'forest' ? 'Дерево' : 'Гора',
+              mapObjectType: role,
+              textureId: assignment.textureId,
+              textureUrl: this.#textureUrl(assignment.textureId),
+              opacity: 1,
+              strokeWidth: 0,
+              strokeColor: `--world-${role}-color`,
+              instances: [
+                {
+                  x: marker.x * cell,
+                  y: marker.y * cell,
+                  width: assignment.scale * marker.size,
+                  height:
+                    assignment.scale * marker.size * assignment.aspectRatio,
+                  rotation: 0,
+                },
+              ],
+            }),
+          );
+        }
         continue;
       }
       for (const marker of markers) {
         shapes.push(
           new RectangleShape({
+            name: role === 'forest' ? 'Дерево' : 'Гора',
+            mapObjectType: role,
             x: marker.x * cell - cell / 4,
             y: marker.y * cell - cell / 4,
             width: cell / 2,
@@ -111,17 +152,10 @@ export class WorkshopWorldGeneratorService {
         );
       }
     }
-    // По одному запросу подготовки на изображение, а не на каждый мазок.
-    if (config.algorithmVersion === 2) {
-      for (const shape of shapes) {
-        if (shape instanceof StampShape || shape instanceof RectangleShape) {
-          shape.minZoom = WORLD_DETAIL.cityScreenWidth / config.width;
-        }
-      }
-    }
+    // Независимые объекты используют общую автоматическую детализацию по экранному размеру.
     const generatedLayers = [
       { layer, shapes },
-      ...(config.algorithmVersion === 2
+      ...(config.algorithmVersion >= 2
         ? generateWorldSettlements(config, geography).map((detail) => ({
             layer: new LayerNode({ name: `${detail.name} · ${config.seed}` }),
             shapes: detail.shapes,
@@ -134,6 +168,7 @@ export class WorkshopWorldGeneratorService {
         sources.set(shape.textureId, shape);
     }
     await Promise.all([...sources.values()].map((shape) => shape.whenReady()));
+    if (this.#destroyed) throw new Error('Редактор закрыт');
     for (const id of sources.keys()) {
       if (
         !editorShapeRenderContext.images.source(
@@ -150,6 +185,10 @@ export class WorkshopWorldGeneratorService {
       throw new Error('Открытая карта изменилась');
 
     this.#history.endOperation();
+    await this.#canvas.clearUserContent();
+    if (this.#destroyed) throw new Error('Редактор закрыт');
+    this.#history.resetHistory();
+    const destinationRoot = this.#storage.nodesRoot();
     this.#history.beginOperation();
     const firstZIndex =
       Math.max(
@@ -158,7 +197,7 @@ export class WorkshopWorldGeneratorService {
       ) + 1;
     generatedLayers.forEach((generated, layerIndex) => {
       generated.layer.zIndex = firstZIndex + layerIndex;
-      targetRoot.addChild(generated.layer);
+      destinationRoot.addChild(generated.layer);
       this.#storage.nodes.set(generated.layer.id, generated.layer);
       generated.shapes.forEach((shape, index) => {
         shape.layerId = generated.layer.id;

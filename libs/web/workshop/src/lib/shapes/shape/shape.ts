@@ -1,5 +1,6 @@
 import { BaseShape, CreateBaseShape } from './shape.interface';
 import { Bounds, Point } from '../../interfaces';
+import { WORKSHOP_RENDERING } from '../../consts/workshop-rendering';
 import {
   editorShapeRenderContext,
   ShapeRenderContext,
@@ -15,6 +16,20 @@ export abstract class BaseShapeShape implements BaseShape {
   ): void;
   abstract clickOn(point: Point): boolean;
   abstract getBounds(context?: ShapeRenderContext): Bounds;
+
+  /**
+   * Автоматическая детализация пользовательских и сгенерированных фигур.
+   * Учитывает ограничения автора и экранную протяжённость: длинная тонкая линия
+   * не исчезает из-за малой площади. Готовые границы передаются индексом без пересчёта.
+   */
+  isVisibleAtZoom(zoom: number, bounds: Bounds = this.getBounds()) {
+    return (
+      zoom >= this.minZoom &&
+      zoom <= this.maxZoom &&
+      Math.max(bounds.width, bounds.height) * zoom >=
+        WORKSHOP_RENDERING.minShapePixels
+    );
+  }
 
   render(
     ctx: CanvasRenderingContext2D,
@@ -121,6 +136,9 @@ export abstract class BaseShapeShape implements BaseShape {
 
   constructor(params: CreateBaseShape, defaultName = 'Фигура') {
     this.name = params.name ?? defaultName;
+    this.minZoom = params.minZoom ?? 0;
+    this.maxZoom = params.maxZoom ?? Number.POSITIVE_INFINITY;
+    this.mapObjectType = params.mapObjectType;
     this.strokeColor = params.strokeColor;
     this.opacity = params.opacity;
     this.strokeWidth = params.strokeWidth;

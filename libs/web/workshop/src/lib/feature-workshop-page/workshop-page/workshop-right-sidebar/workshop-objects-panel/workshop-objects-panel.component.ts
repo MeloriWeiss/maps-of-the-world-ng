@@ -76,21 +76,19 @@ export class WorkshopObjectsPanelComponent {
   #remoteRequestId = 0;
   #pendingFocusId = signal<string | null>(null);
   readonly tooWide = computed(() => {
-    this.#coords.viewportVersion();
-
-    const bounds = this.#coords.worldViewport;
+    const { bounds } = this.#coords.settledViewport();
     return (
       bounds.width > mapChunkSize * 64 || bounds.height > mapChunkSize * 64
     );
   });
   readonly objects = computed<LocalObject[]>(() => {
     this.#storage.graphVersion();
-    this.#coords.viewportVersion();
+    const { bounds, zoom } = this.#coords.settledViewport();
 
     return collectVisibleObjects(
       this.#storage.nodesRoot(),
-      this.#coords.worldViewport,
-      this.#coords.zoom,
+      bounds,
+      zoom,
       this.kind(),
       this.query(),
     );
@@ -110,7 +108,10 @@ export class WorkshopObjectsPanelComponent {
       (item) => item.node.id === this.expanded(),
     );
 
-    return collectVisibleStampInstances(item, this.#coords.worldViewport);
+    return collectVisibleStampInstances(
+      item,
+      this.#coords.settledViewport().bounds,
+    );
   });
 
   constructor() {

@@ -10,6 +10,7 @@ import {
   IsUUID,
   Max,
   MaxLength,
+  Matches,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -31,6 +32,18 @@ export class SceneViewportQueryDto {
   @IsOptional() @IsString() @MaxLength(256) cursor?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit = 64;
   @IsOptional() @IsIn(['true']) includeBody?: 'true';
+  /** Страницы текущей ревизии, тела которых клиент удерживает на время запроса. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(4096)
+  @Matches(/^-?\d+:-?\d+:\d+(,-?\d+:-?\d+:\d+){0,63}$/)
+  cachedPages?: string;
+}
+
+/** Выборка индексированной геометрии; размер пакета ограничивает сервер. */
+export class SceneGeometryQueryDto extends SceneViewportQueryDto {
+  @Type(() => Number) @IsNumber() @Min(0.000000001) @Max(1000000) zoom!: number;
+  @IsOptional() @IsString() @MaxLength(4096) knownParts?: string;
 }
 
 /** Координаты тайла превью и версия сцены для проверки актуальности. */
@@ -103,6 +116,8 @@ export class SceneContainerChangeDto {
 
 /** Данные публикации подготовленного коммита сцены. */
 export class PublishSceneCommitDto {
+  /** Заменяет содержимое только принадлежащей пользователю карты в ожидаемой ревизии. */
+  @IsOptional() @IsBoolean() replaceScene?: boolean;
   @IsString() @MaxLength(8_000) header!: string;
   @IsArray()
   @ValidateNested({ each: true })

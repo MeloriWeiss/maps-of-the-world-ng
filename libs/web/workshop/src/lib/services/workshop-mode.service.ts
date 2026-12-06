@@ -4,4 +4,6 @@ import { Injectable, signal } from '@angular/core';
 @Injectable()
 export class WorkshopModeService {
   readonly isReadOnly = signal(false);
+  /** Блокирует изменения сцены во время загрузки, генерации и сохранения. */
+  readonly isBusy = signal(false);
 }

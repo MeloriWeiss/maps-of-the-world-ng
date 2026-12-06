@@ -4,6 +4,8 @@ import { WorkshopSceneGraphStorageService } from './workshop-scene-graph-storage
 import { WorkshopSceneGraphService } from './workshop-scene-graph.service';
 import { ShapeNode } from '../nodes';
 import { Bounds } from '../interfaces';
+import type { SerializedChunkShape } from '../interfaces/workshop-scene-graph-storage';
+import { shapeRecordMutation } from './utils/shape-record-mutation';
 import {
   applySceneMutation,
   createSceneMutation,
@@ -17,6 +19,7 @@ export class WorkshopShapesService {
   #redo: SceneMutation[] = [];
   #before: string | null = null;
   #beforeBounds: Map<string, Bounds> | null = null;
+  #shapeBefore: SerializedChunkShape[] | null = null;
   readonly canUndo = signal(false);
   readonly canRedo = signal(false);
 
@@ -28,14 +31,33 @@ export class WorkshopShapesService {
 
   /** Запоминает исходное состояние перед группой изменений сцены. */
   beginOperation() {
-    if (this.#before !== null) return;
+    if (this.#before !== null || this.#shapeBefore !== null) return;
 
     this.#before = this.#sceneGraphStorageService.exportSnapshot();
     this.#beforeBounds = this.#captureBounds();
   }
 
+  /** Копирует геометрию и узлы только перемещаемых фигур, не сериализуя остальную карту. */
+  beginShapesOperation(shapes: readonly Shape[]) {
+    if (this.#before !== null || this.#shapeBefore !== null) return;
+    const ids = new Set(shapes.map((shape) => shape.id));
+    this.#shapeBefore = structuredClone(
+      this.#sceneGraphStorageService.exportShapeRecords(ids),
+    );
+  }
+
   /** Фиксирует изменения сцены в истории отмены и очищает историю повтора. */
   endOperation() {
+    if (this.#shapeBefore !== null) {
+      const before = this.#shapeBefore;
+      this.#shapeBefore = null;
+      const ids = new Set(before.map((record) => record.shape.id));
+      const after = structuredClone(
+        this.#sceneGraphStorageService.exportShapeRecords(ids),
+      );
+      this.#recordMutation(shapeRecordMutation(before, after));
+      return;
+    }
     const before = this.#before;
     this.#before = null;
     const beforeBounds = this.#beforeBounds;
@@ -51,6 +73,11 @@ export class WorkshopShapesService {
       beforeBounds ?? new Map(),
       this.#captureBounds(),
     );
+    this.#recordMutation(mutation);
+  }
+
+  /** Общая фиксация локальной и полной операции в истории и журнале сохранения. */
+  #recordMutation(mutation: SceneMutation) {
     if (!mutation.shapes.length && !mutation.nodes.length) return;
 
     this.#undo.push(mutation);
@@ -115,6 +142,7 @@ export class WorkshopShapesService {
 
   /** Очищает историю отмены и повтора и сбрасывает состояние операции. */
   resetHistory() {
+    this.#shapeBefore = null;
     this.#undo = [];
     this.#redo = [];
     this.#before = null;
@@ -149,9 +177,7 @@ export class WorkshopShapesService {
 
   /** Возвращает видимые фигуры, исключая заблокированные родительскими узлами. */
   getVisibleShapes() {
-    return this.#sceneGraphService
-      .getVisibleShapes()
-      .filter((shape) => !this.#isShapeLocked(shape.id));
+    return this.#sceneGraphService.getSelectableShapes();
   }
 
   /** Проверяет, заблокирована ли фигура одним из родительских контейнеров. */
@@ -169,11 +195,13 @@ export class WorkshopShapesService {
 
   /** Снимает выделение со всех выбранных фигур и помечает их изменёнными. */
   clearSelection() {
+    const changed: Shape[] = [];
     for (const shape of this.#sceneGraphStorageService.shapes.values()) {
       if (!shape.selected) continue;
       shape.selected = false;
-      this.#sceneGraphService.markShapeDirty(shape);
+      changed.push(shape);
     }
+    this.#sceneGraphService.markShapesDirty(changed);
     this.selectedShapes.set([]);
   }
 
@@ -210,12 +238,16 @@ export class WorkshopShapesService {
     };
   }
 
-  /** Изменяет размер и положение выбранных фигур между двумя прямоугольниками. */
-  transformSelectedShapes(from: Bounds, to: Bounds) {
+  /**
+   * Изменяет размер и положение выбранных фигур между двумя прямоугольниками.
+   * При обновлении быстрого слоя notifyGraph отключается; вызывающий код должен
+   * пометить фигуры изменёнными один раз после завершения преобразования.
+   */
+  transformSelectedShapes(from: Bounds, to: Bounds, notifyGraph = true) {
     for (const shape of this.selectedShapes()) {
       shape.transform(from, to);
-      this.markShapeDirty(shape);
     }
+    if (notifyGraph) this.markShapesDirty(this.selectedShapes());
   }
 
   /** Применяет изменения фигуры, если она не заблокирована. */
@@ -229,6 +261,11 @@ export class WorkshopShapesService {
   /** Помечает фигуру изменённой для обновления её слоя и сцены. */
   markShapeDirty(shape: Shape) {
     this.#sceneGraphService.markShapeDirty(shape);
+  }
+
+  /** Обновляет представление набора фигур без отдельного обхода графа для каждой. */
+  markShapesDirty(shapes: Iterable<Shape>) {
+    this.#sceneGraphService.markShapesDirty(shapes);
   }
 
   /** Удаляет выбранные и незаблокированные фигуры и фиксирует операцию. */

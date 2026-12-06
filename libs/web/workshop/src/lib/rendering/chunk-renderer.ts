@@ -1,126 +1,370 @@
+import { WORKSHOP_RENDERING } from '../consts/workshop-rendering';
+import type { WorldBounds } from '@wm/shared/workshop';
+import type {
+  RenderTile,
+  SceneRenderRequest,
+} from '../interfaces/workshop-rendering';
+import { RasterTileCache } from './raster-tile-cache';
+import { RasterTileBuilder } from './raster-tile-builder';
+import { RenderTaskQueue } from './render-task-queue';
+import { SceneRenderIndex } from './scene-render-index';
 import {
-  intersectsBounds,
-  mapChunkSize,
-  WorldBounds,
-} from '@wm/shared/workshop';
-import { GraphNode, ShapeNode } from '../nodes';
-import { Shape } from '../shapes';
+  ShapeInteractionLayer,
+  shapeInteractionBounds,
+} from './shape-interaction-layer';
+import { SceneRegionRenderer } from './scene-region-renderer';
+import type { GraphNode } from '../nodes';
+import type { Shape } from '../shapes';
+import { renderTileKey } from './render-tile-key';
 
-interface Tile {
-  canvas: HTMLCanvasElement;
-}
-
-/** Временный растровый кэш; исходными данными остаются геометрия и ресурсы объектов. */
+/**
+ * Собирает кадр только из готовых изображений. Движение камеры не обходит фигуры.
+ * Индекс, проверка готовности геометрии и растеризация выполняются очередью с запасом
+ * за экраном. Панорамирование внутри набора тайлов не прерывает подготовку;
+ * уточнение после смены масштаба начинается после паузы камеры.
+ */
 export class ChunkRenderer {
-  #version = -1;
-  #rasterVersion = -1;
-  #ordered: Shape[] = [];
-  #order = new Map<Shape, number>();
-  #spatial = new Map<string, Shape[]>();
-  #largeShapes: Shape[] = [];
-  #tiles = new Map<string, Tile>();
-  #maxTiles = 96;
+  #cache = new RasterTileCache();
+  #index = new SceneRenderIndex();
+  #builder = new RasterTileBuilder(this.#index);
+  #queue = new RenderTaskQueue();
+  #rootId = '';
+  #indexedVersion = -1;
+  #viewportKey = '';
+  #requestKey = '';
+  #refreshVersion = 0;
+  #cameraIdleUntil = 0;
+  #zoom: number | null = null;
+  #viewportTimer: ReturnType<typeof setTimeout> | null = null;
+  #interaction: ShapeInteractionLayer | null = null;
+  #interactionRasterVersion = 0;
+  #overviewMasks: WorldBounds[] = [];
+  #interactionRoot: GraphNode | null = null;
 
-  render(
-    ctx: CanvasRenderingContext2D,
+  /** Фиксирует фон до первого изменения фигур и приостанавливает порционную растеризацию. */
+  beginInteraction(
     root: GraphNode,
+    shapes: readonly Shape[],
     viewport: WorldBounds,
     zoom: number,
-    version: number,
     rasterVersion: number,
-    drawOverview: (bounds: WorldBounds) => boolean,
-    ready: (bounds: WorldBounds) => boolean,
-    schedule: () => void,
+    drawOverview: (ctx: CanvasRenderingContext2D) => void,
   ) {
-    if (this.#rasterVersion !== rasterVersion) {
-      this.#rasterVersion = rasterVersion;
-      this.#tiles.clear();
-    }
-    if (this.#version !== version) {
-      this.#version = version;
-      this.#ordered = [];
-      this.#order.clear();
-      this.#spatial.clear();
-      this.#largeShapes = [];
-      const visit = (node: GraphNode) => {
-        if (!node.visible) return;
-        if (node instanceof ShapeNode) {
-          this.#order.set(node.shape, this.#ordered.length);
-          this.#ordered.push(node.shape);
-          return;
-        }
-        for (const child of [...node.children].sort(
-          (a, b) => a.zIndex - b.zIndex,
-        ))
-          visit(child);
-      };
-      visit(root);
-      for (const shape of this.#ordered) {
-        const bounds = shape.getBounds();
-        const left = Math.floor(bounds.x / mapChunkSize),
-          top = Math.floor(bounds.y / mapChunkSize);
-        const right = Math.floor((bounds.x + bounds.width) / mapChunkSize),
-          bottom = Math.floor((bounds.y + bounds.height) / mapChunkSize);
-        if ((right - left + 1) * (bottom - top + 1) > 64) {
-          this.#largeShapes.push(shape);
-          continue;
-        }
-        for (let y = top; y <= bottom; y++)
-          for (let x = left; x <= right; x++) {
-            const key = `${x}:${y}`,
-              bucket = this.#spatial.get(key) ?? [];
-            bucket.push(shape);
-            this.#spatial.set(key, bucket);
+    this.#queue.cancel();
+    if (this.#viewportTimer !== null) clearTimeout(this.#viewportTimer);
+    this.#viewportTimer = null;
+    const previous = this.#interaction;
+    const originalAreas = shapes.map((shape) =>
+      shapeInteractionBounds(shape, zoom),
+    );
+    const background = new SceneRegionRenderer(
+      root,
+      originalAreas,
+      new Set(shapes.map((shape) => shape.id)),
+    );
+    this.#interaction = null;
+    try {
+      this.#interaction = new ShapeInteractionLayer(
+        shapes,
+        viewport,
+        zoom,
+        originalAreas,
+        (ctx) => {
+          if (root.id === this.#rootId && previous?.matches(viewport, zoom)) {
+            previous.draw(ctx);
+            return;
           }
-      }
+          this.#drawOverview(ctx, viewport, () => drawOverview(ctx));
+          for (const tile of this.#cache.visible(viewport, zoom, rasterVersion))
+            this.#drawTile(ctx, tile);
+        },
+        (ctx) => background.draw(ctx, viewport, zoom),
+      );
+    } finally {
+      previous?.destroy();
     }
-    const level = Math.ceil(Math.log2(Math.max(zoom, 0.001)));
-    const scale = 2 ** level;
-    const size = 512 / scale;
-    const startX = Math.floor(viewport.x / size),
-      endX = Math.floor((viewport.x + viewport.width) / size);
-    const startY = Math.floor(viewport.y / size),
-      endY = Math.floor((viewport.y + viewport.height) / size);
-    const start = performance.now();
-    let pending = false;
-    for (let y = startY; y <= endY; y++)
-      for (let x = startX; x <= endX; x++) {
-        const bounds = { x: x * size, y: y * size, width: size, height: size };
-        const key = `${level}:${x}:${y}`;
-        let tile = this.#tiles.get(key);
-        if (!tile && !ready(bounds)) {
-          if (!drawOverview(bounds)) this.#direct(ctx, bounds, zoom);
-          continue;
-        }
-        if (!tile && performance.now() - start < 8) {
-          tile = this.#create(bounds, scale, zoom);
-          this.#tiles.set(key, tile);
-        }
-        if (!tile) {
-          // Загруженная геометрия остаётся источником изображения при пересборке кэша.
-          this.#direct(ctx, bounds, zoom);
-          pending = true;
-          continue;
-        }
-        this.#tiles.delete(key);
-        this.#tiles.set(key, tile);
-        this.#drawTile(ctx, tile.canvas, bounds);
-      }
-    while (this.#tiles.size > this.#maxTiles) {
-      const key = this.#tiles.keys().next().value;
-      if (key === undefined) break;
-      this.#tiles.delete(key);
+    this.#interactionRasterVersion = rasterVersion;
+    this.#interactionRoot = root;
+    if (this.#interaction) {
+      this.#cache.repairRegions(originalAreas, (ctx, bounds, tileZoom) =>
+        background.draw(ctx, bounds, tileZoom),
+      );
+      this.#overviewMasks.push(...this.#interaction.originalAreas);
     }
-    if (pending) schedule();
+    this.#requestKey = '';
   }
 
-  #drawTile(
-    ctx: CanvasRenderingContext2D,
-    canvas: HTMLCanvasElement,
-    bounds: WorldBounds,
+  /** Исправляет локальные фрагменты кэша и передаёт им жест без ожидания полной растеризации. */
+  finishInteraction(
+    rasterVersion: number,
+    viewport: WorldBounds,
+    zoom: number,
   ) {
-    // Adjacent destination rectangles must share the same device-pixel edge.
-    // Fractional world coordinates leave thin background seams across shapes.
+    if (this.#interaction) {
+      const areas = this.#interaction.changedAreas();
+      if (this.#interactionRoot) {
+        const scene = new SceneRegionRenderer(this.#interactionRoot, areas);
+        this.#cache.repairRegions(areas, (ctx, bounds, zoom) =>
+          scene.draw(ctx, bounds, zoom),
+        );
+      }
+      this.#cache.advanceVersion(this.#interactionRasterVersion, rasterVersion);
+      this.#interaction.finishedRasterVersion = rasterVersion;
+      if (this.#cache.covers(viewport, this.#level(zoom, viewport), zoom)) {
+        this.#interaction.destroy();
+        this.#interaction = null;
+        this.#interactionRoot = null;
+      }
+    }
+    this.#requestKey = '';
+  }
+
+  /** Уведомляет очередь о новых страницах или изображениях без обхода геометрии. */
+  refresh() {
+    this.#refreshVersion++;
+  }
+
+  /**
+   * Рисует обзор одним проходом и накладывает ограниченный набор кэшированных тайлов.
+   * При смене масштаба предыдущие уровни остаются временным изображением карты.
+   */
+  render(
+    ctx: CanvasRenderingContext2D,
+    request: SceneRenderRequest,
+    drawOverview: () => void,
+  ) {
+    const { root, viewport, zoom, graphVersion, rasterVersion } = request;
+    if (root.id !== this.#rootId) {
+      this.destroy();
+      this.#rootId = root.id;
+    }
+    const level = this.#level(zoom, viewport);
+    const preparationBounds = this.#preparationBounds(
+      viewport,
+      level,
+      request.rasterPrefetchTiles ?? WORKSHOP_RENDERING.rasterPrefetchTiles,
+    );
+    if (
+      this.#interaction &&
+      this.#interaction.finishing &&
+      this.#interaction.finishedRasterVersion !== rasterVersion
+    ) {
+      this.#interaction.destroy();
+      this.#interaction = null;
+      this.#cache.discardStale(rasterVersion);
+      this.#requestKey = '';
+    }
+    if (!this.#interaction || !this.#interaction.matches(viewport, zoom)) {
+      this.#drawOverview(ctx, viewport, drawOverview);
+      for (const tile of this.#cache.visible(viewport, zoom, rasterVersion))
+        this.#drawTile(ctx, tile);
+    }
+    this.#interaction?.draw(ctx, zoom);
+    if (this.#interaction && !this.#interaction.finishing) return;
+
+    const viewportKey = `${viewport.x}:${viewport.y}:${viewport.width}:${viewport.height}:${zoom}`;
+    const cameraChanged = viewportKey !== this.#viewportKey;
+    if (cameraChanged) {
+      if (zoom !== this.#zoom) {
+        this.#cameraIdleUntil =
+          performance.now() + WORKSHOP_RENDERING.cameraIdleMs;
+      }
+      request.cameraChanged();
+      this.#scheduleViewportUpdate(request, preparationBounds);
+    }
+    this.#zoom = zoom;
+    this.#viewportKey = viewportKey;
+    const areaKey = `${preparationBounds.x}:${preparationBounds.y}:${preparationBounds.width}:${preparationBounds.height}`;
+    const requestKey = `${root.id}:${graphVersion}:${rasterVersion}:${level}:${zoom}:${areaKey}:${this.#refreshVersion}`;
+    if (requestKey === this.#requestKey) return;
+    this.#requestKey = requestKey;
+    if (request.independentViewportLoading)
+      this.#scheduleViewportUpdate(request, preparationBounds);
+    this.#queue.replace(
+      this.#prepare(
+        { ...request, viewport: { ...viewport } },
+        level,
+        preparationBounds,
+      ),
+      Math.max(0, this.#cameraIdleUntil - performance.now()),
+      request.redraw,
+    );
+  }
+
+  /** Закрывает очередь и освобождает ресурсы при уходе со страницы или смене карты. */
+  destroy() {
+    if (this.#viewportTimer !== null) clearTimeout(this.#viewportTimer);
+    this.#viewportTimer = null;
+    this.#queue.cancel();
+    this.#interaction?.destroy();
+    this.#interaction = null;
+    this.#interactionRoot = null;
+    this.#overviewMasks = [];
+    this.#cache.clear();
+    this.#index.clear();
+    this.#indexedVersion = -1;
+    this.#viewportKey = '';
+    this.#requestKey = '';
+    this.#cameraIdleUntil = 0;
+    this.#zoom = null;
+  }
+
+  /** Не позволяет сохранённому PNG возвращать старое положение локально перемещённых фигур. */
+  #drawOverview(
+    ctx: CanvasRenderingContext2D,
+    viewport: WorldBounds,
+    draw: () => void,
+  ) {
+    ctx.save();
+    for (const area of this.#overviewMasks) {
+      if (
+        area.x + area.width < viewport.x ||
+        area.y + area.height < viewport.y ||
+        area.x > viewport.x + viewport.width ||
+        area.y > viewport.y + viewport.height
+      )
+        continue;
+      ctx.beginPath();
+      ctx.rect(viewport.x, viewport.y, viewport.width, viewport.height);
+      ctx.rect(area.x, area.y, area.width, area.height);
+      ctx.clip('evenodd');
+    }
+    draw();
+    ctx.restore();
+  }
+
+  /**
+   * После движения внутри того же набора тайлов уточняет готовность редактирования.
+   * Эта проверка не отменяет уже исполняющуюся растеризацию соседних участков.
+   */
+  #scheduleViewportUpdate(request: SceneRenderRequest, bounds: WorldBounds) {
+    if (this.#viewportTimer !== null) clearTimeout(this.#viewportTimer);
+    this.#viewportTimer = setTimeout(() => {
+      this.#viewportTimer = null;
+      request.prepareViewport(bounds);
+    }, WORKSHOP_RENDERING.cameraIdleMs);
+  }
+
+  /** Возвращает привязанный к сетке запас, который не меняется при каждом пикселе движения. */
+  #preparationBounds(
+    viewport: WorldBounds,
+    level: number,
+    margin: number,
+  ): WorldBounds {
+    const size =
+      WORKSHOP_RENDERING.tilePixels /
+      2 ** (level / WORKSHOP_RENDERING.levelsPerOctave);
+    const left = Math.floor(viewport.x / size) - margin;
+    const top = Math.floor(viewport.y / size) - margin;
+    const right = Math.ceil((viewport.x + viewport.width) / size) + margin;
+    const bottom = Math.ceil((viewport.y + viewport.height) / size) + margin;
+
+    return {
+      x: left * size,
+      y: top * size,
+      width: (right - left) * size,
+      height: (bottom - top) * size,
+    };
+  }
+
+  *#prepare(
+    request: SceneRenderRequest,
+    level: number,
+    preparationBounds: WorldBounds,
+  ): Generator<void, void, unknown> {
+    if (!request.independentViewportLoading)
+      request.prepareViewport(preparationBounds);
+    yield;
+    if (this.#indexedVersion !== request.graphVersion) {
+      yield* this.#index.rebuild(request.root);
+      this.#indexedVersion = request.graphVersion;
+    }
+
+    const scale = 2 ** (level / WORKSHOP_RENDERING.levelsPerOctave);
+    const size = WORKSHOP_RENDERING.tilePixels / scale;
+    const { viewport } = request;
+    const left = Math.floor(viewport.x / size);
+    const top = Math.floor(viewport.y / size);
+    const right = Math.ceil((viewport.x + viewport.width) / size);
+    const bottom = Math.ceil((viewport.y + viewport.height) / size);
+    let visibleReady = true;
+    // Сначала экран, затем ближайшее и внешнее кольца: запас не задерживает видимый кадр.
+    const prefetch =
+      request.rasterPrefetchTiles ?? WORKSHOP_RENDERING.rasterPrefetchTiles;
+    for (let ring = 0; ring <= prefetch; ring++) {
+      for (let y = top - ring; y < bottom + ring; y++) {
+        for (let x = left - ring; x < right + ring; x++) {
+          if (
+            ring > 0 &&
+            x >= left - ring + 1 &&
+            x < right + ring - 1 &&
+            y >= top - ring + 1 &&
+            y < bottom + ring - 1
+          )
+            continue;
+          const key = renderTileKey(
+            request.rasterVersion,
+            level,
+            request.zoom,
+            x,
+            y,
+          );
+          const bounds = {
+            x: x * size,
+            y: y * size,
+            width: size,
+            height: size,
+          };
+          if (!this.#cache.has(key) && request.ready(bounds)) {
+            const tile = yield* this.#builder.build({
+              key,
+              level,
+              zoom: request.zoom,
+              rasterVersion: request.rasterVersion,
+              bounds,
+            });
+            this.#cache.put(tile);
+          }
+          if (ring === 0 && !this.#cache.has(key)) visibleReady = false;
+          yield;
+        }
+      }
+      if (ring === 0 && visibleReady && this.#interaction?.finishing) {
+        this.#interaction.destroy();
+        this.#interaction = null;
+        request.redraw();
+      }
+    }
+    this.#cache.discardStale(request.rasterVersion);
+  }
+
+  /** Большой экран не должен требовать больше тайлов, чем может удержать кэш. */
+  #level(zoom: number, viewport: WorldBounds) {
+    let level = Math.ceil(Math.log2(zoom) * WORKSHOP_RENDERING.levelsPerOctave);
+    while (true) {
+      const size =
+        WORKSHOP_RENDERING.tilePixels /
+        2 ** (level / WORKSHOP_RENDERING.levelsPerOctave);
+      const columns =
+        Math.ceil((viewport.x + viewport.width) / size) -
+        Math.floor(viewport.x / size);
+      const rows =
+        Math.ceil((viewport.y + viewport.height) / size) -
+        Math.floor(viewport.y / size);
+      const margin = WORKSHOP_RENDERING.rasterPrefetchTiles * 2;
+      if (
+        (columns + margin) * (rows + margin) <=
+        WORKSHOP_RENDERING.maxCachedTiles
+      )
+        return level;
+      level--;
+    }
+  }
+
+  /** Общие округлённые границы соседних тайлов предотвращают швы между ними. */
+  #drawTile(ctx: CanvasRenderingContext2D, tile: RenderTile) {
+    const { canvas, bounds } = tile;
+    const { tilePixels, tilePadding } = WORKSHOP_RENDERING;
     const transform = ctx.getTransform();
     const left = Math.round(bounds.x * transform.a + transform.e);
     const top = Math.round(bounds.y * transform.d + transform.f);
@@ -131,6 +375,9 @@ export class ChunkRenderer {
       (bounds.y + bounds.height) * transform.d + transform.f,
     );
     if (right <= left || bottom <= top) return;
+    const paddingX = ((right - left) * tilePadding) / tilePixels;
+    const paddingY = ((bottom - top) * tilePadding) / tilePixels;
+
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.beginPath();
@@ -139,102 +386,11 @@ export class ChunkRenderer {
     ctx.clearRect(left, top, right - left, bottom - top);
     ctx.drawImage(
       canvas,
-      0,
-      0,
-      514,
-      514,
-      left - (right - left) / 512,
-      top - (bottom - top) / 512,
-      ((right - left) * 514) / 512,
-      ((bottom - top) * 514) / 512,
+      left - paddingX,
+      top - paddingY,
+      right - left + paddingX * 2,
+      bottom - top + paddingY * 2,
     );
     ctx.restore();
-  }
-
-  #create(bounds: WorldBounds, scale: number, zoom: number): Tile {
-    const canvas = document.createElement('canvas');
-    canvas.width = 514;
-    canvas.height = 514;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      ctx.setTransform(
-        scale,
-        0,
-        0,
-        scale,
-        1 - bounds.x * scale,
-        1 - bounds.y * scale,
-      );
-      this.#draw(
-        ctx,
-        {
-          x: bounds.x - 1 / scale,
-          y: bounds.y - 1 / scale,
-          width: bounds.width + 2 / scale,
-          height: bounds.height + 2 / scale,
-        },
-        zoom,
-      );
-    }
-    return { canvas };
-  }
-
-  #direct(ctx: CanvasRenderingContext2D, bounds: WorldBounds, zoom: number) {
-    const transform = ctx.getTransform();
-    const left = Math.round(bounds.x * transform.a + transform.e);
-    const top = Math.round(bounds.y * transform.d + transform.f);
-    const right = Math.round(
-      (bounds.x + bounds.width) * transform.a + transform.e,
-    );
-    const bottom = Math.round(
-      (bounds.y + bounds.height) * transform.d + transform.f,
-    );
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.beginPath();
-    ctx.rect(left, top, right - left, bottom - top);
-    ctx.clip();
-    ctx.setTransform(transform);
-    this.#draw(
-      ctx,
-      {
-        x: bounds.x - 1 / zoom,
-        y: bounds.y - 1 / zoom,
-        width: bounds.width + 2 / zoom,
-        height: bounds.height + 2 / zoom,
-      },
-      zoom,
-    );
-    ctx.restore();
-  }
-
-  #draw(ctx: CanvasRenderingContext2D, bounds: WorldBounds, zoom: number) {
-    const candidates = new Set(this.#largeShapes);
-    const left = Math.floor(bounds.x / mapChunkSize),
-      top = Math.floor(bounds.y / mapChunkSize);
-    const right = Math.floor((bounds.x + bounds.width) / mapChunkSize),
-      bottom = Math.floor((bounds.y + bounds.height) / mapChunkSize);
-    for (let y = top; y <= bottom; y++)
-      for (let x = left; x <= right; x++) {
-        for (const shape of this.#spatial.get(`${x}:${y}`) ?? [])
-          candidates.add(shape);
-      }
-    for (const shape of [...candidates].sort(
-      (a, b) => (this.#order.get(a) ?? 0) - (this.#order.get(b) ?? 0),
-    )) {
-      if (!intersectsBounds(shape.getBounds(), bounds)) continue;
-      const min = shape.minZoom ?? 0,
-        max = shape.maxZoom ?? Infinity;
-      const lower =
-        min > 0 ? Math.max(0, Math.min(1, (zoom / min - 0.8) / 0.4)) : 1;
-      const upper = Number.isFinite(max)
-        ? Math.max(0, Math.min(1, (1.2 - zoom / max) / 0.4))
-        : 1;
-      if (!lower || !upper) continue;
-      ctx.save();
-      ctx.globalAlpha = lower * upper;
-      shape.render(ctx);
-      ctx.restore();
-    }
   }
 }

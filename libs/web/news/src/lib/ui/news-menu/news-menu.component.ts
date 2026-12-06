@@ -1,12 +1,10 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   inject,
   output,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { EmptyStateComponent, PopoverComponent } from '@wm/web/common-ui';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NewsFeedStore } from '@wm/web/data-access/news';
 import {
   provideComponentTranslations,
@@ -15,18 +13,11 @@ import {
 } from '@wm/web/shared';
 import { NEWS_TRANSLATIONS } from '../../i18n/news-translations';
 
-/** Постоянный вход в новости с числом непрочитанных и последними анонсами. */
+/** Прямая ссылка на список новостей с числом непрочитанных публикаций. */
 @Component({
   selector: 'wm-news-menu',
   standalone: true,
-  imports: [
-    DatePipe,
-    RouterLink,
-    PopoverComponent,
-    EmptyStateComponent,
-    TranslationsDirective,
-    TranslatePipe,
-  ],
+  imports: [RouterLink, RouterLinkActive, TranslationsDirective, TranslatePipe],
   providers: [provideComponentTranslations(NEWS_TRANSLATIONS)],
   templateUrl: './news-menu.component.html',
   styleUrl: './news-menu.component.scss',

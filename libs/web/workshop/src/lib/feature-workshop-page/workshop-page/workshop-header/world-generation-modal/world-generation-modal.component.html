@@ -88,56 +88,105 @@
               formControlName="forestPercent"
             />
           </label>
+          <label>
+            Плотность деревьев: {{ form.config().forestDensity }}%
+            <input
+              type="range"
+              [min]="limits.densityPercent.min"
+              [max]="limits.densityPercent.max"
+              step="25"
+              formControlName="forestDensity"
+            />
+          </label>
+          <label>
+            Плотность гор: {{ form.config().mountainDensity }}%
+            <input
+              type="range"
+              [min]="limits.densityPercent.min"
+              [max]="limits.densityPercent.max"
+              step="25"
+              formControlName="mountainDensity"
+            />
+          </label>
+          <p>
+            Плотность задаёт число деревьев и гор в подходящих областях.
+            Лесистость определяет площадь лесов.
+          </p>
         </fieldset>
         <fieldset>
           <legend>Текстуры из ваших наборов</legend>
           <p>
             Можно выбрать позже: без текстур используется условное оформление.
           </p>
+          <p>
+            Добавьте несколько вариантов для одного типа местности. Размер
+            каждого можно настроить отдельно.
+          </p>
           @for (item of form.assignments(); track item.role) {
-            <div class="assignment">
-              <button
-                type="button"
-                class="assignment__select"
-                (click)="form.openPicker(item.role)"
-              >
-                @if (item.url) {
-                  <img [src]="item.url" alt="" />
-                }
-                <span
-                  ><strong>{{ item.label }}</strong
-                  ><br />{{ item.texture?.name ?? 'Выбрать текстуру' }}</span
-                >
-              </button>
-              @if (item.texture) {
-                <label
-                  >{{ item.kind === 'SURFACE' ? 'Масштаб' : 'Ширина штампа' }}
-                  <input
-                    #scale
-                    type="number"
-                    [min]="limits.textureScale.min"
-                    [max]="limits.textureScale.max"
-                    step="0.1"
-                    [value]="item.texture.scale"
-                    (input)="form.setScale(item.role, scale.value)"
-                  />
-                </label>
-                <button
-                  type="button"
-                  [attr.aria-label]="'Убрать текстуру: ' + item.label"
-                  (click)="form.clearTexture(item.role)"
-                >
-                  Убрать
+            <section class="assignment" [attr.aria-label]="item.label">
+              <header class="assignment__heading">
+                <strong>{{ item.label }} · {{ item.variants.length }}</strong>
+                <button type="button" (click)="form.openPicker(item.role)">
+                  Выбрать текстуры
                 </button>
-              }
-            </div>
+              </header>
+              <div class="assignment__variants">
+                @for (texture of item.variants; track texture.textureId) {
+                  <div class="assignment__variant">
+                    <div class="assignment__texture">
+                      <img [src]="texture.url" alt="" loading="lazy" /><span>{{
+                        texture.name
+                      }}</span>
+                    </div>
+                    <label>
+                      {{
+                        item.kind === 'SURFACE' ? 'Масштаб' : 'Ширина штампа'
+                      }}
+                      <input
+                        #scale
+                        type="number"
+                        [min]="limits.textureScale.min"
+                        [max]="limits.textureScale.max"
+                        step="0.1"
+                        [value]="texture.scale"
+                        (input)="
+                          form.setScale(
+                            item.role,
+                            texture.textureId,
+                            scale.value
+                          )
+                        "
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Убрать текстуру: ' + texture.name"
+                      (click)="form.clearTexture(item.role, texture.textureId)"
+                    >
+                      Убрать
+                    </button>
+                  </div>
+                } @empty {
+                  <p>Без текстур используется условное оформление.</p>
+                }
+              </div>
+            </section>
           }
         </fieldset>
       </div>
       <aside class="generator__preview">
         @if (form.pickerOpen()) {
           <h3>Выбор текстуры: {{ form.selectedRole().label }}</h3>
-          <p>Здесь доступны ваши наборы, включая опубликованные.</p>
+          <p>
+            Выбрано: {{ form.selectedTextureIds().size }} /
+            {{ limits.textureVariants }}. Нажмите на изображение, чтобы добавить
+            его или снять выбор. Можно выбирать из разных наборов.
+          </p>
+          @if (form.variantLimitReached()) {
+            <p role="status">
+              Достигнут лимит вариантов для этого типа местности.
+            </p>
+          }
           <a class="catalog-link" routerLink="/texture-packs">
             Открыть каталог текстур
           </a>
@@ -161,14 +210,21 @@
             </button>
           }
           <div class="textures">
-            @for (texture of form.catalog.textures(); track texture.id) {
+            @for (texture of form.pickerTextures(); track texture.id) {
               <button
                 type="button"
-                [disabled]="form.catalog.loading()"
+                [disabled]="texture.disabled"
+                [attr.aria-pressed]="texture.selected"
+                [class.texture-selected]="texture.selected"
                 (click)="form.selectTexture(texture)"
               >
                 <img [src]="texture.imageUrl" alt="" loading="lazy" />
                 <span>{{ texture.name }}</span>
+                @if (texture.selected) {
+                  <span class="texture-selection-mark" aria-hidden="true"
+                    >✓</span
+                  >
+                }
               </button>
             } @empty {
               @if (!form.catalog.loading() && !form.catalog.error()) {
@@ -189,7 +245,7 @@
             </button>
           }
           <button type="button" (click)="form.pickerOpen.set(false)">
-            Вернуться к предпросмотру
+            Готово · к предпросмотру
           </button>
         } @else {
           <h3>Предпросмотр географии</h3>
@@ -237,13 +293,20 @@
         </p>
       }
       <p>
-        Добавление сохранит существующие объекты. Результат можно отменить. Для
-        записи в профиль сохраните карту.
+        Новая генерация заменит содержимое карты. До завершения подготовки
+        прежняя карта сохраняется. Для записи результата в профиль сохраните
+        карту.
       </p>
       <div>
-        <button type="button" (click)="cancel()">Отмена</button>
-        <button type="submit" class="primary" [disabled]="!form.valid()">
-          Добавить мир в карту
+        <button type="button" [disabled]="confirming()" (click)="cancel()">
+          Отмена
+        </button>
+        <button
+          type="submit"
+          class="primary"
+          [disabled]="!form.valid() || confirming()"
+        >
+          Сгенерировать карту
         </button>
       </div>
     </footer>

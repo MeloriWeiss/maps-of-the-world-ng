@@ -4,9 +4,16 @@ let databasePromise: Promise<IDBDatabase> | null = null;
 /** Открывает или возвращает общий экземпляр локальной базы Workshop. */
 export function openWorkshopSceneDatabase(): Promise<IDBDatabase> {
   databasePromise ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open('workshop-scene-drafts', 5);
+    const request = indexedDB.open('workshop-scene-drafts', 6);
     request.onupgradeneeded = () => {
       const database = request.result;
+
+      // Версия 6 могла остаться после работы в ветке многоуровневой генерации.
+      // Сохраняем её хранилище и совместимость при переключении между коммитами.
+      if (!database.objectStoreNames.contains('generatedCells'))
+        database.createObjectStore('generatedCells', {
+          keyPath: ['scope', 'cellId'],
+        });
 
       if (!database.objectStoreNames.contains('drafts'))
         database.createObjectStore('drafts');

@@ -27,3 +27,10 @@ export function between(random: () => number, min: number, max: number) {
 export function pick<T>(random: () => number, values: readonly T[]) {
   return values[Math.floor(random() * values.length)];
 }
+
+/** Независимая последовательность для координаты: изменение плотности не сдвигает остальные объекты. */
+export function coordinateRandom(seed: number, x: number, y: number) {
+  return mulberry32(
+    (seed ^ Math.imul(x, 374761393) ^ Math.imul(y, 668265263)) >>> 0,
+  );
+}

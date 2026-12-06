@@ -2,6 +2,7 @@ import { Text, TextConstructorData } from './text.interface';
 import { BaseShapeShape } from '../shape';
 import { ShapesTypes } from '../../consts';
 import { Bounds, Point } from '../../interfaces';
+import { WORKSHOP_RENDERING } from '../../consts/workshop-rendering';
 import { SelectionRect } from '../../tools';
 import {
   editorShapeRenderContext,
@@ -18,6 +19,14 @@ export class TextShape extends BaseShapeShape implements Text {
   fontSize: number;
   fontFamily: string;
   fillColor: string;
+
+  /** Длинная подпись не считается различимой, если высота её шрифта слишком мала. */
+  override isVisibleAtZoom(zoom: number, bounds: Bounds = this.getBounds()) {
+    return (
+      this.fontSize * zoom >= WORKSHOP_RENDERING.minTextPixels &&
+      super.isVisibleAtZoom(zoom, bounds)
+    );
+  }
 
   constructor(data: TextConstructorData) {
     super(

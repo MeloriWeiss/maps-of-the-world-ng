@@ -1,5 +1,6 @@
 import {
   ComponentRef,
+  DestroyRef,
   Injectable,
   Type,
   ViewContainerRef,
@@ -20,9 +21,11 @@ export class ModalService {
     this.#container = vcr;
   }
 
+  /** Открывает окно; при переданном owner закрывает его вместе с владельцем. */
   show<T, R extends ModalInputs = ModalInputs>(
     modalComponent: Type<ModalClose>,
     inputs?: R,
+    owner?: DestroyRef,
   ): Observable<T | undefined> {
     if (!this.#container) return of(undefined);
 
@@ -30,6 +33,10 @@ export class ModalService {
     const instance = componentRef.instance;
     this.#components.set(instance, componentRef);
     componentRef.onDestroy(() => this.#components.delete(instance));
+    if (owner) {
+      const unregister = owner.onDestroy(() => this.close(instance));
+      componentRef.onDestroy(unregister);
+    }
 
     if (inputs) {
       Object.entries(inputs).forEach(([name, value]) => {

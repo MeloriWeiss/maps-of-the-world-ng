@@ -14,6 +14,7 @@ type ResizeHandle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
 /** Инструмент выбора, перемещения и преобразования фигур. */
 export class SelectTool implements Tool {
   static readonly displayName = 'Выделение';
+  readonly managesHistory = true;
   #workshopShapesService = inject(WorkshopShapesService);
   #workshopCanvasManagerService = inject(WorkshopCanvasManagerService);
   #workshopCoordsService = inject(WorkshopCoordsService);
@@ -25,6 +26,7 @@ export class SelectTool implements Tool {
   #resizeHandle: ResizeHandle | null = null;
   #resizeBounds: Bounds | null = null;
   #lastPoint: Point | null = null;
+  #operationStarted = false;
 
   startDrawing(
     e: MouseEvent,
@@ -36,7 +38,6 @@ export class SelectTool implements Tool {
 
     const resizeHandle = this.#pickResizeHandle(startPoint);
     if (resizeHandle) {
-      this.#workshopShapesService.beginOperation();
       this.#resizeHandle = resizeHandle;
       this.#resizeBounds = this.#workshopShapesService.getSelectionBounds(
         Array.from(this.#selectedShapes),
@@ -70,7 +71,6 @@ export class SelectTool implements Tool {
       }
 
       this.#isMovingSelection = true;
-      this.#workshopShapesService.beginOperation();
       this.#workshopShapesService.setSelectedShapes(
         Array.from(this.#selectedShapes),
       );
@@ -95,8 +95,11 @@ export class SelectTool implements Tool {
 
   draw(ctx: CanvasRenderingContext2D, newPoint: Point) {
     if (!this.#lastPoint) return;
+    if (newPoint.x === this.#lastPoint.x && newPoint.y === this.#lastPoint.y)
+      return;
 
     if (this.#resizeHandle && this.#resizeBounds) {
+      this.#beginTransform();
       const nextBounds = this.#resizeSelectionBounds(
         this.#resizeBounds,
         newPoint,
@@ -105,14 +108,16 @@ export class SelectTool implements Tool {
       this.#workshopShapesService.transformSelectedShapes(
         this.#resizeBounds,
         nextBounds,
+        false,
       );
       this.#resizeBounds = nextBounds;
       this.#lastPoint = newPoint;
-      this.#workshopCanvasManagerService.redraw();
+      this.#workshopCanvasManagerService.updateShapeInteraction();
       return;
     }
 
     if (this.#isMovingSelection) {
+      this.#beginTransform();
       const delta = {
         x: newPoint.x - this.#lastPoint.x,
         y: newPoint.y - this.#lastPoint.y,
@@ -120,11 +125,10 @@ export class SelectTool implements Tool {
 
       for (const shape of this.#selectedShapes) {
         shape.changePosition(delta);
-        this.#workshopShapesService.markShapeDirty(shape);
       }
 
       this.#lastPoint = newPoint;
-      this.#workshopCanvasManagerService.redraw();
+      this.#workshopCanvasManagerService.updateShapeInteraction();
       return;
     }
 
@@ -142,9 +146,13 @@ export class SelectTool implements Tool {
   }
 
   stopDrawing() {
-    this.#workshopShapesService.saveChanges();
-    if (this.#isMovingSelection || this.#resizeHandle)
+    if (this.#operationStarted) {
+      this.#workshopShapesService.markShapesDirty(this.#selectedShapes);
       this.#workshopShapesService.endOperation();
+      this.#workshopShapesService.saveChanges();
+      this.#workshopCanvasManagerService.finishShapeInteraction();
+      this.#operationStarted = false;
+    }
     this.#isSelecting = false;
     this.#isMovingSelection = false;
     this.#resizeHandle = null;
@@ -155,6 +163,23 @@ export class SelectTool implements Tool {
       Array.from(this.#selectedShapes),
     );
     this.#workshopCanvasManagerService.redraw();
+  }
+
+  /** Закрывает начатое преобразование при переключении инструмента во время жеста. */
+  dispose() {
+    this.stopDrawing();
+  }
+
+  /** Простое выделение не сериализует сцену; снимок создаётся перед первым изменением геометрии. */
+  #beginTransform() {
+    if (this.#operationStarted) return;
+    this.#workshopShapesService.beginShapesOperation(
+      Array.from(this.#selectedShapes),
+    );
+    this.#workshopCanvasManagerService.beginShapeInteraction(
+      Array.from(this.#selectedShapes),
+    );
+    this.#operationStarted = true;
   }
 
   #pickTopShape(point: Point) {
@@ -203,17 +228,19 @@ export class SelectTool implements Tool {
 
     const visibleShapes = this.#workshopShapesService.getVisibleShapes();
     this.#selectedShapes.clear();
+    const changed: Shape[] = [];
 
     for (const shape of visibleShapes) {
       const wasSelected = !!shape.selected;
       const selected = shape.selectByDraw(selectionRect);
       if (wasSelected !== selected) {
-        this.#workshopShapesService.markShapeDirty(shape);
+        changed.push(shape);
       }
       if (selected) {
         this.#selectedShapes.add(shape);
       }
     }
+    this.#workshopShapesService.markShapesDirty(changed);
   }
 
   #setShapeSelected(shape: Shape, selected: boolean) {

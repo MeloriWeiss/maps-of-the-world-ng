@@ -93,17 +93,21 @@ export class WorkshopPageComponent implements AfterViewInit, HasChanges {
 
   /** Готовый признак изменений формы генерации; детали состояния guard не получает. */
   hasChanges() {
-    return this.#generationDialog.hasChanges();
+    return (
+      this.#generationDialog.hasChanges() ||
+      this.#mapPersistence.hasUnsavedChanges()
+    );
   }
 
   isReady = this.#canvasSetupFacade.isReady;
   loadingMessage = this.#canvasSetupFacade.loadingMessage;
   isReadOnly = this.#mapPersistence.isReadOnly;
   saving = this.#mapPersistence.saving;
+  busy = this.#mapPersistence.busy;
 
   @HostListener('window:beforeunload', ['$event'])
   warnBeforeLeaving(event: BeforeUnloadEvent) {
-    if (!this.saving()) return;
+    if (!this.#mapPersistence.hasPendingLocalWrites()) return;
     event.preventDefault();
     event.returnValue = '';
   }

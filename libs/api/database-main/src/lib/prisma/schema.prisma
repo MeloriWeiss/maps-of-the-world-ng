@@ -357,11 +357,20 @@ model MapSceneObjectPart {
   minY      Float  @map("min_y")
   maxX      Float  @map("max_x")
   maxY      Float  @map("max_y")
+  /// Консервативное покрытие чанков; записывается атомарно вместе с геометрией.
+  minCellX  Int    @default(0) @map("min_cell_x")
+  maxCellX  Int    @default(0) @map("max_cell_x")
+  minCellY  Int    @default(0) @map("min_cell_y")
+  maxCellY  Int    @default(0) @map("max_cell_y")
+  minRenderZoom Float @default(0) @map("min_render_zoom")
+  maxRenderZoom Float? @map("max_render_zoom")
+  bodyBytes Int @default(0) @map("body_bytes")
   map       Map    @relation(fields: [mapId], references: [id], onDelete: Cascade)
 
   @@id([mapId, partId])
   @@index([mapId, objectId])
   @@index([mapId, cellX, cellY, pageId])
+  // GiST-индекс диапазонов чанков определяется SQL-миграцией (expression index).
   @@map("map_scene_object_parts")
 }
 

@@ -1,6 +1,14 @@
-import { ElementRef, Injectable, signal } from '@angular/core';
+import {
+  DestroyRef,
+  ElementRef,
+  inject,
+  Injectable,
+  signal,
+} from '@angular/core';
 import { Point } from '../interfaces/point.interface';
 import { Bounds } from '../interfaces';
+import type { WorkshopViewport } from '../interfaces/workshop-viewport';
+import { WORKSHOP_RENDERING } from '../consts/workshop-rendering';
 
 /** Преобразует координаты указателя и рабочей области карты. */
 @Injectable()
@@ -11,6 +19,20 @@ export class WorkshopCoordsService {
   #zoom = 1;
 
   worldViewport: Bounds = { x: 0, y: 0, width: 0, height: 0 };
+  #settleTimer: ReturnType<typeof setTimeout> | null = null;
+  #settledViewport = signal<WorkshopViewport>({
+    bounds: this.worldViewport,
+    zoom: 1,
+  });
+
+  /** Боковые панели читают этот снимок вместо обхода сцены на каждом шаге камеры. */
+  readonly settledViewport = this.#settledViewport.asReadonly();
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      if (this.#settleTimer !== null) clearTimeout(this.#settleTimer);
+    });
+  }
 
   minZoom = 0.001;
   maxZoom = 10;
@@ -75,5 +97,13 @@ export class WorkshopCoordsService {
       height: canvasH / zoom,
     };
     this.viewportVersion.update((value) => value + 1);
+    if (this.#settleTimer !== null) clearTimeout(this.#settleTimer);
+    this.#settleTimer = setTimeout(() => {
+      this.#settleTimer = null;
+      this.#settledViewport.set({
+        bounds: { ...this.worldViewport },
+        zoom: this.#zoom,
+      });
+    }, WORKSHOP_RENDERING.cameraIdleMs);
   }
 }

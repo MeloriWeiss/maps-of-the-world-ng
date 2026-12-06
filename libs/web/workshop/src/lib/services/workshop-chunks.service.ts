@@ -1,13 +1,21 @@
 import type {
   PageResponse,
+  SceneResponse,
+  SceneGeometryResponse,
+  SceneGeometryRequest,
   ContainerRecord,
   TileImage,
   SceneObjectPage,
   PageUpload,
 } from '../interfaces/workshop-chunks';
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import {
+  HttpClient,
+  HttpErrorResponse,
+  HttpParams,
+} from '@angular/common/http';
+import { defaultIfEmpty, firstValueFrom, Subject, take, takeUntil } from 'rxjs';
+import { ConfirmationModalComponent, ModalService } from '@wm/web/common-ui';
 import {
   createEmptyMapSceneHeader,
   intersectsBounds,
@@ -17,6 +25,7 @@ import {
   MapSceneHeaderV4,
   MapScenePageDescriptor,
   mapCellOf,
+  mapGeometryZoomBand,
   mapChunkSize,
   mapPreviewBounds,
   mapOverviewLevel,
@@ -42,9 +51,15 @@ import {
 } from './scene-commit.types';
 import { WorkshopSceneCommitCoordinator } from './workshop-scene-commit-coordinator';
 import { SceneOperationJournal } from './scene-operation-journal';
+import { SceneDraftRepository } from './scene-draft.repository';
 import { createSceneMutation } from './scene-history';
 import { canvasColor } from '../rendering/palette';
 import { SCENE_SAVE_LIMITS } from '../consts/scene-save';
+import { WORKSHOP_RENDERING } from '../consts/workshop-rendering';
+import { WORKSHOP_STREAMING } from '../consts/workshop-streaming';
+import { ScenePageBodyCache } from './scene-page-body-cache';
+import { SceneViewportCoverage } from './scene-viewport-coverage';
+import { uncoveredSceneBounds } from './utils/uncovered-scene-bounds';
 import { equalSceneContainers } from './utils/scene-container-changes';
 import {
   pageKey,
@@ -59,6 +74,8 @@ const utf8 = new TextEncoder();
 /** Загружает и кэширует страницы объектов и тайлы превью карты. */
 @Injectable()
 export class WorkshopChunksService {
+  readonly #destroyRef = inject(DestroyRef);
+  readonly #modals = inject(ModalService);
   #http = inject(HttpClient);
   #storage = inject(WorkshopSceneGraphStorageService);
   #coords = inject(WorkshopCoordsService);
@@ -77,9 +94,23 @@ export class WorkshopChunksService {
   #clean = new Map<string, string>();
   #baselineRecords = new Map<string, SerializedChunkShape>();
   #dirtyPages = new Set<string>();
+  #pageBodies = new ScenePageBodyCache();
+  #pageImports = new Map<string, Promise<void>>();
+  #parentRequests = new Map<string, Promise<void>>();
+  #restoringAreas = new Map<string, Promise<void>>();
+  #allGeometryResident = false;
+  #supportsCachedPages = false;
+  #supportsViewportGeometry = false;
+  #partialPages = new Set<string>();
+  #viewportCoverage = new SceneViewportCoverage();
+  #geometryCancelled = new Subject<void>();
+  #geometrySequence = 0;
+  #geometryRequest: SceneGeometryRequest | null = null;
+  #geometryFailedSignature = '';
 
   #covered: WorldBounds[] = [];
   #discovering = new Map<string, Promise<void>>();
+  #discoveringAreas = new Map<string, WorldBounds>();
 
   #tiles = new Map<string, TileImage>();
   #maxTiles = 480;
@@ -95,10 +126,16 @@ export class WorkshopChunksService {
 
   #tileRequestTimer: ReturnType<typeof setTimeout> | null = null;
   #tileRequestSignature = '';
+  #tileRequestLevel: number | null = null;
+  #tileLevelIdleUntil = 0;
   #knownContainers = new Set<string>();
   #baselineContainers = new Map<string, SceneContainerChange>();
 
   #forceDetails = false;
+  #viewportCancelled = new Subject<void>();
+  #remoteSceneEmpty = false;
+  #viewportDetached = false;
+  #opening = false;
   #saving = false;
   #recoveryBaseRevision: number | null = null;
   #preparedCommit: PreparedSceneCommit | null = null;
@@ -106,9 +143,13 @@ export class WorkshopChunksService {
   #draftRecoveryError = false;
   #journal: SceneOperationJournal | null = null;
   #journalCaptureError: Error | null = null;
+  #draftWriteFailed = false;
+  readonly #draftWriteTasks = new Set<Promise<void>>();
   #saveFetchedCells = new Set<string>();
   revision = 0;
   changed: () => void = () => undefined;
+  /** Обновляет только изображение обзора, не перезапуская подготовку геометрии. */
+  previewChanged: () => void = () => undefined;
   readonly loading = signal(false);
   readonly error = signal('');
   readonly canEditViewport = signal(true);
@@ -122,8 +163,10 @@ export class WorkshopChunksService {
 
   /** Сбрасывает состояние загруженной сцены и освобождает временные ресурсы. */
   reset() {
+    this.#viewportCancelled.next();
     this.#journal = null;
     this.#journalCaptureError = null;
+    this.#draftWriteFailed = false;
     this.#storage.persistCompletedOperation = null;
     this.#epoch += 1;
 
@@ -133,31 +176,7 @@ export class WorkshopChunksService {
     this.#tileRequestTimer = null;
     this.#tileRequestSignature = '';
 
-    for (const tile of this.#tiles.values())
-      if (tile.url) URL.revokeObjectURL(tile.url);
-
-    this.#tiles.clear();
-    this.#tilePending.clear();
-    this.#tileMissing.clear();
-    this.#tileFailed.clear();
-    this.#tileBlocks.clear();
-    this.#tileBlockPending.clear();
-    this.#tileBlockFailed.clear();
-    this.#tilePackPending.clear();
-    this.#tilePackFailed.clear();
-    this.#availableTiles.clear();
-    this.#saveFetchedCells.clear();
-
-    this.#pages.clear();
-    this.#loaded.clear();
-    this.#pageIds.clear();
-    this.#clean.clear();
-    this.#baselineRecords.clear();
-    this.#dirtyPages.clear();
-    this.#covered = [];
-    this.#discovering.clear();
-
-    this.#knownContainers.clear();
+    this.#releaseSceneCache();
     this.#header = null;
     this.#mapId = null;
     this.#baselineContainers.clear();
@@ -165,6 +184,9 @@ export class WorkshopChunksService {
     this.sceneMapId.set(null);
     this.sceneRevision.set(0);
     this.#forceDetails = false;
+    this.#remoteSceneEmpty = false;
+    this.#viewportDetached = false;
+    this.#opening = false;
     this.#saving = false;
     this.revision = 0;
     this.#recoveryBaseRevision = null;
@@ -189,6 +211,7 @@ export class WorkshopChunksService {
    */
   async open(id: number, raw: string, revision = 0) {
     this.reset();
+    this.#opening = true;
     const value: unknown = JSON.parse(raw);
     if (!isMapSceneHeaderV4(value)) throw new Error('Unsupported map format');
 
@@ -202,16 +225,22 @@ export class WorkshopChunksService {
     this.#storage.sceneBounds = value.bounds;
     const epoch = this.#epoch;
     const scene = await firstValueFrom(
-      this.#http.get<MapSceneHeaderV4 & { revision: number }>(
-        `/api/maps/${id}/scene`,
-      ),
+      this.#http
+        .get<SceneResponse>(`/api/maps/${id}/scene`)
+        .pipe(takeUntil(this.#viewportCancelled)),
+      { defaultValue: null },
     );
-    if (epoch !== this.#epoch) return;
+    if (scene === null || epoch !== this.#epoch) return;
     if (!isMapSceneHeaderV4(scene) || scene.revision !== revision)
       throw new Error('Map changed while opening');
     this.#header = scene;
+    this.#supportsCachedPages = scene.supportsCachedPages === true;
+    this.#supportsViewportGeometry = scene.supportsViewportGeometry === true;
+    this.#remoteSceneEmpty = scene.isEmpty === true;
     this.#storage.sceneBounds = scene.bounds;
     await this.#ensureParents([scene.rootId], true);
+    if (epoch !== this.#epoch) return;
+    this.#opening = false;
     await this.#loadBootstrapTiles(scene.bootstrap);
     if (epoch !== this.#epoch) return;
     await this.#restorePendingCommit(id, revision);
@@ -226,6 +255,115 @@ export class WorkshopChunksService {
   /** Проверяет, загружена ли сцена указанной карты. */
   hasSceneFor(id: number) {
     return this.#mapId === id && this.#header !== null;
+  }
+
+  /** Учитывает и серверные объекты, ещё не загруженные в текущий viewport. */
+  hasContent(): boolean {
+    return this.#storage.shapes.size > 0 || this.#hasRemoteContent();
+  }
+
+  /** Завершает старые локальные записи перед подтверждённой заменой сцены. */
+  async prepareSceneReplacement() {
+    const accountId = this.#account.user()?.id;
+    const mapId = this.#draftTargetMapId ?? this.#mapId;
+    if (this.#draftTimer) clearTimeout(this.#draftTimer);
+    this.#draftTimer = null;
+    await Promise.allSettled([...this.#draftWriteTasks]);
+    const journal = this.#journal;
+    this.#journal = null;
+    this.#storage.persistCompletedOperation = null;
+    await journal?.discard();
+    if (accountId !== undefined && mapId !== null) {
+      await this.#draftStore.removeCommit(accountId, mapId);
+      await this.#draftStore.remove(accountId, mapId);
+    }
+    this.#preparedCommit = null;
+    this.#draftRecoveryError = false;
+    this.#draftWriteFailed = false;
+    this.#recoveryBaseRevision = null;
+    this.#journalCaptureError = null;
+    this.#journal = null;
+    this.#storage.persistCompletedOperation = null;
+    this.#activateJournal(
+      this.#header ? (this.#mapId ?? undefined) : undefined,
+      this.#header ? this.revision : 0,
+    );
+  }
+
+  /**
+   * Останавливает загрузку прежнего холста после его очистки.
+   * Сохраняет ID и ревизию для атомарной замены серверной сцены;
+   * геометрия, превью и метаданные прежнего рабочего набора освобождаются.
+   * Ответы уже отправленных запросов игнорируются по эпохе.
+   */
+  clearViewport() {
+    this.#epoch++;
+    this.#viewportDetached = true;
+    this.#opening = false;
+    this.#viewportCancelled.next();
+    if (this.#tileRequestTimer) clearTimeout(this.#tileRequestTimer);
+    this.#tileRequestTimer = null;
+    this.#tileRequestSignature = '';
+    this.#releaseSceneCache();
+    this.loading.set(false);
+    this.canEditViewport.set(!this.#saving);
+  }
+
+  /** Освобождает рабочий набор прежней сцены, сохраняя серверный ID и ревизию. */
+  #releaseSceneCache() {
+    this.#geometryCancelled.next();
+    this.#geometrySequence++;
+    this.#geometryRequest = null;
+    this.#geometryFailedSignature = '';
+    this.#viewportCoverage.clear();
+    this.#partialPages.clear();
+    this.#supportsViewportGeometry = false;
+    this.#tileRequestLevel = null;
+    this.#tileLevelIdleUntil = 0;
+    for (const tile of this.#tiles.values())
+      if (tile.url) URL.revokeObjectURL(tile.url);
+
+    this.#tiles.clear();
+    this.#tilePending.clear();
+    this.#tileMissing.clear();
+    this.#tileFailed.clear();
+    this.#tileBlocks.clear();
+    this.#tileBlockPending.clear();
+    this.#tileBlockFailed.clear();
+    this.#tilePackPending.clear();
+    this.#tilePackFailed.clear();
+    this.#availableTiles.clear();
+    this.#saveFetchedCells.clear();
+
+    this.#pages.clear();
+    this.#loaded.clear();
+    this.#pageIds.clear();
+    this.#clean.clear();
+    this.#baselineRecords.clear();
+    this.#dirtyPages.clear();
+    this.#pageBodies.clear();
+    this.#pageImports.clear();
+    this.#parentRequests.clear();
+    this.#restoringAreas.clear();
+    this.#allGeometryResident = false;
+    this.#supportsCachedPages = false;
+    this.#covered = [];
+    this.#discovering.clear();
+    this.#discoveringAreas.clear();
+
+    this.#knownContainers.clear();
+    this.#baselineContainers.clear();
+  }
+
+  /** Сменённый корень относится к новому локальному холсту, а не к загруженной карте. */
+  #hasRemoteContent() {
+    return (
+      this.#header !== null &&
+      !this.#opening &&
+      !this.#viewportDetached &&
+      !this.#remoteSceneEmpty &&
+      this.#header.rootId === this.#storage.nodesRoot().id
+    );
   }
 
   /** Проверяет изменения сцены без подготовки PNG, запросов геометрии и записи черновика. */
@@ -251,14 +389,11 @@ export class WorkshopChunksService {
   }
 
   /**
-   * Рисует превью только внутри участка, для которого ещё не загружена геометрия.
-   * Ограничение области не позволяет обзору перекрывать соседние готовые тайлы.
+   * Рисует обзор одним проходом по кэшу для всего кадра.
+   * Рендерер накладывает подробные тайлы поверх обзора и очищает их область.
    */
   drawOverview(ctx: CanvasRenderingContext2D, area: WorldBounds) {
-    if (!this.hasOverviewFor(area)) return false;
-
-    const viewport = this.#coords.worldViewport;
-    const targetLevel = this.#viewportPreviewLevel(viewport);
+    if (!this.#hasRemoteContent()) return;
     let drawn = false;
 
     const transform = ctx.getTransform();
@@ -279,7 +414,6 @@ export class WorkshopChunksService {
       ([a], [b]) => Number(b.split(':')[0]) - Number(a.split(':')[0]),
     )) {
       const [level, x, y] = key.split(':').map(Number);
-      if (level < targetLevel) continue;
       const bounds = mapPreviewBounds(level, x, y);
       if (!intersectsBounds(bounds, area)) continue;
 
@@ -303,7 +437,7 @@ export class WorkshopChunksService {
         ? Math.min(1, (performance.now() - tile.created) / 180)
         : 1;
       this.#drawPreviewTile(ctx, tile.image, bounds, fade);
-      if (fade < 1) this.changed();
+      if (fade < 1) this.previewChanged();
       this.#tiles.delete(key);
       this.#tiles.set(key, tile);
       drawn = true;
@@ -357,19 +491,53 @@ export class WorkshopChunksService {
 
   /** Проверяет, завершена ли загрузка данных сцены для заданной области. */
   ready(bounds: WorldBounds) {
-    if (!this.#header) return true;
-    if (!this.#covered.some((area) => contains(area, bounds))) return false;
+    if (!this.#hasRemoteContent() || this.#allGeometryResident) return true;
+    if (
+      this.#supportsViewportGeometry &&
+      this.#viewportCoverage.covers(
+        bounds,
+        mapGeometryZoomBand(this.#coords.zoom).bucket,
+      )
+    )
+      return true;
+    if (uncoveredSceneBounds(bounds, this.#covered).length) return false;
     return [...this.#pages].every(
       ([key, page]) =>
-        !intersectsBounds(page.bounds, bounds) || this.#loaded.has(key),
+        !intersectsBounds(page.bounds, bounds) ||
+        (this.#loaded.has(key) && !this.#partialPages.has(key)),
     );
   }
 
-  /** Обновляет данные сцены, необходимые для текущего окна просмотра. */
-  update(viewport: WorldBounds) {
-    this.canEditViewport.set(!this.#saving && this.ready(viewport));
-    if (!this.#header || this.#mapId === null) return;
+  /** Новый сервер поддерживает отдельную загрузку фигур вместо полных страниц. */
+  get usesViewportGeometry() {
+    return (
+      this.#supportsViewportGeometry &&
+      !this.#allGeometryResident &&
+      this.#hasRemoteContent()
+    );
+  }
 
+  /**
+   * Обновляет готовность текущего экрана и загружает геометрию с запасом для растеризации.
+   * Расширенная область не меняет порог обзорного режима и доступность редактирования.
+   */
+  update(viewport: WorldBounds, preparationBounds: WorldBounds = viewport) {
+    this.canEditViewport.set(!this.#saving && this.ready(viewport));
+    if (
+      !this.#header ||
+      this.#mapId === null ||
+      !this.#hasRemoteContent() ||
+      this.#allGeometryResident ||
+      this.#saving
+    )
+      return;
+
+    if (this.usesViewportGeometry) {
+      if (!this.#forceDetails && this.#coords.zoom * mapChunkSize < 80)
+        this.#scheduleViewportTiles(viewport);
+      this.#updateViewportGeometry(viewport, preparationBounds);
+      return;
+    }
     this.#scheduleViewportTiles(viewport);
     if (!this.#forceDetails) {
       const overviewOnly = (this.#header.previewMinLevel ?? 0) > 0;
@@ -386,6 +554,7 @@ export class WorkshopChunksService {
         return;
     }
 
+    const loadingBounds = unionBounds(viewport, preparationBounds);
     const margin = Math.min(
       mapChunkSize,
       Math.max(viewport.width, viewport.height) * 0.3,
@@ -393,19 +562,20 @@ export class WorkshopChunksService {
     const step = mapChunkSize * 4;
     const left = Math.max(
       -mapWorldHalfSize,
-      Math.floor((viewport.x - margin) / step) * step,
+      Math.floor((loadingBounds.x - margin) / step) * step,
     );
     const top = Math.max(
       -mapWorldHalfSize,
-      Math.floor((viewport.y - margin) / step) * step,
+      Math.floor((loadingBounds.y - margin) / step) * step,
     );
     const right = Math.min(
       mapWorldHalfSize,
-      Math.ceil((viewport.x + viewport.width + margin) / step) * step,
+      Math.ceil((loadingBounds.x + loadingBounds.width + margin) / step) * step,
     );
     const bottom = Math.min(
       mapWorldHalfSize,
-      Math.ceil((viewport.y + viewport.height + margin) / step) * step,
+      Math.ceil((loadingBounds.y + loadingBounds.height + margin) / step) *
+        step,
     );
     const area = { x: left, y: top, width: right - left, height: bottom - top };
     if (area.width > mapChunkSize * 64 || area.height > mapChunkSize * 64)
@@ -415,17 +585,243 @@ export class WorkshopChunksService {
       ([key, page]) =>
         intersectsBounds(page.bounds, area) && !this.#loaded.has(key),
     );
-    if (
-      (!this.#covered.some((item) => contains(item, area)) || missingPages) &&
-      this.#discovering.size < 2
-    )
-      void this.#discover(area, true).catch(() => undefined);
+    const unknown = uncoveredSceneBounds(area, this.#covered);
+    if (unknown.length) {
+      const scheduled = [...this.#discoveringAreas]
+        .filter(([key]) => key.startsWith('true:'))
+        .map(([, bounds]) => bounds);
+      const uncovered = uncoveredSceneBounds(area, [
+        ...this.#covered,
+        ...scheduled,
+      ]);
+      for (const bounds of uncovered) {
+        if (this.#discovering.size >= WORKSHOP_STREAMING.concurrentAreas) break;
+        void this.#discover(bounds, true).catch(() => undefined);
+      }
+    } else if (missingPages && !this.#restoringAreas.size)
+      void this.#restoreKnownArea(area).catch(() =>
+        this.error.set('Не удалось восстановить страницы карты.'),
+      );
 
-    if (this.#loaded.size > 64) this.#evict(area);
+    if (this.#loaded.size > WORKSHOP_STREAMING.loadedPages) this.#evict(area);
+  }
+
+  /**
+   * Загружает экран с небольшим запасом, независимо от очереди растеризации.
+   * Полнота относится к диапазону масштаба, а не ко всей странице хранения.
+   */
+  #updateViewportGeometry(
+    viewport: WorldBounds,
+    preparationBounds: WorldBounds,
+  ) {
+    if (!this.#forceDetails && this.#coords.zoom * mapChunkSize < 80) {
+      if (this.#geometryRequest) this.#cancelViewportGeometry();
+      return;
+    }
+    const marginX = viewport.width * WORKSHOP_STREAMING.viewportMarginRatio;
+    const marginY = viewport.height * WORKSHOP_STREAMING.viewportMarginRatio;
+    const requested = unionBounds(preparationBounds, {
+      x: viewport.x - marginX,
+      y: viewport.y - marginY,
+      width: viewport.width + marginX * 2,
+      height: viewport.height + marginY * 2,
+    });
+    const left = Math.max(-mapWorldHalfSize, requested.x);
+    const top = Math.max(-mapWorldHalfSize, requested.y);
+    const right = Math.min(mapWorldHalfSize, requested.x + requested.width);
+    const bottom = Math.min(mapWorldHalfSize, requested.y + requested.height);
+    const area = { x: left, y: top, width: right - left, height: bottom - top };
+    if (
+      area.width <= 0 ||
+      area.height <= 0 ||
+      area.width > mapChunkSize * WORKSHOP_STREAMING.discoverySideCells ||
+      area.height > mapChunkSize * WORKSHOP_STREAMING.discoverySideCells
+    ) {
+      if (this.#geometryRequest) this.#cancelViewportGeometry();
+      return;
+    }
+
+    const bucket = mapGeometryZoomBand(this.#coords.zoom).bucket;
+    // Запас пополняется только после выхода обязательной области за его пределы.
+    // Иначе сдвиг камеры на один пиксель снова потребовал бы весь запас вокруг неё.
+    const required = unionBounds(viewport, preparationBounds);
+    if (this.#viewportCoverage.covers(required, bucket)) {
+      if (this.#geometryRequest) this.#cancelViewportGeometry();
+    } else if (
+      !this.#geometryRequest ||
+      this.#geometryRequest.bucket !== bucket ||
+      !contains(this.#geometryRequest.bounds, required)
+    ) {
+      const signature = `${bucket}:${JSON.stringify(area)}`;
+      if (signature !== this.#geometryFailedSignature)
+        void this.#loadViewportGeometry(area, bucket, signature);
+    }
+    if (this.#loaded.size > WORKSHOP_STREAMING.loadedPages) this.#evict(area);
+  }
+
+  /** Останавливает только сетевую работу экрана; PNG и рендер имеют свои очереди. */
+  #cancelViewportGeometry() {
+    this.#geometrySequence++;
+    this.#geometryCancelled.next();
+    this.#geometryRequest = null;
+    this.loading.set(this.#discovering.size > 0);
+  }
+
+  /** Ограничивает URL списком уже загруженных частей, защищённых от выгрузки областью запроса. */
+  #knownViewportParts(area: WorldBounds) {
+    const ids: string[] = [];
+    for (const [key, page] of this.#pages) {
+      if (!this.#loaded.has(key) || !intersectsBounds(page.bounds, area))
+        continue;
+      for (const id of this.#pageIds.get(key) ?? []) {
+        if (id.length > 100 || !this.#storage.shapes.has(id)) continue;
+        const next = [...ids, id];
+        if (
+          encodeURIComponent(JSON.stringify(next)).length >
+          WORKSHOP_STREAMING.knownPartsQueryBytes
+        )
+          return ids;
+        ids.push(id);
+        if (ids.length >= WORKSHOP_STREAMING.knownPartsPerRequest) return ids;
+      }
+    }
+    return ids;
+  }
+
+  /** Получает ограниченные пакеты фигур и не допускает импорта ответа прежнего экрана. */
+  async #loadViewportGeometry(
+    area: WorldBounds,
+    bucket: number,
+    signature: string,
+  ) {
+    this.#cancelViewportGeometry();
+    const id = this.#mapId;
+    if (id === null) return;
+    const epoch = this.#epoch;
+    const sequence = this.#geometrySequence;
+    const zoom = this.#coords.zoom;
+    const knownParts = JSON.stringify(this.#knownViewportParts(area));
+    const current = () =>
+      epoch === this.#epoch && sequence === this.#geometrySequence;
+    this.#geometryRequest = { bounds: area, bucket };
+    this.loading.set(true);
+    let cursor: string | null = null;
+    const cursors = new Set<string>();
+
+    try {
+      do {
+        let params = new HttpParams({
+          fromObject: {
+            ...area,
+            revision: this.revision,
+            zoom,
+            knownParts,
+          },
+        });
+        if (cursor !== null) params = params.set('cursor', cursor);
+        const result: SceneGeometryResponse | null = await firstValueFrom(
+          this.#http
+            .get<SceneGeometryResponse>(`/api/maps/${id}/geometry`, { params })
+            .pipe(
+              takeUntil(this.#viewportCancelled),
+              takeUntil(this.#geometryCancelled),
+            ),
+          { defaultValue: null },
+        );
+        if (!result || !current()) return;
+        if (result.zoomBucket !== bucket)
+          throw new Error('Invalid geometry zoom range');
+        await this.#importViewportGeometry(result, current);
+        if (!current()) return;
+        cursor = result.nextCursor;
+        if (cursor && cursors.has(cursor))
+          throw new Error('Repeated geometry cursor');
+        if (cursor) cursors.add(cursor);
+        this.changed();
+      } while (cursor);
+
+      this.#viewportCoverage.add(area, bucket);
+      this.canEditViewport.set(
+        !this.#saving && this.ready(this.#coords.worldViewport),
+      );
+      this.changed();
+    } catch {
+      if (current()) {
+        this.#geometryFailedSignature = signature;
+        this.error.set(
+          'Не удалось загрузить фигуры экрана. Повторите загрузку.',
+        );
+      }
+    } finally {
+      if (current()) {
+        this.#geometryRequest = null;
+        this.loading.set(this.#discovering.size > 0);
+      }
+    }
+  }
+
+  /** Импортирует пакет одним обновлением графа; частичные страницы не попадают в кэш полных тел. */
+  async #importViewportGeometry(
+    result: SceneGeometryResponse,
+    current: () => boolean,
+  ) {
+    const input: unknown[] = result.items.map((item) =>
+      JSON.parse(item.record),
+    );
+    if (!isMapChunkBody(input)) throw new Error('Invalid viewport geometry');
+    if (!current()) return;
+    this.#storage.importSceneContainers(result.containers);
+    for (const container of result.containers) {
+      this.#knownContainers.add(container.id);
+      if (!this.#baselineContainers.has(container.id))
+        this.#baselineContainers.set(container.id, {
+          ...container,
+          parentId: container.parentId ?? undefined,
+          kind: container.kind === 'layer' ? 'layer' : 'group',
+        });
+    }
+    const records = input as unknown as SerializedChunkShape[];
+    await this.#storage.importChunkData(
+      records.filter(
+        (record) => !this.#storage.deletedShapeIds.has(record.shape.id),
+      ),
+      current,
+    );
+    if (!current()) return;
+
+    for (let index = 0; index < records.length; index++) {
+      const record = records[index];
+      const page = result.items[index].page;
+      const key = pageKey(page);
+      if (this.#loaded.has(key) && !this.#partialPages.has(key)) continue;
+      this.#pages.set(key, page);
+      const ids = this.#pageIds.get(key) ?? new Set<string>();
+      ids.add(record.shape.id);
+      this.#pageIds.set(key, ids);
+      this.#baselineRecords.set(record.shape.id, structuredClone(record));
+      this.#partialPages.add(key);
+      this.#loaded.add(key);
+    }
+    for (const key of new Set(result.items.map((item) => pageKey(item.page)))) {
+      if (!this.#partialPages.has(key)) continue;
+      const baseline = [...(this.#pageIds.get(key) ?? [])].flatMap((id) => {
+        const record = this.#baselineRecords.get(id);
+        return record ? [record] : [];
+      });
+      this.#clean.set(key, this.#recordsSignature(baseline));
+    }
+  }
+
+  /** Не разрешает правку новой области до отложенной проверки её геометрии. */
+  suspendViewportEditing() {
+    this.canEditViewport.set(
+      !this.#saving && this.ready(this.#coords.worldViewport),
+    );
   }
 
   /** Сбрасывает состояния ошибок и повторно запрашивает недостающие данные. */
   retry() {
+    this.#geometryFailedSignature = '';
     this.#tileMissing.clear();
     this.#tileFailed.clear();
     this.#tileBlockFailed.clear();
@@ -451,12 +847,32 @@ export class WorkshopChunksService {
   #activateJournal(mapId: number | undefined, revision: number) {
     const accountId = this.#account.user()?.id;
     if (accountId === undefined) return;
-    const journal = new SceneOperationJournal(() =>
+    const journal = new SceneOperationJournal((error) => {
+      if (this.#journal !== journal) return;
+      this.canEditViewport.set(false);
       this.error.set(
-        'Не удалось записать изменение карты в браузере. Повторите сохранение.',
-      ),
+        error instanceof Error
+          ? error.message
+          : 'Не удалось записать изменение карты в браузере. Повторите сохранение.',
+      );
+    });
+    journal.activate(accountId, mapId, revision, () =>
+      firstValueFrom(
+        this.#modals
+          .show<boolean>(
+            ConfirmationModalComponent,
+            {
+              title: 'Заменить локальный черновик?',
+              subtitle:
+                'В браузере осталась другая несохранённая карта. Хранится только один черновик. При продолжении прежние локальные изменения будут удалены.',
+              agreeBtnText: 'Заменить черновик',
+              rejectBtnText: 'Оставить прежний',
+            },
+            this.#destroyRef,
+          )
+          .pipe(take(1), defaultIfEmpty(false)),
+      ).then((confirmed) => confirmed === true),
     );
-    journal.activate(accountId, mapId, revision);
     this.#journal = journal;
     this.#storage.persistCompletedOperation = (mutation, direction) => {
       try {
@@ -473,6 +889,89 @@ export class WorkshopChunksService {
     };
   }
 
+  /** Проверяет, заблокирована ли запись до разрешения конфликта локального черновика. */
+  requiresDraftRecovery(): boolean {
+    return this.#draftRecoveryError;
+  }
+
+  /** Освобождает текущий черновик после подтверждения пользователя, не сохраняя повреждённую сцену. */
+  async discardCurrentDraft() {
+    const accountId = this.#account.user()?.id;
+    const mapId = this.#draftTargetMapId ?? this.#mapId;
+    const journal = this.#journal;
+    const writes = [...this.#draftWriteTasks];
+    this.reset();
+    await Promise.allSettled(writes);
+    await journal?.discard();
+    if (accountId !== undefined && mapId !== null) {
+      await new SceneDraftRepository().discardMap(accountId, mapId);
+    }
+    this.#storage.clearStorage();
+    this.changed();
+  }
+
+  /** Проверяет риск потери изменений при закрытии вкладки, независимо от серверного сохранения. */
+  hasPendingLocalWrites(): boolean {
+    if (this.#mode.isReadOnly()) return false;
+    if (
+      this.#journalCaptureError !== null ||
+      this.#journal?.hasPendingWrites() ||
+      this.#draftTimer !== null ||
+      this.#draftWriteTasks.size > 0 ||
+      this.#draftWriteFailed
+    )
+      return true;
+
+    return (
+      this.#journal === null &&
+      this.#storage.shapes.size > 0 &&
+      this.hasUnsavedChanges()
+    );
+  }
+
+  /**
+   * Предлагает удалить невосстановимый черновик и заново открыть серверную сцену.
+   * Возвращает false после отмены или перезагрузки: сохранение требует нового действия пользователя.
+   */
+  async resolveDraftRecovery(): Promise<boolean> {
+    if (!this.#draftRecoveryError) return true;
+    const accountId = this.#account.user()?.id;
+    const mapId = this.#draftTargetMapId ?? this.#mapId;
+    if (accountId === undefined || mapId === null) return false;
+    const epoch = this.#epoch;
+    const confirmed = await firstValueFrom(
+      this.#modals
+        .show<boolean>(
+          ConfirmationModalComponent,
+          {
+            title: 'Не удалось восстановить черновик',
+            subtitle:
+              'Локальные изменения не удалось восстановить или они относятся к другой версии карты. Удалить этот черновик и открыть сохранённую на сервере карту? Несохранённые локальные изменения будут потеряны. Серверная карта останется без изменений.',
+            agreeBtnText: 'Удалить черновик и открыть карту',
+            rejectBtnText: 'Оставить черновик',
+          },
+          this.#destroyRef,
+        )
+        .pipe(take(1), defaultIfEmpty(false)),
+    );
+    if (confirmed !== true || epoch !== this.#epoch) return false;
+    this.canEditViewport.set(false);
+    if (this.#draftTimer) clearTimeout(this.#draftTimer);
+    this.#draftTimer = null;
+    await new SceneDraftRepository().discardMap(accountId, mapId);
+    if (epoch !== this.#epoch) return false;
+    const scene = await firstValueFrom(
+      this.#http.get<MapSceneHeaderV4 & { revision: number }>(
+        `/api/maps/${mapId}/scene`,
+      ),
+    );
+    if (epoch !== this.#epoch) return false;
+    if (!isMapSceneHeaderV4(scene)) throw new Error('Unsupported map format');
+    await this.open(mapId, JSON.stringify(scene), scene.revision);
+    this.changed();
+    return false;
+  }
+
   /**
    * Сохраняет изменения сцены в указанную карту.
    *
@@ -482,13 +981,13 @@ export class WorkshopChunksService {
   async save(id: number, copy = false) {
     if (this.#saving) return;
 
-    if (this.#draftRecoveryError)
-      throw new Error('Restore the local draft before saving this map');
+    if (!(await this.resolveDraftRecovery())) return;
 
     const accountId = this.#account.user()?.id;
     if (accountId === undefined) throw new Error('Sign in to save a map');
 
     this.#saving = true;
+    this.#cancelViewportGeometry();
     this.canEditViewport.set(false);
     this.saveProgress.set(0);
     this.#saveFetchedCells.clear();
@@ -514,7 +1013,9 @@ export class WorkshopChunksService {
       const journalCutSeq = await this.#journal?.flush();
       const sourceId =
         copy && this.#mapId !== null && this.#mapId !== id ? this.#mapId : null;
-      const initial = this.#header === null;
+      const replaceScene =
+        this.#header !== null && this.#viewportDetached && sourceId === null;
+      const initial = this.#header === null || replaceScene;
       const bounds = this.#contentBounds();
       const previewMinLevel = mapOverviewLevel(bounds);
       const repairPreviews =
@@ -526,7 +1027,9 @@ export class WorkshopChunksService {
         await this.#discover(this.#header.bounds, true);
 
       const prepared = await this.#preparePages(initial);
-      const containers = this.#containerChanges();
+      const containers = this.#containerChanges().filter(
+        (item) => !replaceScene || !item.deleted,
+      );
       if (
         !initial &&
         sourceId === null &&
@@ -538,7 +1041,9 @@ export class WorkshopChunksService {
         return;
       }
 
-      const containerBounds = await this.#changedContainerBounds(containers);
+      const containerBounds = replaceScene
+        ? []
+        : await this.#changedContainerBounds(containers);
       const images = await this.#preparePreviewTiles(
         this.#dirtyPreviewKeys(
           prepared.uploads,
@@ -554,7 +1059,8 @@ export class WorkshopChunksService {
       const previewContentRevision =
         sourceId !== null
           ? 1
-          : !repairPreviews &&
+          : !replaceScene &&
+              !repairPreviews &&
               this.#header?.previewContentVersion === 3 &&
               this.#header.previewContentRevision !== undefined
             ? this.#header.previewContentRevision
@@ -565,7 +1071,9 @@ export class WorkshopChunksService {
         accountId,
         mapId: id,
         idempotencyKey: crypto.randomUUID(),
-        expectedRevision: sourceId !== null || initial ? 0 : this.revision,
+        expectedRevision:
+          sourceId !== null || this.#header === null ? 0 : this.revision,
+        ...(replaceScene ? { replaceScene: true } : {}),
         ...(sourceId !== null
           ? { sourceMapId: sourceId, sourceRevision: this.revision }
           : {}),
@@ -610,6 +1118,7 @@ export class WorkshopChunksService {
    * После ответа сервера обновляет базовые страницы, тайлы, ревизию и черновик.
    */
   async #publishPrepared(commit: PreparedSceneCommit) {
+    const replacesScene = this.#header?.rootId !== commit.header.rootId;
     const { scene: saved, serverCommitId } = await this.#commits.publish(
       commit,
       (value) => this.saveProgress.set(value),
@@ -625,8 +1134,31 @@ export class WorkshopChunksService {
     }
 
     this.#epoch += 1;
+    this.#viewportCancelled.next();
+    this.#cancelViewportGeometry();
+    this.#viewportCoverage.clear();
     this.#discovering.clear();
+    this.#discoveringAreas.clear();
+    this.#pageImports.clear();
+    this.#parentRequests.clear();
+    this.#restoringAreas.clear();
     this.loading.set(false);
+
+    if (commit.replaceScene) {
+      this.#pages.clear();
+      this.#partialPages.clear();
+      this.#pageIds.clear();
+      this.#loaded.clear();
+      this.#clean.clear();
+      this.#dirtyPages.clear();
+      this.#baselineRecords.clear();
+      this.#baselineContainers.clear();
+      this.#knownContainers.clear();
+      this.#pageBodies.clear();
+      for (const tile of this.#tiles.values())
+        if (tile.url) URL.revokeObjectURL(tile.url);
+      this.#tiles.clear();
+    }
 
     if (this.#tileRequestTimer) clearTimeout(this.#tileRequestTimer);
     this.#tileRequestTimer = null;
@@ -636,8 +1168,16 @@ export class WorkshopChunksService {
     this.#tileMissing.clear();
     this.#tileFailed.clear();
 
+    if (this.#mapId !== commit.mapId && commit.sourceMapId !== this.#mapId)
+      this.#pageBodies.clear();
     this.revision = saved.revision;
     this.#mapId = commit.mapId;
+    this.#remoteSceneEmpty =
+      saved.isEmpty ??
+      ((this.#remoteSceneEmpty || replacesScene) &&
+        commit.records.length === 0 &&
+        commit.pages.every((page) => page.deleted));
+    this.#viewportDetached = false;
     this.#header = saved;
     this.#forceDetails = false;
 
@@ -659,7 +1199,11 @@ export class WorkshopChunksService {
     this.sceneRevision.set(saved.revision);
     this.#storage.sceneBounds = saved.bounds;
 
-    if (commit.expectedRevision === 0 && commit.sourceMapId === undefined)
+    if (
+      (commit.expectedRevision === 0 && commit.sourceMapId === undefined) ||
+      commit.replaceScene
+    ) {
+      this.#allGeometryResident = true;
       this.#covered = [
         {
           x: -mapWorldHalfSize,
@@ -668,6 +1212,7 @@ export class WorkshopChunksService {
           height: mapWorldHalfSize * 2,
         },
       ];
+    }
 
     for (const upload of commit.pages) {
       const key = pageKey(upload);
@@ -675,11 +1220,16 @@ export class WorkshopChunksService {
         this.#baselineRecords.delete(id);
       this.#pages.delete(key);
       this.#loaded.delete(key);
+      this.#partialPages.delete(key);
       this.#pageIds.delete(key);
       this.#clean.delete(key);
       this.#dirtyPages.delete(key);
 
-      if (upload.deleted) continue;
+      if (upload.deleted) {
+        this.#pageBodies.delete(key);
+        continue;
+      }
+      this.#pageBodies.put(key, upload.body);
       const records: SerializedChunkShape[] = JSON.parse(upload.body);
       const ids = new Set(records.map((record) => record.shape.id));
       this.#pages.set(key, {
@@ -793,7 +1343,7 @@ export class WorkshopChunksService {
     cursor?: string,
   ) {
     const mapId = this.#mapId;
-    if (mapId === null)
+    if (mapId === null || !this.#hasRemoteContent())
       return Promise.resolve<SceneObjectPage>({
         items: [],
         nextCursor: null,
@@ -826,60 +1376,133 @@ export class WorkshopChunksService {
     if (right <= x || bottom <= y) return;
 
     area = { x, y, width: right - x, height: bottom - y };
+    const maxSide = mapChunkSize * WORKSHOP_STREAMING.discoverySideCells;
+    if (area.width > maxSide || area.height > maxSide) {
+      const epoch = this.#epoch;
+      for (let top = y; top < bottom; top += maxSide) {
+        for (let left = x; left < right; left += maxSide) {
+          if (epoch !== this.#epoch) return;
+          await this.#discover(
+            {
+              x: left,
+              y: top,
+              width: Math.min(maxSide, right - left),
+              height: Math.min(maxSide, bottom - top),
+            },
+            withBodies,
+          );
+        }
+      }
+      return;
+    }
     const signature = `${withBodies}:${JSON.stringify(area)}`;
     const pending = this.#discovering.get(signature);
     if (pending) return pending;
+    for (const [key, bounds] of this.#discoveringAreas)
+      if (key.startsWith(`${withBodies}:`) && contains(bounds, area))
+        return this.#discovering.get(key);
 
     const request = (async () => {
       const epoch = this.#epoch;
       let cursor: string | null = null;
-      let count = 0;
+      const cursors = new Set<string>();
 
       try {
         do {
-          const result: PageResponse = await firstValueFrom(
-            this.#http.get<PageResponse>(`/api/maps/${id}/chunks`, {
-              params: {
-                x: area.x,
-                y: area.y,
-                width: area.width,
-                height: area.height,
-                revision: this.revision,
-                limit: withBodies ? 24 : 100,
-                ...(withBodies ? { includeBody: 'true' } : {}),
-                ...(cursor ? { cursor } : {}),
-              },
-            }),
+          // Ссылки на тела удерживаются до импорта ответа, даже если LRU-кэш
+          // успеет вытеснить страницу во время движения камеры.
+          const cachedBodies = new Map<string, string>();
+          if (withBodies && this.#supportsCachedPages) {
+            for (const [key, page] of this.#pages) {
+              if (!intersectsBounds(page.bounds, area)) continue;
+              const body = this.#pageBodies.get(key);
+              if (body === undefined) continue;
+              cachedBodies.set(key, body);
+              if (cachedBodies.size >= WORKSHOP_STREAMING.cachedPagesPerRequest)
+                break;
+            }
+          }
+          let params = new HttpParams({
+            fromObject: {
+              x: area.x,
+              y: area.y,
+              width: area.width,
+              height: area.height,
+              revision: this.revision,
+              limit: withBodies ? 24 : 100,
+            },
+          });
+          if (withBodies) params = params.set('includeBody', 'true');
+          if (cachedBodies.size)
+            params = params.set(
+              'cachedPages',
+              [...cachedBodies.keys()].join(','),
+            );
+          if (cursor !== null) params = params.set('cursor', cursor);
+
+          const result: PageResponse | null = await firstValueFrom(
+            this.#http
+              .get<PageResponse>(`/api/maps/${id}/chunks`, { params })
+              .pipe(takeUntil(this.#viewportCancelled)),
+            { defaultValue: null },
           );
+          if (result === null) return;
           if (epoch !== this.#epoch) return;
 
           for (const page of result.items) {
+            if (epoch !== this.#epoch) return;
             const { body, ...descriptor } = page;
             const key = pageKey(descriptor);
             this.#pages.set(key, descriptor);
-            if (withBodies && !this.#loaded.has(key)) {
-              if (typeof body !== 'string')
+            if (
+              withBodies &&
+              (!this.#loaded.has(key) || this.#partialPages.has(key))
+            ) {
+              const pageBody = body ?? cachedBodies.get(key);
+              if (typeof pageBody !== 'string')
                 throw new Error('Map page body is missing');
-              await this.#importPageBody(key, body, epoch);
+              await this.#importPageBody(key, pageBody, epoch);
             }
           }
 
-          count += result.items.length;
-          if (count > 1024) throw new Error('Too many pages in the viewport');
+          if (epoch !== this.#epoch) return;
           cursor = result.nextCursor;
+          if (cursor) {
+            if (cursors.has(cursor)) {
+              throw new Error(
+                'Сервер повторил страницу данных карты. Повторите сохранение.',
+              );
+            }
+            cursors.add(cursor);
+          }
         } while (cursor);
         this.#covered.push(area);
-        if (this.#covered.length > 64) this.#covered.shift();
+        if (this.#covered.length > WORKSHOP_STREAMING.coveredAreas)
+          this.#covered.shift();
         this.changed();
-      } catch {
+      } catch (error) {
         if (epoch === this.#epoch)
           this.error.set(
             'Не удалось загрузить область карты. Приблизьте её или повторите загрузку.',
           );
-        throw new Error('Map viewport discovery failed');
+        if (error instanceof HttpErrorResponse) {
+          const response: unknown = error.error;
+          const details =
+            response !== null &&
+            typeof response === 'object' &&
+            'message' in response &&
+            typeof response.message === 'string'
+              ? response.message
+              : error.message;
+          throw new Error(
+            `Не удалось загрузить данные карты (${error.status}): ${details}`,
+          );
+        }
+        throw error;
       } finally {
         if (epoch === this.#epoch) {
           this.#discovering.delete(signature);
+          this.#discoveringAreas.delete(signature);
           this.loading.set(
             [...this.#discovering.keys()].some((key) =>
               key.startsWith('true:'),
@@ -889,83 +1512,128 @@ export class WorkshopChunksService {
       }
     })();
     this.#discovering.set(signature, request);
+    this.#discoveringAreas.set(signature, area);
     if (withBodies) this.loading.set(true);
     return request;
   }
 
   /** Загружает недостающие контейнеры, необходимые для указанных узлов. */
   async #ensureParents(parentIds: string[], overwrite = false) {
+    const epoch = this.#epoch;
+    for (const parentId of parentIds) {
+      if (epoch !== this.#epoch) return;
+      if (
+        this.#baselineContainers.has(parentId) &&
+        this.#storage.nodes.has(parentId)
+      )
+        continue;
+      const pending = this.#parentRequests.get(parentId);
+      if (pending) {
+        await pending;
+        continue;
+      }
+      const request = this.#loadParentPath(parentId, overwrite).finally(() => {
+        if (this.#parentRequests.get(parentId) === request)
+          this.#parentRequests.delete(parentId);
+      });
+      this.#parentRequests.set(parentId, request);
+      await request;
+    }
+  }
+
+  /** Объединяет параллельные обращения разных страниц к одному родителю. */
+  async #loadParentPath(parentId: string, overwrite: boolean) {
     const id = this.#mapId;
     if (id === null) return;
 
     const epoch = this.#epoch;
-    for (const parentId of parentIds) {
-      if (epoch !== this.#epoch) return;
-      if (this.#baselineContainers.has(parentId)) continue;
+    const path = await firstValueFrom(
+      this.#http
+        .get<
+          ContainerRecord[]
+        >(`/api/maps/${id}/containers/${encodeURIComponent(parentId)}`, { params: { revision: this.revision } })
+        .pipe(takeUntil(this.#viewportCancelled)),
+      { defaultValue: null },
+    );
+    if (path === null || epoch !== this.#epoch) return;
 
-      const path = await firstValueFrom(
-        this.#http.get<ContainerRecord[]>(
-          `/api/maps/${id}/containers/${encodeURIComponent(parentId)}`,
-          { params: { revision: this.revision } },
-        ),
-      );
-      if (epoch !== this.#epoch) return;
-
-      this.#storage.importSceneContainers(path, overwrite);
-      for (const item of path) {
-        this.#knownContainers.add(item.id);
-        this.#baselineContainers.set(item.id, {
-          ...item,
-          parentId: item.parentId ?? undefined,
-          kind: item.kind === 'layer' ? 'layer' : 'group',
-        });
-      }
+    this.#storage.importSceneContainers(path, overwrite);
+    for (const item of path) {
+      this.#knownContainers.add(item.id);
+      this.#baselineContainers.set(item.id, {
+        ...item,
+        parentId: item.parentId ?? undefined,
+        kind: item.kind === 'layer' ? 'layer' : 'group',
+      });
     }
   }
 
-  /** Планирует загрузку обзорных тайлов для текущей области просмотра. */
+  /** Планирует обзор с запасом за экраном, не ожидая остановки панорамирования. */
   #scheduleViewportTiles(viewport: WorldBounds) {
+    if (!this.#hasRemoteContent() || this.#allGeometryResident) return;
     if (this.revision === 0) return;
     const level = this.#viewportPreviewLevel(viewport);
     const size = mapChunkSize * 2 ** level;
+    const bounds = this.#previewLoadingBounds(viewport, level);
     const signature =
-      `${level}:${Math.floor(viewport.x / size)}:${Math.floor(viewport.y / size)}:` +
-      `${Math.ceil((viewport.x + viewport.width) / size)}:${Math.ceil((viewport.y + viewport.height) / size)}`;
+      `${level}:${Math.floor(bounds.x / size)}:${Math.floor(bounds.y / size)}:` +
+      `${Math.ceil((bounds.x + bounds.width) / size)}:${Math.ceil((bounds.y + bounds.height) / size)}`;
     if (signature === this.#tileRequestSignature) return;
+    const levelChanged =
+      this.#tileRequestLevel !== null && level !== this.#tileRequestLevel;
+    if (levelChanged)
+      this.#tileLevelIdleUntil =
+        performance.now() + WORKSHOP_RENDERING.cameraIdleMs;
+    this.#tileRequestLevel = level;
     this.#tileRequestSignature = signature;
     if (this.#tileRequestTimer) clearTimeout(this.#tileRequestTimer);
-    this.#tileRequestTimer = setTimeout(() => {
-      this.#tileRequestTimer = null;
-      this.#requestViewportTiles(this.#coords.worldViewport);
-    }, 120);
+    this.#tileRequestTimer = setTimeout(
+      () => {
+        this.#tileRequestTimer = null;
+        this.#requestViewportTiles(this.#coords.worldViewport);
+      },
+      Math.max(0, this.#tileLevelIdleUntil - performance.now()),
+    );
+  }
+
+  /** Расширяет запрос обзора на соседние тайлы; уровень детализации выбирается по экрану. */
+  #previewLoadingBounds(viewport: WorldBounds, level: number): WorldBounds {
+    const margin =
+      mapChunkSize * 2 ** level * WORKSHOP_RENDERING.previewPrefetchTiles;
+
+    return {
+      x: viewport.x - margin,
+      y: viewport.y - margin,
+      width: viewport.width + margin * 2,
+      height: viewport.height + margin * 2,
+    };
   }
 
   /** Запрашивает недостающие тайлы и ограничивает параллельные обращения. */
   #requestViewportTiles(viewport: WorldBounds) {
+    if (!this.#hasRemoteContent() || this.#allGeometryResident) return;
     if (this.#tileRequestTimer || !this.#tileRequestSignature) return;
     if (this.revision === 0) return;
 
     const level = this.#viewportPreviewLevel(viewport);
     const size = mapChunkSize * 2 ** level;
+    const bounds = this.#previewLoadingBounds(viewport, level);
     const wanted: { x: number; y: number }[] = [];
     for (
-      let y = Math.max(-mapWorldHalfSize / size, Math.floor(viewport.y / size));
+      let y = Math.max(-mapWorldHalfSize / size, Math.floor(bounds.y / size));
       y <
       Math.min(
         mapWorldHalfSize / size,
-        Math.ceil((viewport.y + viewport.height) / size),
+        Math.ceil((bounds.y + bounds.height) / size),
       );
       y++
     )
       for (
-        let x = Math.max(
-          -mapWorldHalfSize / size,
-          Math.floor(viewport.x / size),
-        );
+        let x = Math.max(-mapWorldHalfSize / size, Math.floor(bounds.x / size));
         x <
         Math.min(
           mapWorldHalfSize / size,
-          Math.ceil((viewport.x + viewport.width) / size),
+          Math.ceil((bounds.x + bounds.width) / size),
         );
         x++
       ) {
@@ -977,8 +1645,23 @@ export class WorkshopChunksService {
         wanted.push({ x, y });
       }
 
+    // Видимые пакеты получают сетевые слоты раньше предзагрузки соседних участков.
+    wanted.sort((a, b) => {
+      const aVisible = intersectsBounds(
+        mapPreviewBounds(level, a.x, a.y),
+        viewport,
+      );
+      const bVisible = intersectsBounds(
+        mapPreviewBounds(level, b.x, b.y),
+        viewport,
+      );
+      return Number(bVisible) - Number(aVisible);
+    });
+
     const packs = new Map<string, { x: number; y: number; mask: number }>();
     for (const { x, y } of wanted) {
+      const tile = tileKey(level, x, y);
+      if (this.#tiles.has(tile) || this.#tileMissing.has(tile)) continue;
       const packX = Math.floor(x / 2) * 2,
         packY = Math.floor(y / 2) * 2;
       const key = tileKey(level, packX, packY);
@@ -991,22 +1674,13 @@ export class WorkshopChunksService {
       if (this.#tilePackPending.size >= 2) break;
       if (this.#tilePackPending.has(key) || this.#tilePackFailed.has(key))
         continue;
-      let complete = true;
-      for (let dy = 0; dy < 2 && complete; dy++)
-        for (let dx = 0; dx < 2; dx++) {
-          if (!(pack.mask & (1 << (dy * 2 + dx)))) continue;
-          const tile = tileKey(level, pack.x + dx, pack.y + dy);
-          if (!this.#tiles.has(tile) && !this.#tileMissing.has(tile)) {
-            complete = false;
-            break;
-          }
-        }
-      if (!complete) void this.#fetchTilePack(level, pack.x, pack.y, pack.mask);
+      void this.#fetchTilePack(level, pack.x, pack.y, pack.mask);
     }
   }
 
   /** Загружает стартовые тайлы превью, включённые в заголовок сцены. */
   async #loadBootstrapTiles(tiles: readonly MapPreviewDescriptor[]) {
+    const epoch = this.#epoch;
     const packs = new Map<
       string,
       { level: number; x: number; y: number; mask: number }
@@ -1025,7 +1699,8 @@ export class WorkshopChunksService {
       });
     }
     const entries = [...packs.values()];
-    for (let index = 0; index < entries.length; index += 2)
+    for (let index = 0; index < entries.length; index += 2) {
+      if (epoch !== this.#epoch || !this.#hasRemoteContent()) return;
       await Promise.all(
         entries
           .slice(index, index + 2)
@@ -1033,6 +1708,7 @@ export class WorkshopChunksService {
             this.#fetchTilePack(pack.level, pack.x, pack.y, pack.mask),
           ),
       );
+    }
   }
 
   /** Загружает пакет тайлов и обновляет кэш доступных превью. */
@@ -1043,7 +1719,8 @@ export class WorkshopChunksService {
     mask: number,
   ): Promise<void> {
     const mapId = this.#mapId;
-    if (mapId === null || this.revision === 0) return;
+    if (mapId === null || this.revision === 0 || !this.#hasRemoteContent())
+      return;
 
     const key = tileKey(level, x, y);
     const pending = this.#tilePackPending.get(key);
@@ -1056,11 +1733,15 @@ export class WorkshopChunksService {
 
       try {
         const bytes = await firstValueFrom(
-          this.#http.get(`/api/maps/${mapId}/tile-packs/${level}/${x}/${y}`, {
-            responseType: 'arraybuffer',
-            params: { revision, mask },
-          }),
+          this.#http
+            .get(`/api/maps/${mapId}/tile-packs/${level}/${x}/${y}`, {
+              responseType: 'arraybuffer',
+              params: { revision, mask },
+            })
+            .pipe(takeUntil(this.#viewportCancelled)),
+          { defaultValue: null },
         );
+        if (bytes === null) return;
         if (epoch !== this.#epoch || revision !== this.revision) return;
 
         if (bytes.byteLength < 4) throw new Error('Invalid tile pack');
@@ -1146,7 +1827,7 @@ export class WorkshopChunksService {
 
         decoded.length = 0;
         this.#pruneTiles();
-        this.changed();
+        this.previewChanged();
       } catch {
         if (epoch === this.#epoch && revision === this.revision) {
           this.#tilePackFailed.add(key);
@@ -1208,10 +1889,14 @@ export class WorkshopChunksService {
     const request = (async () => {
       try {
         const tiles = await firstValueFrom(
-          this.#http.get<MapPreviewDescriptor[]>(`/api/maps/${mapId}/tiles`, {
-            params: { level, x, y, revision },
-          }),
+          this.#http
+            .get<MapPreviewDescriptor[]>(`/api/maps/${mapId}/tiles`, {
+              params: { level, x, y, revision },
+            })
+            .pipe(takeUntil(this.#viewportCancelled)),
+          { defaultValue: null },
         );
+        if (tiles === null) return;
         if (epoch !== this.#epoch || revision !== this.revision) return;
 
         for (const tile of tiles)
@@ -1261,11 +1946,15 @@ export class WorkshopChunksService {
     const request = (async () => {
       try {
         const blob = await firstValueFrom(
-          this.#http.get(`/api/maps/${this.#mapId}/tiles/${level}/${x}/${y}`, {
-            responseType: 'blob',
-            params: { revision },
-          }),
+          this.#http
+            .get(`/api/maps/${this.#mapId}/tiles/${level}/${x}/${y}`, {
+              responseType: 'blob',
+              params: { revision },
+            })
+            .pipe(takeUntil(this.#viewportCancelled)),
+          { defaultValue: null },
         );
+        if (blob === null) return null;
         if (epoch !== this.#epoch || revision !== this.revision) return null;
 
         const url = URL.createObjectURL(blob);
@@ -1291,7 +1980,7 @@ export class WorkshopChunksService {
           version: tileVersion,
         };
         this.#tiles.set(key, tile);
-        this.changed();
+        this.previewChanged();
         this.#pruneTiles();
 
         return tile;
@@ -1532,7 +2221,7 @@ export class WorkshopChunksService {
     const uploads: PageUpload[] = [];
     const affected = new Set<string>();
     const oldBounds = new Map<string, WorldBounds>();
-    for (const [key, page] of this.#pages)
+    for (const [key, page] of initial ? [] : this.#pages)
       if (affectedCells.has(cellKey(page.cellX, page.cellY))) {
         affected.add(key);
         oldBounds.set(key, page.bounds);
@@ -1850,8 +2539,58 @@ export class WorkshopChunksService {
   }
 
   /** Импортирует страницу и игнорирует результат устаревшей загрузки. */
-  async #importPageBody(key: string, body: string, epoch: number) {
-    if (this.#loaded.has(key) || epoch !== this.#epoch) return;
+  #importPageBody(key: string, body: string, epoch: number): Promise<void> {
+    if (
+      (this.#loaded.has(key) && !this.#partialPages.has(key)) ||
+      epoch !== this.#epoch
+    )
+      return Promise.resolve();
+    const pending = this.#pageImports.get(key);
+    if (pending) return pending;
+    const request = this.#restorePageBody(key, body, epoch).finally(() => {
+      if (this.#pageImports.get(key) === request) this.#pageImports.delete(key);
+    });
+    this.#pageImports.set(key, request);
+    return request;
+  }
+
+  /** Восстанавливает выгруженные чистые страницы из ограниченного кэша до обращения к серверу. */
+  #restoreKnownArea(area: WorldBounds): Promise<void> {
+    const signature = JSON.stringify(area);
+    const pending = this.#restoringAreas.get(signature);
+    if (pending) return pending;
+    const epoch = this.#epoch;
+    const request = (async () => {
+      let missing = false;
+      for (const [key, page] of this.#pages) {
+        if (epoch !== this.#epoch) return;
+        if (
+          (this.#loaded.has(key) && !this.#partialPages.has(key)) ||
+          !intersectsBounds(page.bounds, area)
+        )
+          continue;
+        const body = this.#pageBodies.get(key);
+        if (body === undefined) missing = true;
+        else await this.#importPageBody(key, body, epoch);
+      }
+      if (epoch !== this.#epoch) return;
+      if (missing) await this.#discover(area, true);
+    })().finally(() => {
+      if (this.#restoringAreas.get(signature) === request)
+        this.#restoringAreas.delete(signature);
+      if (epoch === this.#epoch) this.changed();
+    });
+    this.#restoringAreas.set(signature, request);
+    return request;
+  }
+
+  /** Импортирует одну уникальную страницу; серверный оригинал остаётся в кэше после выгрузки фигур. */
+  async #restorePageBody(key: string, body: string, epoch: number) {
+    if (
+      (this.#loaded.has(key) && !this.#partialPages.has(key)) ||
+      epoch !== this.#epoch
+    )
+      return;
 
     const data: unknown = JSON.parse(body);
     if (!isMapChunkBody(data)) throw new Error('Invalid page');
@@ -1861,12 +2600,10 @@ export class WorkshopChunksService {
     ]);
     if (epoch !== this.#epoch) return;
 
-    await this.#storage.importChunk(
-      JSON.stringify(
-        data.filter(
-          (record) =>
-            !this.#storage.deletedShapeIds.has(record.shape['id'] as string),
-        ),
+    await this.#storage.importChunkData(
+      data.filter(
+        (record) =>
+          !this.#storage.deletedShapeIds.has(record.shape['id'] as string),
       ),
       () => epoch === this.#epoch,
     );
@@ -1880,11 +2617,19 @@ export class WorkshopChunksService {
       this.#baselineRecords.set(record.shape.id, structuredClone(record));
 
     this.#loaded.add(key);
+    this.#partialPages.delete(key);
+    this.#pageBodies.put(key, body);
   }
 
   /** Загружает геометрию всех частей, необходимых указанным ячейкам. */
   async #ensureCellsGeometry(cells: ReadonlySet<string>) {
-    if (this.#mapId === null || !this.#header || !cells.size) return;
+    if (
+      this.#mapId === null ||
+      !this.#header ||
+      !cells.size ||
+      this.#allGeometryResident
+    )
+      return;
     const groups = new Map<
       string,
       { left: number; top: number; right: number; bottom: number }
@@ -1902,15 +2647,15 @@ export class WorkshopChunksService {
       } else groups.set(key, { left: x, top: y, right: x, bottom: y });
     }
     for (const group of groups.values()) {
-      await this.#discover(
-        {
-          x: group.left * mapChunkSize,
-          y: group.top * mapChunkSize,
-          width: (group.right - group.left + 1) * mapChunkSize,
-          height: (group.bottom - group.top + 1) * mapChunkSize,
-        },
-        true,
-      );
+      const bounds = {
+        x: group.left * mapChunkSize,
+        y: group.top * mapChunkSize,
+        width: (group.right - group.left + 1) * mapChunkSize,
+        height: (group.bottom - group.top + 1) * mapChunkSize,
+      };
+      if (uncoveredSceneBounds(bounds, this.#covered).length)
+        await this.#discover(bounds, true);
+      else await this.#restoreKnownArea(bounds);
       for (let y = group.top; y <= group.bottom; y++)
         for (let x = group.left; x <= group.right; x++)
           this.#saveFetchedCells.add(cellKey(x, y));
@@ -2005,22 +2750,35 @@ export class WorkshopChunksService {
     const local = shapes.length
       ? shapes.map((shape) => shape.getBounds()).reduce(unionBounds)
       : createEmptyMapSceneHeader().bounds;
-    const known = this.#storage.sceneBounds ?? this.#header?.bounds;
+    const known = this.#viewportDetached
+      ? null
+      : (this.#storage.sceneBounds ?? this.#header?.bounds);
     return known ? unionBounds(local, known) : local;
   }
 
   /** Освобождает страницы вне активной области, сохраняя необходимые данные. */
   #evict(area: WorldBounds) {
+    if (this.#allGeometryResident) return;
     for (const [key, page] of this.#pages) {
-      if (this.#loaded.size <= 64) break;
+      if (this.#loaded.size <= WORKSHOP_STREAMING.loadedPages) break;
       const ids = this.#pageIds.get(key);
-      if (!ids || !this.#loaded.has(key) || intersectsBounds(page.bounds, area))
+      if (!ids || !this.#loaded.has(key)) continue;
+      const residentBounds = this.#partialPages.has(key)
+        ? [...ids].flatMap((id) => {
+            const shape = this.#storage.shapes.get(id);
+            return shape ? [shape.getBounds()] : [];
+          })
+        : [page.bounds];
+      if (residentBounds.some((bounds) => intersectsBounds(bounds, area)))
         continue;
       if ([...ids].some((id) => this.#storage.shapes.get(id)?.selected))
         continue;
       if (this.#signature(ids) !== this.#clean.get(key)) continue;
 
       this.#storage.releaseChunk(ids);
+      for (const bounds of residentBounds)
+        this.#viewportCoverage.forget(bounds);
+      this.#partialPages.delete(key);
       for (const id of ids) this.#baselineRecords.delete(id);
       this.#loaded.delete(key);
       this.#pageIds.delete(key);
@@ -2048,15 +2806,20 @@ export class WorkshopChunksService {
       this.error.set(
         'Незавершённое сохранение относится к другой версии карты. Оно осталось в браузере.',
       );
+      this.#draftRecoveryError = true;
       return;
     }
 
     this.#recoveryBaseRevision = commit.expectedRevision;
+    this.#viewportDetached = commit.replaceScene === true;
     this.#preparedCommit = commit;
 
     if (revision === 0) this.#storage.sceneBounds = commit.header.bounds;
-    if (this.#storage.nodesRoot().id !== commit.header.rootId)
+    if (this.#storage.nodesRoot().id !== commit.header.rootId) {
       this.#storage.importSceneRoot(commit.header.rootId);
+      this.#baselineContainers.clear();
+      this.#knownContainers.clear();
+    }
     this.#storage.importSceneContainers(
       commit.containers
         .filter((item) => !item.deleted)
@@ -2091,6 +2854,7 @@ export class WorkshopChunksService {
     try {
       const draft = await this.#draftStore.read(accountId, mapId);
       if (!draft || draft.version !== 1) return;
+      this.#viewportDetached = draft.replaceScene === true;
 
       if (
         draft.baseRevision !== revision &&
@@ -2115,6 +2879,7 @@ export class WorkshopChunksService {
         this.#knownContainers.clear();
         this.#mapId = draft.sourceMapId;
         this.#header = draft.sourceHeader;
+        this.#remoteSceneEmpty = draft.sourceHeader.isEmpty === true;
         this.revision = draft.sourceRevision ?? 0;
         this.sceneMapId.set(draft.sourceMapId);
         this.sceneRevision.set(this.revision);
@@ -2168,6 +2933,7 @@ export class WorkshopChunksService {
   /** Планирует отложенную запись текущего черновика в локальное хранилище. */
   #saveDraft() {
     if (
+      this.#draftRecoveryError ||
       this.#saving ||
       (this.#draftTargetMapId ?? this.#mapId) === null ||
       this.#mode.isReadOnly()
@@ -2179,6 +2945,7 @@ export class WorkshopChunksService {
     const epoch = this.#epoch;
     this.#draftTimer = setTimeout(() => {
       if (epoch !== this.#epoch) return;
+      this.#draftTimer = null;
       void this.#writeDraft().catch(() =>
         this.error.set('Не удалось сохранить локальный черновик в браузере.'),
       );
@@ -2187,6 +2954,23 @@ export class WorkshopChunksService {
 
   /** Записывает локальный черновик и сохраняет информацию для его восстановления. */
   async #writeDraft() {
+    if (this.#draftRecoveryError) return;
+    const epoch = this.#epoch;
+    const task = this.#persistDraft();
+    this.#draftWriteTasks.add(task);
+    try {
+      await task;
+      if (epoch === this.#epoch) this.#draftWriteFailed = false;
+    } catch (error) {
+      if (epoch === this.#epoch) this.#draftWriteFailed = true;
+      throw error;
+    } finally {
+      this.#draftWriteTasks.delete(task);
+    }
+  }
+
+  /** Формирует и записывает восстанавливаемый снимок локальных изменений карты. */
+  async #persistDraft() {
     const mapId = this.#draftTargetMapId ?? this.#mapId;
     const sourceMapId = mapId !== this.#mapId ? this.#mapId : null;
     const revision =
@@ -2270,6 +3054,7 @@ export class WorkshopChunksService {
       accountId,
       mapId,
       baseRevision: revision,
+      ...(this.#viewportDetached ? { replaceScene: true } : {}),
       rootId: this.#storage.nodesRoot().id,
       ...(sourceMapId !== null && this.#header
         ? {

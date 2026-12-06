@@ -18,7 +18,8 @@ module.exports = {
       assets: ['./src/assets'],
       optimization: false,
       outputHashing: 'none',
-      generatePackageJson: true,
+      // Локальный сервер использует корневые node_modules; упаковка нужна при production-сборке.
+      generatePackageJson: process.env.NODE_ENV !== 'development',
       sourceMap: true,
     }),
   ],

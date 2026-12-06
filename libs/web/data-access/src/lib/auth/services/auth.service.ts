@@ -131,10 +131,12 @@ export class AuthService {
     this.#router.navigate(['/login']).then();
   }
 
-  /** Восстанавливает пользователя по сохранённому серверному сеансу. */
+  /** Восстанавливает сеанс без глобального тоста: отсутствие авторизации при старте ожидаемо. */
   restoreSession() {
     return this.#http
-      .get<UserResponseDto>(`${this.#apiConfig.baseUrl}users/me`)
+      .get<UserResponseDto>(`${this.#apiConfig.baseUrl}users/me`, {
+        context: new HttpContext().set(BYPASS_GLOBAL_ERROR, true),
+      })
       .pipe(
         tap({
           next: (user) => {

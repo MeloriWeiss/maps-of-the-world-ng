@@ -17,6 +17,7 @@ import {
 import { RouterLink } from '@angular/router';
 import {
   createTransientMessage,
+  ConfirmationModalComponent,
   SearchableSelectComponent,
   SearchableSelectOption,
   SvgComponent,
@@ -54,7 +55,14 @@ export class WorkshopHeaderComponent {
   #modal = inject(ModalService);
   #generationDialog = inject(WorldGenerationDialogStateService);
   #destroyRef = inject(DestroyRef);
+  #destroyed = false;
   persistence = inject(WorkshopMapPersistenceService);
+
+  constructor() {
+    this.#destroyRef.onDestroy(() => {
+      this.#destroyed = true;
+    });
+  }
 
   #generationMessage = createTransientMessage();
   generationStatus = this.#generationMessage.value;
@@ -69,18 +77,65 @@ export class WorkshopHeaderComponent {
     })),
   );
 
-  clearCanvas() {
-    this.#workshopCanvasManagerService.clearUserContent();
+  async clearCanvas() {
+    if (
+      this.mode.isReadOnly() ||
+      this.persistence.busy() ||
+      this.#generationDialog.isOpen()
+    )
+      return;
+    if (!this.persistence.hasContent()) return;
+    this.persistence.busy.set(true);
+    try {
+      const confirmed = await firstValueFrom(
+        this.#modal
+          .show<boolean>(
+            ConfirmationModalComponent,
+            {
+              title: 'Очистить карту?',
+              subtitle:
+                'Все объекты текущей карты будут удалены с холста. Серверная версия изменится только после сохранения.',
+              agreeBtnText: 'Очистить',
+              rejectBtnText: 'Отмена',
+            },
+            this.#destroyRef,
+          )
+          .pipe(takeUntilDestroyed(this.#destroyRef)),
+        { defaultValue: false },
+      );
+      if (confirmed !== true || this.#destroyed) return;
+      await this.#workshopCanvasManagerService.clearUserContent();
+      this.persistence.generationConfig.set(null);
+    } catch {
+      if (!this.#destroyed)
+        this.#generationMessage.show(
+          'Не удалось очистить карту. Локальные данные не удалось удалить. Повторите действие.',
+        );
+    } finally {
+      this.persistence.busy.set(false);
+    }
   }
 
   undo() {
-    if (this.mode.isReadOnly() || !this.history.canUndo()) return;
+    if (
+      this.mode.isReadOnly() ||
+      this.persistence.busy() ||
+      this.#generationDialog.isOpen() ||
+      !this.history.canUndo()
+    )
+      return;
     this.history.undo();
     this.#workshopCanvasManagerService.requestRedraw();
   }
 
   redo() {
-    if (this.mode.isReadOnly() || !this.history.canRedo()) return;
+    if (
+      this.mode.isReadOnly() ||
+      this.persistence.busy() ||
+      this.#generationDialog.isOpen() ||
+      !this.history.canRedo()
+    )
+      return;
     this.history.redo();
     this.#workshopCanvasManagerService.requestRedraw();
   }
@@ -100,12 +155,14 @@ export class WorkshopHeaderComponent {
         .show<WorldGenerationConfig>(WorldGenerationModalComponent, {
           initialConfig: this.persistence.generationConfig(),
           dialogState: this.#generationDialog,
+          replacesContent: this.persistence.hasContent(),
         })
         .pipe(takeUntilDestroyed(this.#destroyRef)),
       { defaultValue: undefined },
     );
     if (
       !config ||
+      this.#destroyed ||
       this.mode.isReadOnly() ||
       this.persistence.busy() ||
       this.persistence.mapId() !== mapId

@@ -45,6 +45,109 @@ export class SceneDraftRepository {
     accountId: number,
     mapId: number | undefined,
     baseRevision: number,
+    confirmDiscard: () => Promise<boolean> = async () => false,
+  ): Promise<SceneLocalDocument> {
+    const run = async () => {
+      const db = await openWorkshopSceneDatabase();
+      const previous = await new Promise<SceneLocalDocument[]>(
+        (resolve, reject) => {
+          const request = db
+            .transaction('documents')
+            .objectStore('documents')
+            .getAll();
+          request.onsuccess = () =>
+            resolve(request.result as SceneLocalDocument[]);
+          request.onerror = () => reject(request.error);
+        },
+      );
+      const owned = previous.filter(
+        (document) => document.accountId === accountId,
+      );
+      const retained =
+        mapId === undefined
+          ? undefined
+          : owned.find((document) => document.mapId === mapId);
+      const obsolete = owned.filter((document) => document !== retained);
+      const unsaved = obsolete.some(
+        (document) =>
+          document.activeSeq > document.acknowledgedSeq ||
+          !!document.activeCommitId,
+      );
+      if (unsaved && !(await confirmDiscard())) {
+        throw new Error(
+          'Предыдущий локальный черновик не сохранён. Создание нового отменено.',
+        );
+      }
+      await this.#removeDocuments(obsolete);
+      return this.#createDocument(accountId, mapId, baseRevision);
+    };
+
+    if (typeof navigator !== 'undefined' && navigator.locks) {
+      return navigator.locks.request(`workshop-draft-slot:${accountId}`, run);
+    }
+    return run();
+  }
+
+  /** Удаляет только заменяемые документы и принадлежащие им записи журнала. */
+  async #removeDocuments(documents: SceneLocalDocument[]) {
+    for (const document of documents) {
+      await this.withWriter(document.documentKey, async (token) => {
+        const db = await openWorkshopSceneDatabase();
+        const stores = [
+          'documents',
+          'operations',
+          'mutations',
+          'localCommits',
+          'commitParts',
+          'commitPartDescriptors',
+          'commitWork',
+          'uploadReceipts',
+          'sceneDependencies',
+          'bundleFrames',
+        ];
+        await new Promise<void>((resolve, reject) => {
+          const tx = db.transaction(
+            [...stores, 'drafts', 'commits'],
+            'readwrite',
+          );
+          const request = tx.objectStore('documents').get(token.documentKey);
+          request.onsuccess = () => {
+            const current = request.result as SceneLocalDocument | undefined;
+            if (
+              !this.#isWriter(current, token) ||
+              current.activeSeq !== document.activeSeq ||
+              current.acknowledgedSeq !== document.acknowledgedSeq ||
+              current.activeCommitId !== document.activeCommitId
+            ) {
+              tx.abort();
+              return;
+            }
+            tx.objectStore('documents').delete(token.documentKey);
+            const range = IDBKeyRange.bound(
+              [token.documentKey],
+              [token.documentKey, []],
+            );
+            for (const name of stores.slice(1))
+              tx.objectStore(name).delete(range);
+            if (current.mapId !== undefined) {
+              const key = `${current.accountId}:${current.mapId}`;
+              tx.objectStore('drafts').delete(key);
+              tx.objectStore('commits').delete(key);
+            }
+          };
+          tx.oncomplete = () => resolve();
+          tx.onabort = () => reject(storageError(tx.error));
+          tx.onerror = () => reject(storageError(tx.error));
+        });
+      });
+    }
+  }
+
+  /** Создаёт метаданные после освобождения единственного локального слота. */
+  async #createDocument(
+    accountId: number,
+    mapId: number | undefined,
+    baseRevision: number,
   ): Promise<SceneLocalDocument> {
     const db = await openWorkshopSceneDatabase();
 
@@ -80,6 +183,46 @@ export class SceneDraftRepository {
       tx.onabort = () => reject(storageError(tx.error));
       tx.onerror = () => reject(storageError(tx.error));
     });
+  }
+
+  /** Удаляет конкретный локальный документ, включая черновик без серверного ID. */
+  async discardDocument(documentKey: string) {
+    const document = await this.readDocument(documentKey);
+    if (document) await this.#removeDocuments([document]);
+  }
+
+  /** Удаляет подтверждённый пользователем черновик только указанной карты. */
+  async discardMap(accountId: number, mapId: number) {
+    const run = async () => {
+      const db = await openWorkshopSceneDatabase();
+      const document = await new Promise<SceneLocalDocument | undefined>(
+        (resolve, reject) => {
+          const request = db
+            .transaction('documents')
+            .objectStore('documents')
+            .index('byMap')
+            .get([accountId, mapId]);
+          request.onsuccess = () =>
+            resolve(request.result as SceneLocalDocument | undefined);
+          request.onerror = () => reject(request.error);
+        },
+      );
+      if (document) await this.#removeDocuments([document]);
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(['drafts', 'commits'], 'readwrite');
+        const key = `${accountId}:${mapId}`;
+        tx.objectStore('drafts').delete(key);
+        tx.objectStore('commits').delete(key);
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(storageError(tx.error));
+        tx.onerror = () => reject(storageError(tx.error));
+      });
+    };
+    if (typeof navigator !== 'undefined' && navigator.locks) {
+      await navigator.locks.request(`workshop-draft-slot:${accountId}`, run);
+      return;
+    }
+    await run();
   }
 
   /** Читает метаданные локального документа. */
@@ -150,7 +293,10 @@ export class SceneDraftRepository {
     const db = await openWorkshopSceneDatabase();
 
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction('documents', 'readwrite');
+      const tx = db.transaction(
+        ['documents', 'operations', 'mutations'],
+        'readwrite',
+      );
       const store = tx.objectStore('documents');
       const request = store.get(token.documentKey);
       request.onsuccess = () => {
@@ -171,6 +317,12 @@ export class SceneDraftRepository {
           baseRevision: input.publishedRevision,
           acknowledgedSeq: input.cutSeq,
         });
+        const range = IDBKeyRange.bound(
+          [token.documentKey],
+          [token.documentKey, input.cutSeq, []],
+        );
+        tx.objectStore('operations').delete(range);
+        tx.objectStore('mutations').delete(range);
       };
       tx.oncomplete = () => resolve();
       tx.onabort = () => reject(storageError(tx.error));

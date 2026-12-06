@@ -1,5 +1,5 @@
 import type {
-  WorldGenerationConfig,
+  MultiTextureWorldGenerationConfig,
   WorldTextureRole,
   TextureKind,
 } from '@wm/shared/workshop';
@@ -22,10 +22,12 @@ export const WORLD_TEXTURE_ROLES: readonly {
 ];
 
 /** Начальные значения формы; ID текстур никогда не зашиваются в код. */
-export function createWorldGenerationConfig(): WorldGenerationConfig {
+export function createWorldGenerationConfig(): MultiTextureWorldGenerationConfig {
   return {
-    version: 1,
-    algorithmVersion: 2,
+    version: 2,
+    algorithmVersion: 3,
+    forestDensity: 250,
+    mountainDensity: 250,
     seed: crypto.randomUUID().slice(0, 8),
     width: 96000,
     landPercent: 35,
@@ -45,3 +47,6 @@ export const WORLD_DETAIL = {
   cityScreenWidth: 10000,
   terrainScreenWidth: 40000,
 } as const;
+
+/** Область выбора поверхностей ограничивает число мазков и не создаёт случайных полос по строкам. */
+export const WORLD_SURFACE_PATCH_SIZE = 8;

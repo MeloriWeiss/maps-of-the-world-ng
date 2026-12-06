@@ -19,34 +19,71 @@ interface PendingOperation {
 export class SceneOperationJournal {
   readonly #repository = new SceneDraftRepository();
   #documentKey: Promise<string> | null = null;
+  #createDocument: (() => Promise<string>) | null = null;
   #pending: PendingOperation[] = [];
   #draining: Promise<void> | null = null;
   #error: unknown = null;
+  #closed = false;
 
   constructor(readonly onError: (error: unknown) => void) {}
 
-  /** Создаёт локальный документ и активирует запись изменений для него. */
-  activate(accountId: number, mapId: number | undefined, revision: number) {
-    this.#documentKey = this.#repository
-      .createDocument(accountId, mapId, revision)
-      .then((document) => document.documentKey);
-    void this.#documentKey.catch((error) => this.onError(error));
+  /** Показывает, остались ли операции, ещё не записанные в IndexedDB. */
+  hasPendingWrites(): boolean {
+    return (
+      this.#pending.length > 0 ||
+      this.#draining !== null ||
+      this.#error !== null
+    );
+  }
+
+  /** Настраивает журнал; локальный документ создаётся при первой записи или сохранении. */
+  activate(
+    accountId: number,
+    mapId: number | undefined,
+    revision: number,
+    confirmDiscard: () => Promise<boolean>,
+  ) {
+    this.#createDocument = () =>
+      this.#repository
+        .createDocument(accountId, mapId, revision, confirmDiscard)
+        .then((document) => document.documentKey);
+  }
+
+  /** Выделяет единственный локальный слот только для реально редактируемой карты. */
+  #ensureDocument(): Promise<string> {
+    if (this.#documentKey) return this.#documentKey;
+    if (!this.#createDocument) {
+      return Promise.reject(new Error('Local scene journal is not active'));
+    }
+    this.#documentKey = this.#createDocument().catch((error: unknown) => {
+      this.#documentKey = null;
+      throw error;
+    });
+    return this.#documentKey;
   }
 
   /** Добавляет завершённую операцию в очередь последовательной записи. */
   capture(mutation: SceneMutation, direction: 'undo' | 'redo') {
+    if (this.#closed) return;
     const mutations = captureSceneOperation(mutation, direction);
     if (!mutations.length) return;
     this.#pending.push({ id: crypto.randomUUID(), mutations });
     void this.#drain().catch((error) => this.onError(error));
   }
 
+  /** Останавливает очередь и удаляет только этот черновик после подтверждённого отказа от работы. */
+  async discard() {
+    this.#closed = true;
+    this.#pending = [];
+    await this.#draining?.catch(() => undefined);
+    const documentKey = await this.#documentKey?.catch(() => null);
+    if (documentKey) await this.#repository.discardDocument(documentKey);
+  }
+
   /** Дожидается записи очереди и возвращает последний сохранённый номер операции. */
   async flush(): Promise<number> {
-    if (!this.#documentKey)
-      throw new Error('Local scene journal is not active');
     await this.#drain();
-    const documentKey = await this.#documentKey;
+    const documentKey = await this.#ensureDocument();
     return this.#repository.withWriter(documentKey, (token) =>
       this.#repository.flush(token),
     );
@@ -54,9 +91,7 @@ export class SceneOperationJournal {
 
   /** Связывает активный локальный документ с идентификатором карты. */
   async bindMap(mapId: number) {
-    if (!this.#documentKey)
-      throw new Error('Local scene journal is not active');
-    const documentKey = await this.#documentKey;
+    const documentKey = await this.#ensureDocument();
     await this.#repository.withWriter(documentKey, (token) =>
       this.#repository.bindMap(token, mapId),
     );
@@ -69,9 +104,7 @@ export class SceneOperationJournal {
     publishedRevision: number;
     cutSeq: number;
   }) {
-    if (!this.#documentKey)
-      throw new Error('Local scene journal is not active');
-    const documentKey = await this.#documentKey;
+    const documentKey = await this.#ensureDocument();
     await this.#repository.withWriter(documentKey, (token) =>
       this.#repository.acknowledgeLegacyPublication(token, input),
     );
@@ -87,9 +120,7 @@ export class SceneOperationJournal {
 
     if (this.#error) this.#error = null;
     const run = async () => {
-      if (!this.#documentKey)
-        throw new Error('Local scene journal is not active');
-      const documentKey = await this.#documentKey;
+      const documentKey = await this.#ensureDocument();
       await this.#repository.withWriter(documentKey, async (token) => {
         while (this.#pending.length) {
           const operation = this.#pending[0];

@@ -27,6 +27,7 @@ import {
   SceneObjectsQueryDto,
   SceneTileBlockQueryDto,
   SceneViewportQueryDto,
+  SceneGeometryQueryDto,
   StartSceneCommitDto,
 } from './map-scene-v4.dto';
 import { MapSceneV4Service } from './map-scene-v4.service';
@@ -52,6 +53,21 @@ export class MapSceneV4Controller {
     @Req() request: OptionalAccessRequest,
   ) {
     return this.scenes.scene(id, request.user?.profileId);
+  }
+
+  @Get('geometry')
+  @UseGuards(OptionalJwtAccessGuard)
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({
+    summary:
+      'Read indexed visible geometry and parent containers for a viewport and zoom',
+  })
+  geometry(
+    @Param('id', ParseIntPipe) id: number,
+    @Query() query: SceneGeometryQueryDto,
+    @Req() request: OptionalAccessRequest,
+  ) {
+    return this.scenes.geometry(id, query, request.user?.profileId);
   }
 
   @Get('chunks')

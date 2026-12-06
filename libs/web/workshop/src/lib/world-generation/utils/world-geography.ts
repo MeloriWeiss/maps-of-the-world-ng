@@ -1,3 +1,4 @@
+import { worldGenerationLimits } from '@wm/shared/workshop';
 import type { WorldGenerationConfig } from '@wm/shared/workshop';
 import type { WorldGeography } from '../interfaces/world-geography';
 import {
@@ -5,7 +6,11 @@ import {
   WORLD_GRID_COLUMNS,
   WORLD_GRID_ROWS,
 } from '../consts/world-generation';
-import { hashSeed, mulberry32 } from '../../services/utils/seeded-random';
+import {
+  coordinateRandom,
+  hashSeed,
+  mulberry32,
+} from '../../services/utils/seeded-random';
 
 /** Плавный воспроизводимый шум без зависимости от размеров текстур. */
 function noise(x: number, y: number, seed: number) {
@@ -15,12 +20,7 @@ function noise(x: number, y: number, seed: number) {
   const u = smooth(x - cellX);
   const v = smooth(y - cellY);
   const sample = (dx: number, dy: number) =>
-    mulberry32(
-      (seed ^
-        Math.imul(cellX + dx, 374761393) ^
-        Math.imul(cellY + dy, 668265263)) >>>
-        0,
-    )();
+    coordinateRandom(seed, cellX + dx, cellY + dy)();
   const top = sample(0, 0) * (1 - u) + sample(1, 0) * u;
   const bottom = sample(0, 1) * (1 - u) + sample(1, 1) * u;
   return top * (1 - v) + bottom * v;
@@ -37,7 +37,7 @@ export function generateWorldGeography(
   config: WorldGenerationConfig,
 ): WorldGeography {
   const multiplier =
-    config.algorithmVersion === 2 ? WORLD_DETAIL.gridMultiplier : 1;
+    config.algorithmVersion >= 2 ? WORLD_DETAIL.gridMultiplier : 1;
   const columns = WORLD_GRID_COLUMNS * multiplier;
   const rows = WORLD_GRID_ROWS * multiplier;
   const seed = hashSeed(config.seed);
@@ -83,17 +83,30 @@ export function generateWorldGeography(
         geography.land.push({ x: start, y, length: x - start });
         start = -1;
       }
-      if (!land || x % 2 || y % 2) continue;
+      if (!land) continue;
+      if (config.algorithmVersion !== 3 && (x % 2 || y % 2)) continue;
       const elevation = noise(x / 11, y / 11, seed + 2);
       const mountain = elevation > 0.67;
       const forest =
         noise(x / 15, y / 15, seed + 3) < config.forestPercent / 100;
       if (!mountain && !forest) continue;
+      const markerRandom =
+        config.version === 2 ? coordinateRandom(seed, x, y) : random;
+      if (config.version === 2) {
+        const density = mountain
+          ? config.mountainDensity
+          : config.forestDensity;
+        if (
+          markerRandom() >=
+          density / worldGenerationLimits.densityPercent.max
+        )
+          continue;
+      }
       geography.markers.push({
-        x: x + 0.5 + (random() - 0.5) * 0.7,
-        y: y + 0.5 + (random() - 0.5) * 0.7,
+        x: x + 0.5 + (markerRandom() - 0.5) * 0.7,
+        y: y + 0.5 + (markerRandom() - 0.5) * 0.7,
         role: mountain ? 'mountain' : 'forest',
-        size: 0.8 + random() * 0.4,
+        size: 0.8 + markerRandom() * 0.4,
       });
     }
   }

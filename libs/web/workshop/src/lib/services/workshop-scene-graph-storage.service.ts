@@ -82,7 +82,27 @@ export class WorkshopSceneGraphStorageService {
     }[],
     overwrite = false,
   ) {
-    for (const item of containers) {
+    // В черновике контейнеры могут идти в порядке изменения, а не от корня.
+    // Обрабатываем дочерние узлы только после появления их родителей в графе.
+    const ordered: (typeof containers)[number][] = [];
+    const available = new Set(this.nodes.keys());
+    let pending = [...containers];
+    while (pending.length) {
+      const deferred: typeof pending = [];
+      for (const item of pending) {
+        if (item.parentId !== null && !available.has(item.parentId)) {
+          deferred.push(item);
+          continue;
+        }
+        ordered.push(item);
+        if (item.parentId !== null || available.has(item.id))
+          available.add(item.id);
+      }
+      if (deferred.length === pending.length) break;
+      pending = deferred;
+    }
+
+    for (const item of ordered) {
       const existing = this.nodes.get(item.id);
       if (existing) {
         if (!overwrite) continue;
@@ -217,13 +237,45 @@ export class WorkshopSceneGraphStorageService {
    * @param overwrite Разрешает заменять уже загруженные фигуры.
    */
   async importChunk(raw: string, isCurrent = () => true, overwrite = false) {
+    if (!isCurrent()) return;
     const input: unknown = JSON.parse(raw);
+    await this.importChunkData(input, isCurrent, overwrite);
+  }
+
+  /**
+   * Проверяет и восстанавливает уже разобранную страницу без повторной сериализации.
+   * Сохраняет проверки входных данных и актуальности операции строкового импорта.
+   *
+   * @param input Данные страницы из внешнего источника.
+   * @param isCurrent Проверка актуальности асинхронной операции.
+   * @param overwrite Разрешает заменять уже загруженные фигуры.
+   */
+  async importChunkData(
+    input: unknown,
+    isCurrent = () => true,
+    overwrite = false,
+  ) {
+    if (!isCurrent()) return;
     if (!isMapChunkBody(input)) throw new Error('Invalid chunk data');
 
     const records = input as unknown as SerializedChunkShape[];
-    if (records.some((record) => !this.nodes.has(record.parentId)))
-      throw new Error('Invalid chunk parent');
-    for (const record of records) {
+    const incoming = records.filter(
+      (record) => overwrite || !this.shapes.has(record.shape.id),
+    );
+    if (!incoming.length) return;
+    const orphan = incoming.find((record) => !this.nodes.has(record.parentId));
+    if (orphan)
+      throw new Error(
+        `Не найден контейнер ${orphan.parentId} для фигуры ${orphan.shape.id}`,
+      );
+    const restored = this.#deserializeShapes(
+      incoming.map((record) => record.shape as unknown as SerializedShape),
+    );
+    await Promise.all([...restored.values()].map((shape) => shape.whenReady()));
+    if (!isCurrent()) return;
+
+    for (const record of incoming) {
+      if (this.shapes.has(record.shape.id) && !overwrite) continue;
       this.#pendingNodes.set(record.shape.id, {
         node: record.node,
         parentId: record.parentId,
@@ -233,12 +285,7 @@ export class WorkshopSceneGraphStorageService {
       this.#nodeParent.set(record.node.id, record.parentId);
     }
 
-    const restored = this.#deserializeShapes(
-      records.map((record) => record.shape as unknown as SerializedShape),
-    );
-    await Promise.all([...restored.values()].map((shape) => shape.whenReady()));
-    if (!isCurrent()) return;
-
+    const parents = new Set<GraphNode>();
     for (const [id, shape] of restored) {
       if (this.shapes.has(id) && !overwrite) continue;
       const pending = this.#pendingNodes.get(id);
@@ -255,12 +302,15 @@ export class WorkshopSceneGraphStorageService {
       parent.children.push(node);
       this.#nodeOrder.set(node.id, pending.index);
       this.#nodeParent.set(node.id, pending.parentId);
+      parents.add(parent);
+    }
+    if (!parents.size) return;
+    for (const parent of parents)
       parent.children.sort(
         (a, b) =>
           (this.#nodeOrder.get(a.id) ?? a.zIndex) -
           (this.#nodeOrder.get(b.id) ?? b.zIndex),
       );
-    }
 
     if (!overwrite) this.#streamVersion += 1;
     this.graphVersion.update((value) => value + 1);
@@ -275,6 +325,35 @@ export class WorkshopSceneGraphStorageService {
         })
       : [...this.shapes.values()];
     return shapes.map((shape) => this.#serializeShape(shape));
+  }
+
+  /** Снимает только указанные фигуры с их положением в графе для локальной истории жеста. */
+  exportShapeRecords(ids: ReadonlySet<string>): SerializedChunkShape[] {
+    const metadata = new Map<string, ShapeNode>();
+    for (const node of this.nodes.values())
+      if (node instanceof ShapeNode && ids.has(node.shape.id))
+        metadata.set(node.shape.id, node);
+    return this.exportShapes(ids).flatMap((shape) => {
+      const node = metadata.get(shape.id);
+      if (!node?.parent) return [];
+      const record: SerializedChunkShape = {
+        shape,
+        parentId: node.parent.id,
+        index: node.parent.children.indexOf(node),
+        bounds: { ...node.shape.getBounds() },
+        node: {
+          id: node.id,
+          type: NodesTypes.SHAPE,
+          shapeId: shape.id,
+          visible: node.visible,
+          locked: node.locked,
+          isDirty: node.isDirty,
+          zIndex: node.zIndex,
+          children: [],
+        },
+      };
+      return [record];
+    });
   }
 
   /** Сериализует граф вместе с узлами фигур. */
@@ -658,6 +737,10 @@ export class WorkshopSceneGraphStorageService {
     localStorage.removeItem(BROWSER_STORAGE_KEYS.local.workshop.nodes);
 
     this.deletedShapeIds.clear();
+    this.#pendingNodes.clear();
+    this.#nodeOrder.clear();
+    this.#nodeParent.clear();
+    this.sceneBounds = null;
     this.shapes.clear();
     this.nodes.clear();
 

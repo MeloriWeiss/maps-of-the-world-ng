@@ -51,6 +51,8 @@ export interface PreparedSceneCommit {
   mapId: number;
   idempotencyKey: string;
   expectedRevision: number;
+  /** Полная замена содержимого после подтверждённой очистки холста. */
+  replaceScene?: boolean;
   sourceMapId?: number;
   sourceRevision?: number;
   header: MapSceneHeaderV4;

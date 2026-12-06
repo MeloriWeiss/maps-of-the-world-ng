@@ -62,10 +62,12 @@ export class WorkshopDrawService {
   /** Начинает операцию рисования, если режим и кнопка мыши это разрешают. */
   startDrawing(e: MouseEvent) {
     if (!this.#chunks.canEditViewport()) return;
+    if (this.#mode.isBusy()) return;
     if (this.#mode.isReadOnly()) return;
     if (e.button !== this.#workshopSettingsService.drawMouseButton) return;
 
-    this.#shapes.beginOperation();
+    if (!this.#workshopToolsService.currentTool.managesHistory)
+      this.#shapes.beginOperation();
     this.isDrawing = true;
 
     const worldCoords = this.#workshopCoordsService.getWorldCoords(
@@ -109,6 +111,7 @@ export class WorkshopDrawService {
     );
 
     this.#workshopToolsService.currentTool.stopDrawing(worldCoords);
-    this.#shapes.endOperation();
+    if (!this.#workshopToolsService.currentTool.managesHistory)
+      this.#shapes.endOperation();
   }
 }

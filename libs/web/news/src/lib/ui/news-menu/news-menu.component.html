@@ -1,63 +1,19 @@
 <ng-container *wmTranslations>
-  <wm-popover
-    #menu
-    [ariaLabel]="'news.title' | translate"
-    (openedChange)="$event && feed.refresh()"
+  <a
+    routerLink="/news"
+    routerLinkActive="active"
+    class="news-trigger"
+    (click)="navigated.emit()"
   >
-    <button
-      wmPopoverTrigger
-      type="button"
-      class="news-trigger"
-      aria-haspopup="menu"
-      [attr.aria-expanded]="menu.isOpen()"
-    >
-      {{ 'news.title' | translate }}
-      @if (feed.unreadCount()) {
-        <span
-          class="news-count"
-          [attr.aria-label]="
-            'news.unreadCount' | translate: { count: feed.unreadCount() }
-          "
-          >{{ feed.unreadCount() }}</span
-        >
-      }
-    </button>
-    <div wmPopoverContent class="news-menu">
-      @if (feed.loading()) {
-        <p role="status">{{ 'news.loading' | translate }}</p>
-      }
-      @if (feed.failed()) {
-        <p role="status">{{ 'news.error' | translate }}</p>
-      }
-      @for (article of feed.menuItems(); track article.id) {
-        <a
-          role="menuitem"
-          [routerLink]="['/news', article.slug]"
-          (click)="navigated.emit()"
-        >
-          <span class="news-meta"
-            ><time [attr.datetime]="article.publishedAt">{{
-              article.publishedAt | date: 'dd.MM.yyyy'
-            }}</time
-            ><span>{{
-              (article.read ? 'news.read' : 'news.new') | translate
-            }}</span></span
-          >
-          <strong>{{ article.title }}</strong
-          ><span class="news-summary">{{ article.summary }}</span>
-        </a>
-      } @empty {
-        @if (!feed.loading() && !feed.failed()) {
-          <wm-empty-state [title]="'news.empty' | translate" />
-        }
-      }
-      <a
-        role="menuitem"
-        routerLink="/news"
-        class="news-all"
-        (click)="navigated.emit()"
-        >{{ 'news.all' | translate }} →</a
+    {{ 'news.title' | translate }}
+    @if (feed.unreadCount()) {
+      <span
+        class="news-count"
+        [attr.aria-label]="
+          'news.unreadCount' | translate: { count: feed.unreadCount() }
+        "
+        >{{ feed.unreadCount() }}</span
       >
-    </div>
-  </wm-popover>
+    }
+  </a>
 </ng-container>

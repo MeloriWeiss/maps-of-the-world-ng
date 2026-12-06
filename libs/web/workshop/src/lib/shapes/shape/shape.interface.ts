@@ -42,6 +42,7 @@ export interface ShapeActions {
   selectByDraw: (selectionRect: SelectionRect) => boolean;
   changePosition: (point: Point) => void;
   getBounds: (context?: ShapeRenderContext) => Bounds;
+  isVisibleAtZoom: (zoom: number, bounds?: Bounds) => boolean;
   transform: (from: Bounds, to: Bounds) => void;
 }
 

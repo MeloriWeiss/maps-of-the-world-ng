@@ -2,6 +2,8 @@ import { Point } from '../../../interfaces';
 
 /** Контракт инструмента, обрабатывающего начало, ход и завершение рисования. */
 export interface Tool {
+  /** Инструмент сам начинает историю при фактическом изменении и завершает её вместе с жестом. */
+  readonly managesHistory?: boolean;
   startDrawing: (
     e: MouseEvent,
     ctx: CanvasRenderingContext2D,

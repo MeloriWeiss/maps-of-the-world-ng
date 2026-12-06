@@ -8,6 +8,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaMainService } from '@wm/api/database-main';
@@ -25,8 +26,11 @@ import { PublishSceneCommitDto } from './map-scene-v4.dto';
 import { lockSceneCommit } from './scene-commit-lock';
 import { queueSceneBlobCleanup } from './scene-blob-cleanup.service';
 import { sceneContainerCoverage } from './map-scene-container-coverage';
+import { aggregateSceneObjectParts } from './aggregate-scene-object-parts';
+import { scenePartVisibility } from './scene-part-visibility';
 
 const pageBoundsTolerance = 1e-6;
+const sceneBulkRowCount = 2000;
 
 function objectId(record: MapChunkShapeRecord) {
   const logical = record.shape['objectId'];
@@ -145,6 +149,7 @@ function affectedPreviewTiles(
 /** Управляет созданием и публикацией версионируемых коммитов сцены. */
 @Injectable()
 export class MapSceneCommitService {
+  readonly #logger = new Logger(MapSceneCommitService.name);
   constructor(private readonly prisma: PrismaMainService) {}
 
   async publish(
@@ -175,7 +180,29 @@ export class MapSceneCommitService {
       throw new BadRequestException('Duplicate scene containers');
     const header = rawHeader;
     const previewMinLevel = header.previewMinLevel ?? 0;
-    return this.prisma.$transaction(
+    const started = performance.now();
+    let stageStarted = started;
+    const timings: Record<string, number> = {};
+    const mark = (stage: string) => {
+      const now = performance.now();
+      timings[stage] = Math.round(now - stageStarted);
+      stageStarted = now;
+    };
+    const counts = {
+      pages: 0,
+      tiles: 0,
+      records: 0,
+      containers: dto.containers.length,
+    };
+    const boundsCache = new WeakMap<MapChunkShapeRecord, WorldBounds>();
+    const boundsOf = (record: MapChunkShapeRecord): WorldBounds => {
+      const cached = boundsCache.get(record);
+      if (cached) return cached;
+      const bounds = shapeBounds(record);
+      boundsCache.set(record, bounds);
+      return bounds;
+    };
+    const result = await this.prisma.$transaction(
       async (tx) => {
         await lockSceneCommit(tx, mapId, accountId, commitId);
         const commit = await tx.mapSceneCommit.findFirst({
@@ -187,11 +214,17 @@ export class MapSceneCommitService {
           return { revision: commit.expectedRevision + 1 };
         if (commit.status !== 'uploading' || commit.expiresAt < new Date())
           throw new ConflictException('Map save is closed');
+        counts.pages = commit.pages.length;
+        counts.tiles = commit.tiles.length;
+        mark('readStaged');
         const tiles = commit.tiles.filter(
           (tile) => tile.level >= previewMinLevel,
         );
         const initialMap =
-          commit.expectedRevision === 0 && commit.sourceMapId === null;
+          (commit.expectedRevision === 0 && commit.sourceMapId === null) ||
+          dto.replaceScene === true;
+        if (dto.replaceScene && commit.sourceMapId !== null)
+          throw new BadRequestException('Cannot replace a copied scene');
         const pageBodies = new Map<string, MapChunkShapeRecord[]>();
         for (const page of commit.pages) {
           if (page.deleted) continue;
@@ -203,12 +236,13 @@ export class MapSceneCommitService {
           }
           if (!isMapChunkBody(value))
             throw new BadRequestException('Invalid page body');
+          counts.records += value.length;
           let minX = Infinity,
             minY = Infinity,
             maxX = -Infinity,
             maxY = -Infinity;
           for (const record of value) {
-            const bounds = shapeBounds(record);
+            const bounds = boundsOf(record);
             minX = Math.min(minX, bounds.x);
             minY = Math.min(minY, bounds.y);
             maxX = Math.max(maxX, bounds.x + bounds.width);
@@ -225,12 +259,32 @@ export class MapSceneCommitService {
             );
           pageBodies.set(`${page.cellX}:${page.cellY}:${page.pageId}`, value);
         }
+        mark('validateGeometry');
         const updated = await tx.map.updateMany({
           where: { id: mapId, accountId, revision: commit.expectedRevision },
           data: { revision: { increment: 1 } },
         });
         if (!updated.count)
           throw new ConflictException('Map changed; reopen it');
+
+        // Полная замена проходит под той же блокировкой владельца и ревизии.
+        // При любой последующей ошибке удаление откатывается вместе с публикацией.
+        if (dto.replaceScene) {
+          const oldTiles = await tx.mapSceneTile.findMany({
+            where: { mapId },
+            select: { objectKey: true },
+          });
+          const keys = oldTiles.flatMap((tile) =>
+            tile.objectKey ? [tile.objectKey] : [],
+          );
+          if (keys.length) await queueSceneBlobCleanup(tx, keys);
+          await tx.mapSceneTextureRef.deleteMany({ where: { mapId } });
+          await tx.mapSceneObjectPart.deleteMany({ where: { mapId } });
+          await tx.mapSceneObject.deleteMany({ where: { mapId } });
+          await tx.mapScenePage.deleteMany({ where: { mapId } });
+          await tx.mapSceneTile.deleteMany({ where: { mapId } });
+          await tx.mapSceneContainer.deleteMany({ where: { mapId } });
+        }
 
         if (commit.sourceMapId !== null) {
           if (!commit.sourceTilesReady)
@@ -250,7 +304,17 @@ export class MapSceneCommitService {
           await tx.$executeRaw`INSERT INTO "map_scene_pages" SELECT ${mapId}, "cell_x", "cell_y", "page_id", "min_x", "min_y", "max_x", "max_y", "body" FROM "map_scene_pages" WHERE "map_id" = ${commit.sourceMapId}`;
           await tx.$executeRaw`INSERT INTO "map_scene_texture_refs" SELECT ${mapId}, "cell_x", "cell_y", "page_id", "texture_id" FROM "map_scene_texture_refs" WHERE "map_id" = ${commit.sourceMapId}`;
           await tx.$executeRaw`INSERT INTO "map_scene_objects" SELECT ${mapId}, "object_id", "node_id", "parent_id", "kind", "name", "min_x", "min_y", "max_x", "max_y", "part_count" FROM "map_scene_objects" WHERE "map_id" = ${commit.sourceMapId}`;
-          await tx.$executeRaw`INSERT INTO "map_scene_object_parts" SELECT ${mapId}, "object_id", "part_id", "cell_x", "cell_y", "page_id", "min_x", "min_y", "max_x", "max_y" FROM "map_scene_object_parts" WHERE "map_id" = ${commit.sourceMapId}`;
+          await tx.$executeRaw`
+            INSERT INTO "map_scene_object_parts" (
+              "map_id", "object_id", "part_id", "cell_x", "cell_y", "page_id",
+              "min_x", "min_y", "max_x", "max_y", "min_render_zoom", "max_render_zoom", "body_bytes",
+              "min_cell_x", "max_cell_x", "min_cell_y", "max_cell_y"
+            )
+            SELECT ${mapId}, "object_id", "part_id", "cell_x", "cell_y", "page_id",
+              "min_x", "min_y", "max_x", "max_y", "min_render_zoom", "max_render_zoom", "body_bytes",
+              "min_cell_x", "max_cell_x", "min_cell_y", "max_cell_y"
+            FROM "map_scene_object_parts" WHERE "map_id" = ${commit.sourceMapId}
+          `;
           await tx.$executeRaw`INSERT INTO "map_scene_containers" ("map_id", "id", "parent_id", "kind", "name", "visible", "locked", "order_key", "child_index") SELECT ${mapId}, "id", "parent_id", "kind", "name", "visible", "locked", "order_key", "child_index" FROM "map_scene_containers" WHERE "map_id" = ${commit.sourceMapId} ON CONFLICT ("map_id", "id") DO NOTHING`;
         }
 
@@ -350,6 +414,7 @@ export class MapSceneCommitService {
             throw new BadRequestException('Container is outside the map root');
         }
 
+        mark('containers');
         const changed = new Set<string>();
         const previousTextureIds = new Set<string>();
         const oldMetadata = new Map<
@@ -485,7 +550,7 @@ export class MapSceneCommitService {
           for (const record of body) {
             const id = objectId(record);
             changed.add(id);
-            const bounds = shapeBounds(record);
+            const bounds = boundsOf(record);
             if (
               ![bounds.x, bounds.y, bounds.width, bounds.height].every(
                 Number.isFinite,
@@ -514,6 +579,12 @@ export class MapSceneCommitService {
               minY: bounds.y,
               maxX: bounds.x + bounds.width,
               maxY: bounds.y + bounds.height,
+              ...scenePartVisibility(record, bounds),
+              bodyBytes: Buffer.byteLength(JSON.stringify(record), 'utf8'),
+              minCellX: mapCellOf(bounds.x),
+              maxCellX: mapCellOf(bounds.x + bounds.width),
+              minCellY: mapCellOf(bounds.y),
+              maxCellY: mapCellOf(bounds.y + bounds.height),
             });
             newMetadata.set(id, {
               nodeId: record.node['id'] as string,
@@ -536,20 +607,24 @@ export class MapSceneCommitService {
           await tx.mapSceneTextureRef.createMany({
             data: newTextureRefs.slice(start, start + 500),
           });
-        for (let start = 0; start < newParts.length; start += 500)
+        for (let start = 0; start < newParts.length; start += sceneBulkRowCount)
           await tx.mapSceneObjectPart.createMany({
-            data: newParts.slice(start, start + 500),
+            data: newParts.slice(start, start + sceneBulkRowCount),
           });
 
-        const groupedParts = changed.size
-          ? await tx.mapSceneObjectPart.groupBy({
-              by: ['objectId'],
-              where: { mapId, objectId: { in: [...changed] } },
-              _min: { minX: true, minY: true },
-              _max: { maxX: true, maxY: true },
-              _count: { _all: true },
-            })
-          : [];
+        mark('writePagesAndParts');
+        const groupedParts = initialMap
+          ? aggregateSceneObjectParts(newParts)
+          : changed.size
+            ? await tx.mapSceneObjectPart.groupBy({
+                by: ['objectId'],
+                where: { mapId, objectId: { in: [...changed] } },
+                _min: { minX: true, minY: true },
+                _max: { maxX: true, maxY: true },
+                _count: { _all: true },
+              })
+            : [];
+        mark('aggregateObjectParts');
         const partsByObject = new Map(
           groupedParts.map((parts) => [parts.objectId, parts]),
         );
@@ -607,11 +682,16 @@ export class MapSceneCommitService {
             update: data,
           });
         }
-        for (let start = 0; start < newObjects.length; start += 1000)
+        for (
+          let start = 0;
+          start < newObjects.length;
+          start += sceneBulkRowCount
+        )
           await tx.mapSceneObject.createMany({
-            data: newObjects.slice(start, start + 1000),
+            data: newObjects.slice(start, start + sceneBulkRowCount),
           });
 
+        mark('writeObjectIndex');
         for (const id of deletedContainers) {
           const [objects, children] = await Promise.all([
             tx.mapSceneObject.count({ where: { mapId, parentId: id } }),
@@ -707,8 +787,10 @@ export class MapSceneCommitService {
             });
           }
 
+        mark('publishPreviews');
         const aggregate = await tx.mapSceneObject.aggregate({
           where: { mapId },
+          _count: { _all: true },
           _min: { minX: true, minY: true },
           _max: { maxX: true, maxY: true },
         });
@@ -738,7 +820,12 @@ export class MapSceneCommitService {
             ) - y,
           ),
         };
-        const savedHeader = { ...header, bootstrap: [], bounds };
+        const savedHeader = {
+          ...header,
+          isEmpty: aggregate._count._all === 0,
+          bootstrap: [],
+          bounds,
+        };
         await tx.map.update({
           where: { id: mapId },
           data: { body: JSON.stringify(savedHeader) },
@@ -753,5 +840,14 @@ export class MapSceneCommitService {
       },
       { isolationLevel: 'RepeatableRead', timeout: 120_000 },
     );
+    mark('finalize');
+    this.#logger.log({
+      message: 'Scene commit published',
+      mapId,
+      durationMs: Math.round(performance.now() - started),
+      counts,
+      timingsMs: timings,
+    });
+    return result;
   }
 }

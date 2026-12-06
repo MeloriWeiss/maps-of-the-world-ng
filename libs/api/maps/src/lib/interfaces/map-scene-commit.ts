@@ -22,7 +22,16 @@ export interface ObjectPartRow extends PageKey {
   minY: number;
   maxX: number;
   maxY: number;
+  minRenderZoom: number;
+  maxRenderZoom: number | null;
+  bodyBytes: number;
+  minCellX: number;
+  maxCellX: number;
+  minCellY: number;
+  maxCellY: number;
 }
+
+export type { ObjectPartAggregate } from './object-part-aggregate';
 /** Ссылка на текстуру, используемую объектом сцены. */
 export interface TextureRefRow extends PageKey {
   mapId: number;

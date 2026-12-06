@@ -1,3 +1,5 @@
+@use 'media' as *;
+
 :host {
   display: contents;
 }
@@ -29,12 +31,12 @@
   color: var(--text-popover-primary-color);
 }
 
-header,
-footer {
+.generator > header,
+.generator > footer {
   padding: 20px;
   flex-shrink: 0;
 }
-header {
+.generator > header {
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -135,13 +137,37 @@ label {
   padding: 12px 0;
   border-bottom: 1px solid var(--border-separator-color);
 }
-.assignment__select {
+.assignment__heading {
   display: flex;
-  width: 100%;
-  text-align: left;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.assignment__variants {
+  display: grid;
+  gap: 12px;
+}
+.assignment__variant {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px 12px;
+  padding: 12px;
+  border: 1px solid var(--border-separator-color);
+  border-radius: 8px;
+}
+.assignment__texture {
+  display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+  grid-column: 1 / -1;
   overflow-wrap: anywhere;
+}
+.assignment__variant label {
+  margin: 0;
 }
 .assignment img {
   width: 48px;
@@ -161,6 +187,7 @@ label {
   margin: 0;
 }
 .textures button {
+  position: relative;
   display: grid;
   gap: 6px;
   min-width: 0;
@@ -203,7 +230,7 @@ footer > div {
   color: var(--btn-primary-text-color);
 }
 
-@media (max-width: 720px) {
+@include mobile {
   .generator {
     width: calc(100vw - 32px);
   }
@@ -229,10 +256,27 @@ footer > div {
       overflow: hidden;
     }
   }
-  header,
-  footer,
+  .generator > header,
+  .generator > footer,
   .generator__settings,
   .generator__preview {
     padding: 12px;
   }
+}
+
+.textures button.texture-selected {
+  border-color: var(--accent-main-color);
+  box-shadow: inset 0 0 0 1px var(--accent-main-color);
+}
+.texture-selection-mark {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--btn-primary-bg-color);
+  color: var(--btn-primary-text-color);
 }

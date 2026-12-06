@@ -75,8 +75,11 @@ function toVisibleObject(
 ): LocalObject | null {
   const shape = node.shape;
 
-  if (!intersectsBounds(shape.getBounds(), viewport)) return null;
-  if (zoom < (shape.minZoom ?? 0) || zoom > (shape.maxZoom ?? Infinity))
+  const bounds = shape.getBounds();
+  if (
+    !intersectsBounds(bounds, viewport) ||
+    !shape.isVisibleAtZoom(zoom, bounds)
+  )
     return null;
   if (kind && shape.type !== kind) return null;
 

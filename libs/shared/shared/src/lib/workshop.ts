@@ -1,4 +1,5 @@
 export * from './world-generation';
+export * from './workshop-detail';
 
 /** Виды текстур, доступные для использования в Workshop. */
 export const textureKinds = ['SURFACE', 'STAMP'] as const;
@@ -45,6 +46,8 @@ export interface MapPreviewDescriptor {
 /** Заголовок сериализованной сцены карты четвёртой версии. */
 export interface MapSceneHeaderV4 {
   version: 4;
+  /** Сервер подтвердил отсутствие сохранённых объектов; обзор и чанки не требуются. */
+  isEmpty?: boolean;
   /** Самый подробный сохраняемый обзор; отсутствует у карт с полной пирамидой PNG. */
   previewMinLevel?: number;
   previewContentVersion?: number;
@@ -104,6 +107,7 @@ export function isMapSceneHeaderV4(value: unknown): value is MapSceneHeaderV4 {
   return (
     isRecord(value) &&
     value['version'] === 4 &&
+    (value['isEmpty'] === undefined || typeof value['isEmpty'] === 'boolean') &&
     (value['previewMinLevel'] === undefined ||
       (isFiniteNumber(value['previewMinLevel']) &&
         Number.isInteger(value['previewMinLevel']) &&

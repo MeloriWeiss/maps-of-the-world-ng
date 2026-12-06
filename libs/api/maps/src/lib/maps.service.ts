@@ -9,6 +9,7 @@ import { MapCatalogQueryDto, SaveMapDto } from './maps.dto';
 import {
   createEmptyMapSceneHeader,
   WorldGenerationConfig,
+  worldTextureVariants,
 } from '@wm/shared/workshop';
 
 /** Выполняет запросы и операции API карт. */
@@ -24,7 +25,11 @@ export class MapsService {
     if (!config) return undefined;
     const assignments = Object.entries(config.textures);
     const ids = [
-      ...new Set(assignments.map(([, texture]) => texture.textureId)),
+      ...new Set(
+        assignments.flatMap(([, selection]) =>
+          worldTextureVariants(selection).map((texture) => texture.textureId),
+        ),
+      ),
     ];
     const textures = await this.prisma.texture.findMany({
       where: {
@@ -36,24 +41,29 @@ export class MapsService {
       select: { id: true, kind: true },
     });
     const data: Record<string, Prisma.InputJsonValue> = {};
-    for (const [role, assignment] of assignments) {
+    for (const [role, selection] of assignments) {
       const kind = role === 'water' || role === 'land' ? 'SURFACE' : 'STAMP';
-      if (
-        !textures.some(
-          (texture) =>
-            texture.id === assignment.textureId && texture.kind === kind,
-        )
-      ) {
-        throw new BadRequestException(
-          'Назначенная текстура недоступна или имеет неподходящий тип',
-        );
+      const variants = worldTextureVariants(selection);
+      for (const assignment of variants) {
+        if (
+          !textures.some(
+            (texture) =>
+              texture.id === assignment.textureId && texture.kind === kind,
+          )
+        ) {
+          throw new BadRequestException(
+            'Назначенная текстура недоступна или имеет неподходящий тип',
+          );
+        }
       }
-      data[role] = {
+      const serialized = variants.map((assignment) => ({
         textureId: assignment.textureId,
         name: assignment.name,
         scale: assignment.scale,
         aspectRatio: assignment.aspectRatio,
-      };
+      }));
+      if (config.version === 2) data[role] = serialized;
+      else if (serialized[0]) data[role] = serialized[0];
     }
     return {
       version: config.version,
@@ -63,6 +73,12 @@ export class MapsService {
       landPercent: config.landPercent,
       continents: config.continents,
       forestPercent: config.forestPercent,
+      ...(config.version === 2
+        ? {
+            forestDensity: config.forestDensity,
+            mountainDensity: config.mountainDensity,
+          }
+        : {}),
       textures: data,
     };
   }

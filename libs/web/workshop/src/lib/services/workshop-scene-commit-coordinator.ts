@@ -110,6 +110,7 @@ export class WorkshopSceneCommitCoordinator {
           revision: number;
           scene: MapSceneHeaderV4 & { revision: number };
         }>(base, {
+          ...(commit.replaceScene ? { replaceScene: true } : {}),
           header: JSON.stringify(commit.header),
           containers: commit.containers,
         }),

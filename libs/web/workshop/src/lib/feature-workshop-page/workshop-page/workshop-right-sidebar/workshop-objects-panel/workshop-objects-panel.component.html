@@ -72,11 +72,6 @@
     </button>
   </p>
 }
-@if (!chunks.canEditViewport() && !chunks.loading()) {
-  <button type="button" (click)="chunks.loadViewportDetails()">
-    {{ 'workshop.showObjectsInThisArea' | translate }}
-  </button>
-}
 <div
   class="objects wm-scrollbar"
   [attr.aria-label]="'workshop.mapObjects' | translate"

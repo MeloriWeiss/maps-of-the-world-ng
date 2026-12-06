@@ -7,6 +7,7 @@ import {
   ShapeRenderContext,
 } from '../../rendering/shape-render-context';
 import { intersectsBounds } from '@wm/shared/workshop';
+import { WORKSHOP_RENDERING } from '../../consts/workshop-rendering';
 
 /** Один экземпляр штампа с координатами, размером и углом поворота. */
 export interface StampInstance extends Point {
@@ -69,6 +70,11 @@ export class StampShape extends BaseShapeShape implements Shape {
       height: end.y - corner.y,
     };
     for (const stamp of this.instances) {
+      if (
+        Math.max(stamp.width, stamp.height) * scale <
+        WORKSHOP_RENDERING.minShapePixels
+      )
+        continue;
       if (!intersectsBounds(this.#bounds(stamp), viewport)) continue;
       const source = context.images.source(
         { textureId: this.textureId, url: this.textureUrl },
