@@ -1,3 +1,5 @@
+name: gm-helper-dev
+
 services:
   db:
     container_name: maindb
@@ -70,5 +72,8 @@ services:
 
 volumes:
   pgdata:
+    name: gm-helper-dev_pgdata
   pgadmin_data:
+    name: gm-helper-dev_pgadmin_data
   minio_data:
+    name: gm-helper-dev_minio_data

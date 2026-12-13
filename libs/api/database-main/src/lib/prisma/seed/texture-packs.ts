@@ -119,8 +119,8 @@ export async function seedTexturePacks(
           width: asset.width,
           height: asset.height,
           createdAt: new Date(createdAt.getTime() + textureIndex * 60_000),
-          accountId: owner.accountId,
-          packId: pack.id,
+          owner: { connect: { id: owner.accountId } },
+          pack: { connect: { id: pack.id } },
         },
       });
     }

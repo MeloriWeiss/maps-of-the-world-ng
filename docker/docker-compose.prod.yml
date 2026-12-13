@@ -1,3 +1,5 @@
+name: gm-helper-prod
+
 services:
   migrate:
     container_name: api-migrate-prod
@@ -97,3 +99,4 @@ services:
 
 volumes:
   minio_data:
+    name: gm-helper-prod_minio_data

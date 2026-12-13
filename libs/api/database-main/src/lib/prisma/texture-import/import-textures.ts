@@ -133,8 +133,8 @@ export async function importDevelopmentTextures(
       await prisma.texture.create({
         data: {
           id,
-          accountId,
-          packId,
+          owner: { connect: { id: accountId } },
+          pack: { connect: { id: packId } },
           objectKey,
           file: {
             connectOrCreate: {
