@@ -1,0 +1,1 @@
+ALTER TABLE "maps" ADD COLUMN "allow_copy" BOOLEAN NOT NULL DEFAULT true;

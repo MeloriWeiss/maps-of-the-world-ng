@@ -1,1 +1,6 @@
 @use '../../styles/news-page';
+@use 'mixins' as *;
+
+.empty-state-action {
+  @include empty-state-action-link;
+}

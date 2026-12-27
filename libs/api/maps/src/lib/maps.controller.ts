@@ -3,6 +3,8 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
+  ParseEnumPipe,
   Patch,
   Param,
   ParseIntPipe,
@@ -10,6 +12,7 @@ import {
   Put,
   Query,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -20,17 +23,25 @@ import {
   OptionalJwtAccessGuard,
 } from '@wm/api/auth';
 import {
+  CreateMapDto,
   MapCatalogQueryDto,
   SaveMapDto,
   UpdateMapPublicationDto,
+  UpdateMapSettingsDto,
 } from './maps.dto';
 import { MapsService } from './maps.service';
+import { MapCoverService } from './map-cover.service';
+import type { MapCoverSize } from './map-cover.service';
+import type { Response } from 'express';
 
 @Controller('maps')
 /** Обрабатывает HTTP-запросы к картам и каталогу публикаций. */
 @ApiTags('maps')
 export class MapsController {
-  constructor(private readonly mapsService: MapsService) {}
+  constructor(
+    private readonly mapsService: MapsService,
+    private readonly covers: MapCoverService,
+  ) {}
 
   @Get(['', 'catalog', 'published'])
   @UseGuards(OptionalJwtAccessGuard)
@@ -79,6 +90,36 @@ export class MapsController {
     return this.mapsService.getOwned(id, request.user.profileId);
   }
 
+  @Get(':id/cover/:size')
+  @UseGuards(OptionalJwtAccessGuard)
+  @Header('Cache-Control', 'private, no-cache')
+  @ApiOperation({ summary: 'Read a published map cover at the requested size' })
+  async cover(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('size', new ParseEnumPipe({ thumbnail: 'thumbnail', full: 'full' }))
+    size: MapCoverSize,
+    @Query('revision', ParseIntPipe) revision: number,
+    @Req() request: OptionalAccessRequest,
+    @Res() response: Response,
+  ) {
+    response
+      .type('image/webp')
+      .send(
+        await this.covers.read(id, size, revision, request.user?.profileId),
+      );
+  }
+
+  @Get(':id/details')
+  @UseGuards(OptionalJwtAccessGuard)
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({ summary: 'Read map details and owner capabilities' })
+  details(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() request: OptionalAccessRequest,
+  ) {
+    return this.mapsService.getMapDetails(id, request.user?.profileId);
+  }
+
   @Get(':id')
   @UseGuards(OptionalJwtAccessGuard)
   @ApiOperation({ summary: 'Read a published map for viewing' })
@@ -106,7 +147,7 @@ export class MapsController {
   @Post()
   @UseGuards(JwtAccessGuard)
   @ApiOperation({ summary: 'Create a map' })
-  create(@Body() dto: SaveMapDto, @Req() request: AccessRequest) {
+  create(@Body() dto: CreateMapDto, @Req() request: AccessRequest) {
     return this.mapsService.create(request.user.profileId, dto);
   }
 
@@ -133,6 +174,21 @@ export class MapsController {
       id,
       request.user.profileId,
       dto.isPublished,
+    );
+  }
+
+  @Patch(':id/settings')
+  @UseGuards(JwtAccessGuard)
+  @ApiOperation({ summary: 'Update copying settings of an owned map' })
+  updateSettings(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() request: AccessRequest,
+    @Body() dto: UpdateMapSettingsDto,
+  ) {
+    return this.mapsService.updateSettings(
+      id,
+      request.user.profileId,
+      dto.allowCopy,
     );
   }
 

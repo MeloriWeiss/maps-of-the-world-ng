@@ -112,7 +112,13 @@ export class SceneBlobCleanupService
               where: { objectKey: candidate.objectKey },
             });
             const overview = await tx.map.count({
-              where: { overviewKey: candidate.objectKey },
+              where: {
+                OR: [
+                  { overviewKey: candidate.objectKey },
+                  { coverThumbnailKey: candidate.objectKey },
+                  { coverFullKey: candidate.objectKey },
+                ],
+              },
             });
             if (published || overview) {
               await tx.mapSceneBlobCleanup.delete({

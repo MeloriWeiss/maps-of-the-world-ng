@@ -21,6 +21,7 @@ export const BROWSER_STORAGE_KEYS = {
     },
     workshop: {
       mapId: 'workshop-map-id',
+      generationTexturesPrefix: 'gmhelper.workshop.generation-textures.',
       nodes: 'nodes',
       shapes: 'shapes',
     },
@@ -34,3 +35,15 @@ export const BROWSER_STORAGE_KEYS = {
     },
   },
 } as const;
+
+/**
+ * Формирует ключ для конкретного аккаунта из префикса и необязательного суффикса.
+ * Разделители задаются вызывающим кодом, чтобы сохранить формат существующих ключей.
+ */
+export function accountStorageKey(
+  prefix: string,
+  accountId: number | string,
+  suffix = '',
+): string {
+  return `${prefix}${accountId}${suffix}`;
+}

@@ -228,10 +228,10 @@
               </button>
             } @empty {
               @if (!form.catalog.loading() && !form.catalog.error()) {
-                <p>
-                  Подходящих текстур пока нет. Их можно загрузить в набор и
-                  выбрать позже.
-                </p>
+                <wm-empty-state
+                  title="Подходящих текстур пока нет"
+                  description="Их можно загрузить в набор и выбрать позже"
+                />
               }
             }
           </div>
@@ -286,6 +286,9 @@
       </aside>
     </div>
     <footer>
+      @if (form.restoringTextures()) {
+        <p role="status">Восстанавливаем выбранные текстуры…</p>
+      }
       @if (!form.valid()) {
         <p role="alert">
           Заполните обязательные поля и проверьте масштабы: значения должны
@@ -304,7 +307,7 @@
         <button
           type="submit"
           class="primary"
-          [disabled]="!form.valid() || confirming()"
+          [disabled]="!form.valid() || confirming() || form.restoringTextures()"
         >
           Сгенерировать карту
         </button>

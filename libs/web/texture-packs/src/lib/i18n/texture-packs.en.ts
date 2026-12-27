@@ -26,13 +26,13 @@ export const TEXTURE_PACKS_EN = {
   'texture-packs.loadingYourPacks': 'Loading your packs…',
   'texture-packs.nothingHereYet': 'Nothing here yet',
   'texture-packs.createYourFirstPackAboveThenUploadTexturesTo':
-    'Create your first pack above, then upload textures to it.',
+    'Create your first pack above, then upload textures to it',
   'texture-packs.noDraftsYet': 'No drafts yet',
   'texture-packs.noPublishedPacksYet': 'No published packs yet',
   'texture-packs.createAPackOrUnpublishAnExistingOne':
-    'Create a pack or unpublish an existing one.',
+    'Create a pack or unpublish an existing one',
   'texture-packs.addTexturesToADraftAndPublishIt':
-    'Add textures to a draft and publish it.',
+    'Add textures to a draft and publish it',
   'texture-packs.texturePackDrafts': 'Texture pack drafts',
   'texture-packs.publishedTexturePacks': 'Published texture packs',
   'texture-packs.published2': 'Published',
@@ -88,10 +88,10 @@ export const TEXTURE_PACKS_EN = {
   'texture-packs.onlyPublishedPacksAppearHereDraftsAreVisibleOnly':
     'Only published packs appear here. Drafts are visible only to their owners.',
   'texture-packs.loadingPublishedPacks': 'Loading published packs…',
-  'texture-packs.couldNotLoadTheCatalogue': 'Could not load the catalogue.',
+  'texture-packs.couldNotLoadTheCatalogue': 'Could not load the catalogue',
   'texture-packs.noPublishedTexturePacksYet': 'No published texture packs yet',
   'texture-packs.packsWillAppearHereWhenCreatorsPublishThem':
-    'Packs will appear here when creators publish them.',
+    'Packs will appear here when creators publish them',
   'texture-packs.packDetails': 'Pack details',
   'texture-packs.image': 'Image',
   'texture-packs.terrain': 'Terrain',
@@ -103,7 +103,7 @@ export const TEXTURE_PACKS_EN = {
     'Add at least one texture before publishing.',
   'texture-packs.invalidTexturePackId': 'Invalid texture pack ID.',
   'texture-packs.couldNotLoadTexturePackItMayHaveBeen':
-    'Could not load texture pack. It may have been deleted or belong to another user.',
+    'Could not load texture pack. It may have been deleted or belong to another user',
   'texture-packs.texturePackChangesSaved': 'Texture pack changes saved',
   'texture-packs.couldNotSaveNameAndDescription':
     'Could not save name and description.',
@@ -131,7 +131,7 @@ export const TEXTURE_PACKS_EN = {
   'texture-packs.texturesWereAddedButTheGalleryCouldNotBe':
     'Textures were added, but the gallery could not be refreshed.',
   'texture-packs.couldNotOpenTexturePackItMayHaveBeen':
-    'Could not open texture pack. It may have been unpublished.',
+    'Could not open texture pack. It may have been unpublished',
   'texture-packs.couldNotLoadTheRemainingTextures':
     'Could not load the remaining textures.',
   'texture-packs.sections.terrain.title': 'Terrain',

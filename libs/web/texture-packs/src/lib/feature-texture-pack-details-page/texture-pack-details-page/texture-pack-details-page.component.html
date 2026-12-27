@@ -11,12 +11,15 @@
           {{ 'texture-packs.loadingTexturePack' | translate }}
         </div>
       } @else if (!pack()) {
-        <div class="page-state page-state--error">
-          <p>{{ errorMessage() | translate }}</p>
-          <button type="button" (click)="load()">
+        <wm-empty-state role="alert" [title]="errorMessage() | translate">
+          <button
+            class="empty-state-action-link"
+            type="button"
+            (click)="load()"
+          >
             {{ 'texture-packs.retry' | translate }}
           </button>
-        </div>
+        </wm-empty-state>
       } @else {
         <header class="pack-header">
           <div class="pack-header__content">

@@ -20,6 +20,7 @@ import {
   TabsComponent,
   SelectComponent,
   SelectOptionComponent,
+  EmptyStateComponent,
 } from '@wm/web/common-ui';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { finalize, Observable, tap } from 'rxjs';
@@ -44,6 +45,7 @@ import {
   host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-admin-content',
   imports: [
+    EmptyStateComponent,
     TranslatePipe,
     RouterLink,
     TabsComponent,

@@ -14,14 +14,22 @@
         {{ 'forum.loadingDiscussion' | translate }}
       </p>
     }
-    @if (store.error()) {
-      <div class="panel empty-state" role="alert">
-        <h1>{{ 'forum.discussionUnavailable' | translate }}</h1>
-        <p>{{ store.error() | translate }}</p>
-        <button class="forum-button" type="button" (click)="reload()">
-          {{ 'forum.retry' | translate }}
-        </button>
-      </div>
+    @if (store.error(); as error) {
+      <wm-empty-state
+        role="alert"
+        [title]="'forum.discussionUnavailable' | translate"
+        [description]="error | translate"
+      >
+        @if (error === 'forum.topicOrMessageNotFound') {
+          <a class="forum-button" routerLink="/forum">{{
+            'forum.allDiscussions' | translate
+          }}</a>
+        } @else {
+          <button class="forum-button" type="button" (click)="reload()">
+            {{ 'forum.retry' | translate }}
+          </button>
+        }
+      </wm-empty-state>
     }
     @if (store.discussion(); as item) {
       <article class="panel topic-post">
@@ -318,15 +326,19 @@
             </div>
           }
         } @empty {
-          <p class="panel empty-state" role="status">
-            {{
-              store.loading()
-                ? ('forum.loadingReplies' | translate)
-                : item.isClosed
+          @if (store.loading()) {
+            <p class="panel empty-state" role="status">
+              {{ 'forum.loadingReplies' | translate }}
+            </p>
+          } @else {
+            <wm-empty-state
+              [title]="
+                item.isClosed
                   ? ('forum.thereAreNoRepliesInThisTopic' | translate)
                   : ('forum.noRepliesYetStartTheDiscussion' | translate)
-            }}
-          </p>
+              "
+            />
+          }
         }
         <nav
           class="pagination"

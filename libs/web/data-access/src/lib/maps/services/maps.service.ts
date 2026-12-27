@@ -2,6 +2,8 @@ import { HttpClient, HttpContext } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { API_CONFIG } from '../../shared';
 import {
+  CreateMap,
+  MapDetails,
   MapSummary,
   PublishedMapPage,
   PublishedStoredMap,
@@ -45,6 +47,23 @@ export class MapsService {
     );
   }
 
+  /** Получает карточку карты с учётом доступности черновика владельцу. */
+  getDetails(mapId: number, context?: HttpContext) {
+    return this.#http.get<MapDetails>(
+      `${this.#apiConfig.baseUrl}maps/${mapId}/details`,
+      { context },
+    );
+  }
+
+  /** Сохраняет разрешение на копирование по явному действию владельца. */
+  updateSettings(mapId: number, allowCopy: boolean, context?: HttpContext) {
+    return this.#http.patch<{ id: number; allowCopy: boolean }>(
+      `${this.#apiConfig.baseUrl}maps/${mapId}/settings`,
+      { allowCopy },
+      { context },
+    );
+  }
+
   /** Загружает карту владельца, включая неопубликованный черновик. */
   getOwned(mapId: number, context?: HttpContext) {
     return this.#http.get<StoredMap>(
@@ -54,7 +73,7 @@ export class MapsService {
   }
 
   /** Создаёт карту из переданных метаданных и содержимого. */
-  create(map: SaveMap) {
+  create(map: CreateMap) {
     return this.#http.post<MapSummary>(`${this.#apiConfig.baseUrl}maps`, map);
   }
 

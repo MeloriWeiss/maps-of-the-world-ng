@@ -38,7 +38,7 @@ export const SURVEYS_EN = {
   'surveys.deleteTitle': 'Delete survey “{{name}}”?',
   'surveys.deleteWarning':
     'This survey and all its responses will be permanently deleted.',
-  'surveys.empty': 'No surveys yet.',
+  'surveys.empty': 'No surveys yet',
   'surveys.pages': 'Result pages',
   'surveys.previous': 'Previous',
   'surveys.next': 'Next',
@@ -81,7 +81,7 @@ export const SURVEYS_EN = {
   'surveys.statisticsHint':
     'Percentages use the number of respondents who answered the question. Multiple-choice totals may exceed 100%. Text responses are shown in the Responses tab.',
   'surveys.skipped': 'Skipped',
-  'surveys.noResponses': 'No responses match these filters.',
+  'surveys.noResponses': 'No responses match these filters',
   'surveys.type.single': 'Single choice — radio',
   'surveys.type.multiple': 'Multiple choice — checkboxes',
   'surveys.type.select': 'Dropdown',

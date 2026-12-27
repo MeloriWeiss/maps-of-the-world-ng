@@ -23,8 +23,6 @@ export const COMMON_EN = {
   'common.navigation.mapsDescription': 'Worlds created by the community',
   'common.navigation.texturePacks': 'Texture packs',
   'common.navigation.texturePacksDescription': 'Collections of map assets',
-  'common.navigation.mods': 'Mods',
-  'common.navigation.modsDescription': 'Expand your possibilities',
   'common.navigation.about': 'About us',
   'common.account.settings': 'Settings',
   'common.account.profile': 'Profile',

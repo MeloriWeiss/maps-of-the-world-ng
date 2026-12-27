@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { PrismaMainService } from '@wm/api/database-main';
 import { OBJECT_STORAGE, ObjectStorage } from '@wm/api/shared';
 import { SaveSceneDto } from './map-scene.dto';
+import { copyableMapAccess } from './map-copy-access';
 import { isMapChunkBody, isMapSceneManifest } from '@wm/shared/workshop';
 
 /** Возвращает ключи частей сцены, входящих в указанный диапазон. */
@@ -141,12 +142,12 @@ export class MapSceneService {
     const source = await this.prisma.map.findFirst({
       where: {
         id: sourceId,
-        OR: [{ accountId }, { isPublished: true, isHidden: false }],
+        ...copyableMapAccess(accountId),
       },
       select: { id: true, revision: true, overviewKey: true },
     });
     const destination = await this.prisma.map.findFirst({
-      where: { id: destinationId, accountId, revision: 0 },
+      where: { id: destinationId, accountId, revision: 0, isPublished: false },
       select: { id: true },
     });
     if (!source || !destination) throw new NotFoundException('Map not found');
@@ -164,21 +165,28 @@ export class MapSceneService {
       }
       return await this.prisma.$transaction(
         async (tx) => {
+          await tx.$queryRaw`SELECT id FROM maps WHERE id = ${sourceId} FOR SHARE`;
           const currentSource = await tx.map.findFirst({
             where: {
               id: sourceId,
               revision: source.revision,
-              OR: [{ accountId }, { isPublished: true, isHidden: false }],
+              ...copyableMapAccess(accountId),
             },
             select: { body: true },
           });
           if (!currentSource)
             throw new ConflictException('Source map changed; retry the copy');
           const updated = await tx.map.updateMany({
-            where: { id: destinationId, accountId, revision: 0 },
+            where: {
+              id: destinationId,
+              accountId,
+              revision: 0,
+              isPublished: false,
+            },
             data: {
               body: currentSource.body,
               revision: { increment: 1 },
+              isCopy: true,
               ...(overviewKey ? { overviewKey } : {}),
             },
           });

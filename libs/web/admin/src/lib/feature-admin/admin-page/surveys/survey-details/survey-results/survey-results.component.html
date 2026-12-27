@@ -155,7 +155,7 @@
       </article>
     } @empty {
       @if (!store.loading()) {
-        <p>{{ 'surveys.noResponses' | translate }}</p>
+        <wm-empty-state [title]="'surveys.noResponses' | translate" />
       }
     }
     <nav class="pagination" [attr.aria-label]="'surveys.pages' | translate">

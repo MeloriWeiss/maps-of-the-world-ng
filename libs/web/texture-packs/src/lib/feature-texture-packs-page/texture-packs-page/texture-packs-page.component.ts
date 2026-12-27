@@ -8,12 +8,15 @@ import {
 import type { TexturePackList } from './texture-packs-page.component.types';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   computed,
+  DestroyRef,
   inject,
   input,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   FormControl,
   FormGroup,
@@ -49,6 +52,8 @@ import { RouterLink } from '@angular/router';
 export class TexturePacksPageComponent {
   readonly uiLanguage = inject(I18nService).language;
   #texturePacksService = inject(TexturePacksService);
+  #cdr = inject(ChangeDetectorRef);
+  #destroyRef = inject(DestroyRef);
 
   packs = signal<TexturePackView[]>([]);
   isLoading = signal(true);
@@ -80,12 +85,19 @@ export class TexturePacksPageComponent {
     this.loadPacks();
   }
 
+  /** Загружает оба списка и обновляет представление при завершении запроса. */
   loadPacks() {
     this.isLoading.set(true);
     this.errorMessage.set(null);
     this.#texturePacksService
       .listMine()
-      .pipe(finalize(() => this.isLoading.set(false)))
+      .pipe(
+        finalize(() => {
+          this.isLoading.set(false);
+          this.#cdr.markForCheck();
+        }),
+        takeUntilDestroyed(this.#destroyRef),
+      )
       .subscribe({
         next: (packs) => this.packs.set(packs),
         error: () => {

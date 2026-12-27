@@ -976,12 +976,18 @@ export class WorkshopChunksService {
    * Сохраняет изменения сцены в указанную карту.
    *
    * @param id Идентификатор карты, в которую сохраняется сцена.
-   * @param copy Признак сохранения как новой копии.
+   * @param sourceMapId Идентификатор открытого оригинала при сохранении копии.
    */
-  async save(id: number, copy = false) {
+  async save(id: number, sourceMapId?: number) {
     if (this.#saving) return;
 
     if (!(await this.resolveDraftRecovery())) return;
+    if (
+      sourceMapId !== undefined &&
+      (this.#mapId !== sourceMapId || sourceMapId === id)
+    ) {
+      throw new Error('The source map changed before the copy was saved');
+    }
 
     const accountId = this.#account.user()?.id;
     if (accountId === undefined) throw new Error('Sign in to save a map');
@@ -994,7 +1000,7 @@ export class WorkshopChunksService {
 
     try {
       if (!this.#journal) {
-        const sourceCopy = copy && this.#mapId !== null && this.#mapId !== id;
+        const sourceCopy = sourceMapId !== undefined;
         this.#activateJournal(
           this.#header && !sourceCopy ? (this.#mapId ?? undefined) : undefined,
           this.#header && !sourceCopy ? this.revision : 0,
@@ -1011,8 +1017,7 @@ export class WorkshopChunksService {
       if (pending) await this.#publishPrepared(pending);
 
       const journalCutSeq = await this.#journal?.flush();
-      const sourceId =
-        copy && this.#mapId !== null && this.#mapId !== id ? this.#mapId : null;
+      const sourceId = sourceMapId ?? null;
       const replaceScene =
         this.#header !== null && this.#viewportDetached && sourceId === null;
       const initial = this.#header === null || replaceScene;

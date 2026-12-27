@@ -59,11 +59,6 @@
 @if (remoteError()) {
   <p class="status" role="status">{{ remoteError() | translate }}</p>
 }
-@if (chunks.loading()) {
-  <p class="status" role="status">
-    {{ 'workshop.loadingAreaDetails' | translate }}
-  </p>
-}
 @if (chunks.error()) {
   <p role="status">
     {{ chunks.error() }}
@@ -75,6 +70,7 @@
 <div
   class="objects wm-scrollbar"
   [attr.aria-label]="'workshop.mapObjects' | translate"
+  [attr.aria-busy]="chunks.loading()"
 >
   @for (item of remoteOnly(); track item.objectId) {
     <div class="object">

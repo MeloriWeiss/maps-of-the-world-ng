@@ -35,7 +35,7 @@
     <p role="status">{{ store.success() }}</p>
   }
   @if (store.pageMissing()) {
-    <p role="alert">Редакция не найдена. Вернитесь к списку документов.</p>
+    <wm-empty-state role="alert" title="Редакция не найдена" />
   }
   @if (store.ready() && !store.pageMissing()) {
     @if (creating) {

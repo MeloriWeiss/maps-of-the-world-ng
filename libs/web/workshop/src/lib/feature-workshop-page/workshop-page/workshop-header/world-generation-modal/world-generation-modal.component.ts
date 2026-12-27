@@ -16,6 +16,7 @@ import { A11yModule } from '@angular/cdk/a11y';
 import {
   BaseModalComponent,
   ConfirmationModalComponent,
+  EmptyStateComponent,
   InputComponent,
   ModalService,
   SearchableSelectComponent,
@@ -37,6 +38,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
   standalone: true,
   imports: [
     BaseModalComponent,
+    EmptyStateComponent,
     InputComponent,
     SearchableSelectComponent,
     ReactiveFormsModule,
@@ -74,7 +76,7 @@ export class WorldGenerationModalComponent implements OnInit, OnDestroy {
 
   /** Возвращает проверенный рецепт; применение к сцене выполняет сервис редактора. */
   async apply() {
-    if (this.confirming()) return;
+    if (this.confirming() || this.form.restoringTextures()) return;
     if (!this.form.valid()) {
       this.form.settingsForm.markAllAsTouched();
       return;
@@ -104,6 +106,7 @@ export class WorldGenerationModalComponent implements OnInit, OnDestroy {
         this.confirming.set(false);
       }
     }
+    this.form.rememberTextures(config.textures);
     this.closed.emit(config);
     this.#modal.close(this);
   }

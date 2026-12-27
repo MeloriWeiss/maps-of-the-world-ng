@@ -96,7 +96,7 @@
       </article>
     } @empty {
       @if (!store.loading()) {
-        <p>{{ 'surveys.empty' | translate }}</p>
+        <wm-empty-state [title]="'surveys.empty' | translate" />
       }
     }
   </div>

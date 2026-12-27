@@ -14,6 +14,7 @@ import {
   PopoverComponent,
   SuccessToastComponent,
   SvgComponent,
+  EmptyStateComponent,
   ToastService,
 } from '@wm/web/common-ui';
 import { TextureKind } from '@wm/shared/workshop';
@@ -49,6 +50,7 @@ import { TextureCopyModalComponent } from './texture-copy-modal/texture-copy-mod
     TranslatePipe,
     RouterLink,
     SvgComponent,
+    EmptyStateComponent,
     PopoverComponent,
   ],
   templateUrl: './texture-pack-details-page.component.html',

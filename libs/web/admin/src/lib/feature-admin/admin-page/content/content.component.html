@@ -194,9 +194,7 @@
             </button>
           </article>
         } @empty {
-          <p class="admin-content__empty-text">
-            {{ 'admin.noMapsYet' | translate }}
-          </p>
+          <wm-empty-state [title]="'admin.noMapsYet' | translate" />
         }
       </div>
     </section>
@@ -252,9 +250,7 @@
             </button>
           </article>
         } @empty {
-          <p class="admin-content__empty-text">
-            {{ 'admin.noPacksYet' | translate }}
-          </p>
+          <wm-empty-state [title]="'admin.noPacksYet' | translate" />
         }
       </div>
     </section>
@@ -314,9 +310,7 @@
             </button>
           </article>
         } @empty {
-          <p class="admin-content__empty-text">
-            {{ 'admin.noForumTopicsYet' | translate }}
-          </p>
+          <wm-empty-state [title]="'admin.noForumTopicsYet' | translate" />
         }
       </div>
     </section>

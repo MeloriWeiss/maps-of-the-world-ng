@@ -36,6 +36,7 @@ import { Request } from 'express';
 import { TextDecoder } from 'node:util';
 import { consumeSceneUpload } from './scene-bundle-reader';
 import { readSceneGeometry } from './read-scene-geometry';
+import { copyableMapAccess } from './map-copy-access';
 
 const pageLimit = 100;
 const stagedPageBatchSize = 24;
@@ -591,7 +592,12 @@ export class MapSceneV4Service {
     if (map.revision !== dto.expectedRevision)
       throw new ConflictException('Map changed; reopen it');
     if (dto.sourceMapId !== undefined) {
-      const source = await this.#readable(dto.sourceMapId, accountId);
+      const source = await this.prisma.map.findFirst({
+        where: { id: dto.sourceMapId, ...copyableMapAccess(accountId) },
+        select: { revision: true },
+      });
+      if (!source)
+        throw new ForbiddenException('Copying this map is unavailable');
       if (source.revision !== dto.sourceRevision)
         throw new ConflictException('Source map changed');
       if (dto.sourceMapId === mapId || dto.expectedRevision !== 0)
@@ -637,7 +643,7 @@ export class MapSceneV4Service {
           where: {
             id: sourceMapId,
             revision: sourceRevision ?? -1,
-            OR: [{ accountId }, { isPublished: true, isHidden: false }],
+            ...copyableMapAccess(accountId),
           },
           select: { id: true },
         });
@@ -701,7 +707,7 @@ export class MapSceneV4Service {
           where: {
             id: sourceMapId,
             revision: sourceRevision ?? -1,
-            OR: [{ accountId }, { isPublished: true, isHidden: false }],
+            ...copyableMapAccess(accountId),
           },
           select: { id: true },
         });

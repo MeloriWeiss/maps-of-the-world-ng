@@ -40,17 +40,19 @@
           {{ 'workshop.likes' | translate }}</span
         >
       }
-      <button
-        type="button"
-        [disabled]="persistence.busy() || !persistence.canSaveCopy()"
-        (click)="saveCopy()"
-      >
-        {{
-          persistence.busy()
-            ? ('workshop.saving' | translate)
-            : ('workshop.saveACopyToMyDrafts' | translate)
-        }}
-      </button>
+      @if (persistence.isAuthorized() && persistence.canSaveCopy()) {
+        <button
+          type="button"
+          [disabled]="persistence.busy()"
+          (click)="saveCopy()"
+        >
+          {{
+            persistence.busy()
+              ? ('workshop.saving' | translate)
+              : ('workshop.saveACopyToMyDrafts' | translate)
+          }}
+        </button>
+      }
       @if (persistence.status()) {
         <span class="controls__status">{{ persistence.status() }}</span>
       }

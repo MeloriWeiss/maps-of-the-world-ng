@@ -59,8 +59,23 @@ export class SaveMapDto {
   description?: string;
 }
 
+/** При создании копии проверяет идентификатор карты-источника. */
+export class CreateMapDto extends SaveMapDto {
+  @ApiPropertyOptional({ description: 'ID исходной карты для создания копии' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  sourceMapId?: number;
+}
+
 /** Проверяет новое состояние публикации карты. */
 export class UpdateMapPublicationDto {
   @IsBoolean()
   isPublished!: boolean;
+}
+
+/** Сохраняет настройку копирования карты другими пользователями. */
+export class UpdateMapSettingsDto {
+  @IsBoolean()
+  allowCopy!: boolean;
 }

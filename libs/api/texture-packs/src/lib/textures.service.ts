@@ -143,10 +143,22 @@ export class TexturesService {
         height: true,
         packId: true,
         kind: true,
+        accountId: true,
+        deletedAt: true,
+        pack: {
+          select: { deletedAt: true, isPublished: true, isHidden: true },
+        },
       },
     });
     if (!texture) throw new NotFoundException('Texture not found');
-    return texture;
+    const { accountId: ownerId, deletedAt, pack, ...metadata } = texture;
+    return {
+      ...metadata,
+      isAvailableForNewUse:
+        deletedAt === null &&
+        pack.deletedAt === null &&
+        (ownerId === accountId || (pack.isPublished && !pack.isHidden)),
+    };
   }
 
   async updateKind(

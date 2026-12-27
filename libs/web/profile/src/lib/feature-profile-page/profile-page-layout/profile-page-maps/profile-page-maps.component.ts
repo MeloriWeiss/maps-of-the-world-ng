@@ -89,7 +89,8 @@ export class ProfilePageMapsComponent {
   }
 
   togglePublication(map: MapSummary) {
-    if (this.publishingMapId() !== null) return;
+    if (this.publishingMapId() !== null || (map.isCopy && !map.isPublished))
+      return;
 
     this.publishingMapId.set(map.id);
     this.errorMessage.set(null);

@@ -19,7 +19,7 @@ import { authConfig } from '@wm/shared/auth';
 import { validatePassword } from '@wm/web/auth';
 import { AccountSettingsStore } from '@wm/web/data-access/auth';
 import {
-  UserPreferencesService,
+  DecorativeMotionService,
   TranslationsDirective,
   I18nService,
   TranslatePipe,
@@ -58,7 +58,7 @@ export class AccountSettingsComponent {
   readonly store = inject(AccountSettingsStore);
   readonly activeSection = signal<AccountSettingsSection>('password');
   readonly i18n = inject(I18nService);
-  readonly motion = inject(UserPreferencesService).motion;
+  readonly motion = inject(DecorativeMotionService);
   readonly #destroyRef = inject(DestroyRef);
   readonly passwordRules = authConfig.password;
   readonly form = new FormGroup(

@@ -50,12 +50,14 @@
       {{ 'profile.loadingFavourites' | translate }}
     </div>
   } @else if (hasError()) {
-    <div class="favourites__state">
-      <span>{{ 'profile.couldNotLoadFavourites' | translate }}</span>
-      <button type="button" (click)="load()">
+    <wm-empty-state
+      role="alert"
+      [title]="'profile.couldNotLoadFavourites' | translate"
+    >
+      <button class="empty-state-action-link" type="button" (click)="load()">
         {{ 'profile.retry' | translate }}
       </button>
-    </div>
+    </wm-empty-state>
   } @else if (isActiveFilterEmpty()) {
     <wm-empty-state
       [title]="emptyState().title"
@@ -91,8 +93,7 @@
                 <p>{{ map.likesCount }} {{ 'profile.likes' | translate }}</p>
                 <a
                   class="favourite-card__open"
-                  [routerLink]="['/workshop']"
-                  [queryParams]="{ viewMapId: map.id }"
+                  [routerLink]="['/maps', map.id]"
                   >{{ 'profile.openMap' | translate }}</a
                 >
               </div>

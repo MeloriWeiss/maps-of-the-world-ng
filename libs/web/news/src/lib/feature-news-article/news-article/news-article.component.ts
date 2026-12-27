@@ -6,6 +6,7 @@ import {
   inject,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { EmptyStateComponent } from '@wm/web/common-ui';
 import { NewsArticleStore } from '@wm/web/data-access/news';
 import {
   I18nService,
@@ -19,7 +20,13 @@ import { NewsArticlePageFacade } from '../../facades/news-article-page.facade';
 @Component({
   selector: 'wm-news-article',
   standalone: true,
-  imports: [DatePipe, RouterLink, TranslationsDirective, TranslatePipe],
+  imports: [
+    DatePipe,
+    EmptyStateComponent,
+    RouterLink,
+    TranslationsDirective,
+    TranslatePipe,
+  ],
   providers: [NewsArticleStore, NewsArticlePageFacade],
   templateUrl: './news-article.component.html',
   styleUrl: './news-article.component.scss',

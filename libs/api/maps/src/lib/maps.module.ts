@@ -10,6 +10,7 @@ import { MapSceneV4Controller } from './map-scene-v4.controller';
 import { MapSceneV4Service } from './map-scene-v4.service';
 import { MapSceneCommitService } from './map-scene-commit.service';
 import { SceneBlobCleanupService } from './scene-blob-cleanup.service';
+import { MapCoverService } from './map-cover.service';
 
 /** Подключает API карт, каталог и связанные сервисы. */
 @Module({
@@ -21,6 +22,7 @@ import { SceneBlobCleanupService } from './scene-blob-cleanup.service';
     MapSceneV4Service,
     MapSceneCommitService,
     SceneBlobCleanupService,
+    MapCoverService,
   ],
 })
 export class MapsModule {}

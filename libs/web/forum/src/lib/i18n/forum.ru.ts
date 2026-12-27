@@ -130,7 +130,7 @@ export const FORUM_RU = {
   'forum.clearSearch': 'Сбросить поиск ×',
   'forum.yourDiscussions': 'Ваши обсуждения',
   'forum.logInToSeeTheTopicsYouHaveCreated':
-    'Войдите, чтобы увидеть созданные вами темы.',
+    'Войдите, чтобы увидеть созданные вами темы',
   'forum.logIn2': 'Войти',
   'forum.loadingDiscussions': 'Загружаем обсуждения…',
   'forum.updatingDiscussions': 'Обновляем обсуждения…',
@@ -142,9 +142,9 @@ export const FORUM_RU = {
   'forum.nothingFound': 'Ничего не нашлось',
   'forum.itIsQuietHere': 'Здесь пока тихо',
   'forum.tryDifferentWordsOrChooseAnotherSection':
-    'Попробуйте другие слова или выберите другой раздел.',
+    'Попробуйте другие слова или выберите другой раздел',
   'forum.startAConversationShareYourWorkOrAskA':
-    'Начните разговор — поделитесь работой или задайте вопрос.',
+    'Начните разговор — поделитесь работой или задайте вопрос',
   'forum.showAllTopics': 'Показать все темы',
   'forum.createTopic2': 'Создать тему',
   'forum.discussionPages': 'Страницы обсуждений',
@@ -176,9 +176,9 @@ export const FORUM_RU = {
     'Не удалось опубликовать тему. Текст сохранён в форме. Проверьте соединение и попробуйте ещё раз.',
   'forum.couldNotLoadTopicsPleaseTryAgain':
     'Не удалось загрузить темы. Попробуйте ещё раз.',
-  'forum.topicOrMessageNotFound': 'Тема или сообщение не найдены.',
+  'forum.topicOrMessageNotFound': 'Тема или сообщение не найдены',
   'forum.couldNotLoadDiscussionPleaseTryAgain':
-    'Не удалось загрузить обсуждение. Попробуйте ещё раз.',
+    'Не удалось загрузить обсуждение. Попробуйте ещё раз',
   'forum.actionUnavailableCheckYourPermissionsOrRefreshTheTopic':
     'Действие недоступно: проверьте права или обновите тему — она могла быть закрыта.',
   'forum.couldNotSaveChangesYourTextRemainsInThe':

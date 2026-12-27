@@ -20,6 +20,7 @@ export class TexturesController {
 
   @Get(':id')
   @UseGuards(OptionalJwtAccessGuard)
+  @Header('Cache-Control', 'private, no-store')
   @ApiOperation({ summary: 'Read metadata of one texture' })
   metadata(@Param('id') id: string, @Req() request: OptionalAccessRequest) {
     return this.textures.getMetadata(id, request.user?.profileId);

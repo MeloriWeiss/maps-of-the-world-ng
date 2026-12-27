@@ -2,6 +2,10 @@
 @use 'media' as *;
 @use 'mixins' as *;
 
+.empty-state-action-link {
+  @include empty-state-action-link;
+}
+
 .primary-bg {
   padding: fluid(28, 16);
   background-color: rgb(from var(--bg-surface-primary-color) r g b / 85%);
@@ -202,6 +206,15 @@
     }
   }
 
+  &__preview-link {
+    display: block;
+
+    &:focus-visible {
+      outline: rem(2) solid var(--btn-primary-bg-color);
+      outline-offset: rem(-2);
+    }
+  }
+
   &__image {
     display: block;
     width: 100%;
@@ -234,6 +247,14 @@
     color: var(--text-primary-color);
     font-family: 'Platypi', serif;
     font-size: rem(20);
+
+    a {
+      color: inherit;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
   }
 
   &__description {
@@ -294,7 +315,6 @@
   padding: rem(8);
   border-radius: rem(10);
   background: transparent;
-  cursor: pointer;
   font-family: inherit;
   font-weight: 600;
   font-size: rem(14);
@@ -311,7 +331,7 @@
   }
 
   &:disabled {
-    cursor: wait;
+    cursor: default;
     opacity: 0.55;
   }
 }

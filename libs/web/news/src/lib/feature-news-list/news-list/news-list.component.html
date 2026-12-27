@@ -5,11 +5,12 @@
     @if (store.loading()) {
       <p role="status">{{ 'news.loading' | translate }}</p>
     }
-    @if (store.error()) {
-      <p role="alert">{{ store.error() | translate }}</p>
-      <button type="button" (click)="store.load(store.data().page)">
-        {{ 'news.retry' | translate }}
-      </button>
+    @if (store.error(); as error) {
+      <wm-empty-state role="alert" [title]="error | translate">
+        <button type="button" (click)="store.load(store.data().page)">
+          {{ 'news.retry' | translate }}
+        </button>
+      </wm-empty-state>
     }
     <div class="news-grid">
       @for (article of store.data().items; track article.id) {

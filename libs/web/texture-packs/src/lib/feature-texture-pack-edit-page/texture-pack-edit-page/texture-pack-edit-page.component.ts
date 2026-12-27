@@ -17,6 +17,7 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   ConfirmationModalComponent,
+  EmptyStateComponent,
   ModalService,
   SuccessToastComponent,
   ToastService,
@@ -48,6 +49,7 @@ import {
     TranslationsDirective,
     TranslatePipe,
     RouterLink,
+    EmptyStateComponent,
     TexturePackDetailsFormComponent,
     TextureEditorCardComponent,
   ],

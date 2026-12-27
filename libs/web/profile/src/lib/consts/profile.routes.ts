@@ -1,6 +1,7 @@
 import { PROFILE_TRANSLATIONS } from '../i18n/profile-translations';
 import { provideTranslations } from '@wm/web/shared';
 import type { BaseRoutes } from '@wm/web/shared';
+import { redirectOwnProfile } from '../guards/own-profile-redirect.guard';
 import {
   ProfilePageMapsComponent,
   ProfilePageFavouriteComponent,
@@ -15,6 +16,7 @@ export const profileRoutes: BaseRoutes = [
     providers: [provideTranslations(PROFILE_TRANSLATIONS)],
     path: '',
     component: ProfilePageLayoutComponent,
+    canActivate: [redirectOwnProfile],
     children: [
       {
         path: '',

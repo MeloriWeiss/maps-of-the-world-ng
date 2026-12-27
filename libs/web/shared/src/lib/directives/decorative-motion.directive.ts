@@ -1,5 +1,5 @@
 import { Directive, inject } from '@angular/core';
-import { UserPreferencesService } from '../preferences/user-preferences.service';
+import { DecorativeMotionService } from '../services/decorative-motion.service';
 
 /**
  * Передаёт настройку движения стилям страницы через атрибут её host-элемента.
@@ -14,5 +14,5 @@ import { UserPreferencesService } from '../preferences/user-preferences.service'
   },
 })
 export class DecorativeMotionDirective {
-  readonly motion = inject(UserPreferencesService).motion;
+  readonly motion = inject(DecorativeMotionService);
 }

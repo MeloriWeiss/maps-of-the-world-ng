@@ -1,4 +1,4 @@
-import { BROWSER_STORAGE_KEYS } from '../../shared';
+import { accountStorageKey, BROWSER_STORAGE_KEYS } from '../../shared';
 
 /**
  * Формирует ключ черновика темы для текущего пользователя.
@@ -9,5 +9,9 @@ export function forumDraftStorageKey(
   accountId: number | undefined,
   discussionId: number | null,
 ): string {
-  return `${BROWSER_STORAGE_KEYS.local.forum.draftPrefix}${accountId}..${discussionId ?? 'new'}`;
+  return accountStorageKey(
+    BROWSER_STORAGE_KEYS.local.forum.draftPrefix,
+    accountId ?? 'undefined',
+    `..${discussionId ?? 'new'}`,
+  );
 }

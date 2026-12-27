@@ -4,6 +4,7 @@ import {
   InputComponent,
   SelectComponent,
   SelectOptionComponent,
+  EmptyStateComponent,
 } from '@wm/web/common-ui';
 import {
   ChangeDetectionStrategy,
@@ -31,6 +32,7 @@ import { take } from 'rxjs';
   selector: 'wm-admin-surveys',
   standalone: true,
   imports: [
+    EmptyStateComponent,
     PaginationComponent,
     InputComponent,
     SelectComponent,

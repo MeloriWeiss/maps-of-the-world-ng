@@ -40,14 +40,18 @@
           {{ 'texture-packs.loadingPublishedPacks' | translate }}
         </div>
       } @else if (hasError() && packs().length === 0) {
-        <div class="catalog-state">
-          <span>{{
-            'texture-packs.couldNotLoadTheCatalogue' | translate
-          }}</span>
-          <button type="button" (click)="load()">
+        <wm-empty-state
+          role="alert"
+          [title]="'texture-packs.couldNotLoadTheCatalogue' | translate"
+        >
+          <button
+            class="empty-state-action-link"
+            type="button"
+            (click)="load()"
+          >
             {{ 'texture-packs.retry' | translate }}
           </button>
-        </div>
+        </wm-empty-state>
       } @else if (packs().length === 0) {
         <wm-empty-state
           [title]="'texture-packs.noPublishedTexturePacksYet' | translate"

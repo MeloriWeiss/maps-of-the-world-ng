@@ -96,7 +96,7 @@
       </article>
     } @empty {
       @if (!store.loading() && !store.error()) {
-        <p>Редакции не найдены.</p>
+        <wm-empty-state title="Редакции не найдены" />
       }
     }
   </div>

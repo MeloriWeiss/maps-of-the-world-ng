@@ -2,6 +2,10 @@
 @use 'media' as *;
 @use 'mixins' as *;
 
+.empty-state-action-link {
+  @include empty-state-action-link;
+}
+
 :host {
   display: block;
 }

@@ -1,0 +1,151 @@
+<ng-container *wmTranslations>
+  <main class="map-details">
+    <div class="container">
+      @if (map(); as currentMap) {
+        <a
+          class="back-link"
+          [routerLink]="currentMap.isOwner ? '/profile/me/maps' : '/maps'"
+        >
+          <span aria-hidden="true">←</span>
+          {{
+            (currentMap.isOwner
+              ? 'maps.map.backToMyMaps'
+              : 'maps.map.backToCatalogue'
+            ) | translate
+          }}
+        </a>
+        <article class="map-details__article">
+          <header class="map-details__header">
+            <div class="map-details__identity">
+              @if (currentMap.isOwner) {
+                <span class="map-details__status">
+                  {{
+                    (currentMap.isPublic
+                      ? 'maps.map.published'
+                      : 'maps.map.draft'
+                    ) | translate
+                  }}
+                </span>
+              }
+              <h1>{{ currentMap.name }}</h1>
+              <div class="map-details__author">
+                <span>{{ 'maps.map.author' | translate }}</span>
+                <a [routerLink]="['/profile', currentMap.author.id, 'maps']">
+                  {{ currentMap.author.nickname }}
+                </a>
+              </div>
+            </div>
+            <a
+              class="map-details__primary"
+              routerLink="/workshop"
+              [queryParams]="
+                currentMap.isOwner
+                  ? { mapId: currentMap.id }
+                  : { viewMapId: currentMap.id }
+              "
+              >{{
+                (currentMap.isOwner ? 'maps.map.edit' : 'maps.openMap2')
+                  | translate
+              }}</a
+            >
+          </header>
+          <div class="map-details__frame">
+            @if (currentMap.coverUrl; as coverUrl) {
+              <img
+                class="map-details__cover"
+                [src]="coverUrl"
+                [alt]="
+                  'maps.map.coverAlt' | translate: { name: currentMap.name }
+                "
+                fetchpriority="high"
+              />
+            } @else {
+              <p class="map-details__placeholder">
+                {{ 'maps.map.noCover' | translate }}
+              </p>
+            }
+          </div>
+          <div
+            class="map-details__information"
+            [class.map-details__information--with-settings]="
+              currentMap.isOwner && !!currentMap.description
+            "
+          >
+            @if (currentMap.description) {
+              <section
+                class="map-details__panel"
+                aria-labelledby="map-description"
+              >
+                <h2 id="map-description">
+                  {{ 'maps.map.description' | translate }}
+                </h2>
+                <p class="map-details__description">
+                  {{ currentMap.description }}
+                </p>
+              </section>
+            }
+            @if (currentMap.isOwner) {
+              <section
+                class="map-details__panel"
+                aria-labelledby="map-settings"
+              >
+                <h2 id="map-settings">{{ 'maps.map.settings' | translate }}</h2>
+                <wm-toggle
+                  [checked]="store.allowCopy()"
+                  [disabled]="store.saving()"
+                  (checkedChange)="store.setAllowCopy($event)"
+                  >{{ 'maps.map.allowCopy' | translate }}</wm-toggle
+                >
+                <p class="map-details__hint">
+                  {{ 'maps.map.allowCopyHint' | translate }}
+                </p>
+                <div class="map-details__save">
+                  <button
+                    class="map-details__primary"
+                    type="button"
+                    [disabled]="!store.hasChanges() || store.saving()"
+                    (click)="store.saveSettings()"
+                  >
+                    {{
+                      (store.saving()
+                        ? 'maps.map.saving'
+                        : 'maps.map.saveSettings'
+                      ) | translate
+                    }}
+                  </button>
+                  @if (store.saveStatus() === 'saved') {
+                    <span role="status">{{
+                      'maps.map.settingsSaved' | translate
+                    }}</span>
+                  }
+                  @if (store.saveStatus() === 'error') {
+                    <span role="alert">{{
+                      'maps.map.settingsError' | translate
+                    }}</span>
+                  }
+                </div>
+              </section>
+            }
+          </div>
+        </article>
+      } @else if (map() === undefined) {
+        <p role="status">{{ 'maps.map.loading' | translate }}</p>
+      } @else if (store.notFound()) {
+        <wm-empty-state [title]="'maps.map.notFound' | translate">
+          <a class="empty-state-action-link" routerLink="/maps">{{
+            'maps.map.backToCatalogue' | translate
+          }}</a>
+        </wm-empty-state>
+      } @else {
+        <wm-empty-state
+          role="alert"
+          [title]="'maps.map.unavailable' | translate"
+        >
+          <a class="empty-state-action-link" routerLink="/maps">{{
+            'maps.map.backToCatalogue' | translate
+          }}</a>
+        </wm-empty-state>
+      }
+    </div>
+  </main>
+</ng-container>

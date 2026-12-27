@@ -1,6 +1,25 @@
 @use 'sass:math';
 @use 'functions' as *;
 
+@mixin empty-state-action-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: rem(44);
+  padding: rem(4) rem(8);
+  color: var(--text-primary-color);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: rem(4);
+
+  &:focus-visible {
+    outline: rem(2) solid var(--text-primary-color);
+    outline-offset: rem(2);
+    border-radius: rem(4);
+  }
+}
+
 @mixin field-focus {
   &:focus {
     outline: none;

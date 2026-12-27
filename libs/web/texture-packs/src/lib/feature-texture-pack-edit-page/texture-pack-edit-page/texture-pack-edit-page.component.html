@@ -11,12 +11,14 @@
           {{ 'texture-packs.loadingTexturePack' | translate }}
         </div>
       } @else if (!pack()) {
-        <div class="page-state page-state--error">
-          <p>{{ errorMessage() | translate }}</p>
-          <a [routerLink]="['/profile', 'me', 'texture-packs']">
+        <wm-empty-state role="alert" [title]="errorMessage() | translate">
+          <a
+            class="empty-state-action-link"
+            [routerLink]="['/profile', 'me', 'texture-packs']"
+          >
             {{ 'texture-packs.returnToMyPacks' | translate }}
           </a>
-        </div>
+        </wm-empty-state>
       } @else {
         <header class="editor-header">
           <div>

@@ -1,29 +1,38 @@
 import { inject, Injectable, signal } from '@angular/core';
 import type { DestroyRef } from '@angular/core';
 import { ErrorToastComponent, ToastService } from '@wm/web/common-ui';
-import { translate } from '@wm/shared/i18n';
+import {
+  APP_LANGUAGES,
+  DEFAULT_LANGUAGE,
+  isAppLanguage,
+  translate,
+} from '@wm/shared/i18n';
 import { TranslationScope } from './translation-scope';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { APP_LANGUAGES, isAppLanguage } from '@wm/shared/i18n';
 import type { AppLanguage } from '@wm/shared/i18n';
-import { UserPreferencesService } from '../../preferences/user-preferences.service';
+import { BROWSER_STORAGE_KEYS } from '@wm/web/data-access/shared';
+import { LocalStorageService } from '../../services/local-storage.service';
+
+const languageKey =
+  BROWSER_STORAGE_KEYS.local.preferences.localization.language;
 
 /**
  * Координирует загрузку словарей и атомарное переключение языка интерфейса.
  *
- * Фиксирует язык в UserPreferencesService только после подготовки активных scope.
+ * Сохраняет язык только после подготовки активных областей переводов.
  * Не меняет маршруты, SEO и язык всего документа; ошибка загрузки сохраняет
  * предыдущий рабочий язык и сохранённое предпочтение.
  */
 @Injectable({ providedIn: 'root' })
 export class I18nService {
-  readonly #preferences = inject(UserPreferencesService);
+  readonly #storage = inject(LocalStorageService);
   readonly #toast = inject(ToastService);
   readonly #scopes = new Map<TranslationScope, number>();
   #request = 0;
   readonly #switching = signal(false);
   readonly switching = this.#switching.asReadonly();
-  readonly language = this.#preferences.localization.language;
+  readonly #language = signal<AppLanguage>(this.#readLanguage());
+  readonly language = this.#language.asReadonly();
   /** Общий поток языка для реактивного API перевода в TypeScript. */
   readonly languageChanges$ = toObservable(this.language);
   readonly languages = APP_LANGUAGES;
@@ -71,12 +80,19 @@ export class I18nService {
         if (request !== this.#request) return;
       } while ([...this.#activeScopes()].some((scope) => !scopes.has(scope)));
 
-      this.#preferences.localization.setLanguage(value);
+      this.#language.set(value);
+      this.#storage.write(languageKey, value);
     } catch {
       if (request === this.#request) this.#showLoadError();
     } finally {
       if (request === this.#request) this.#switching.set(false);
     }
+  }
+
+  /** Использует язык по умолчанию, если сохранённый выбор недоступен. */
+  #readLanguage(): AppLanguage {
+    const saved = this.#storage.read(languageKey);
+    return isAppLanguage(saved) ? saved : DEFAULT_LANGUAGE;
   }
 
   /** Не включает неиспользуемые scope кешируемых инжекторов маршрутов. */

@@ -28,12 +28,18 @@
           {{ 'maps.loadingPublishedMaps' | translate }}
         </div>
       } @else if (hasError() && maps().length === 0) {
-        <div class="catalog-state">
-          <span>{{ 'maps.couldNotLoadTheCatalogue' | translate }}</span>
-          <button type="button" (click)="load()">
+        <wm-empty-state
+          role="alert"
+          [title]="'maps.couldNotLoadTheCatalogue' | translate"
+        >
+          <button
+            class="empty-state-action-link"
+            type="button"
+            (click)="load()"
+          >
             {{ 'maps.retry' | translate }}
           </button>
-        </div>
+        </wm-empty-state>
       } @else if (maps().length === 0) {
         <wm-empty-state
           [title]="'maps.noPublishedMapsYet' | translate"
@@ -41,7 +47,11 @@
             'maps.worldsWillAppearInThisLibraryWhenCreatorsShare' | translate
           "
         >
-          <a [routerLink]="['/workshop']" [queryParams]="{ new: true }">
+          <a
+            class="empty-state-action-link"
+            [routerLink]="['/workshop']"
+            [queryParams]="{ new: true }"
+          >
             {{ 'maps.createYourFirstMap' | translate }}
           </a>
         </wm-empty-state>
@@ -56,25 +66,22 @@
             <article class="map-card">
               <a
                 class="map-card__preview-link"
-                [routerLink]="['/workshop']"
-                [queryParams]="{ viewMapId: map.id }"
+                [routerLink]="['/maps', map.id]"
                 [attr.aria-label]="
                   'maps.map.openLabel' | translate: { name: map.name }
                 "
               >
                 <img
                   class="map-card__image"
-                  src="/assets/imgs/old-map-card.png"
+                  [src]="map.thumbnailUrl ?? '/assets/imgs/old-map-card.png'"
+                  [attr.loading]="$first ? 'eager' : 'lazy'"
                   alt=""
                 />
               </a>
               <div class="map-card__body">
                 <div>
                   <h2>
-                    <a
-                      [routerLink]="['/workshop']"
-                      [queryParams]="{ viewMapId: map.id }"
-                    >
+                    <a [routerLink]="['/maps', map.id]">
                       {{ map.name }}
                     </a>
                   </h2>

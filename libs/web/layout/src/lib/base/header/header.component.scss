@@ -89,6 +89,14 @@
     @include fluid-text(20, 16);
     padding: rem(20) fluid(20, 12);
 
+    @include hover(false) {
+      background-color: var(--header-nav-hover-color);
+    }
+
+    &:focus-visible {
+      background-color: var(--header-nav-hover-color);
+    }
+
     &.active {
       background-color: var(--light-color-30);
 
@@ -160,6 +168,7 @@
     padding: rem(11) rem(12);
     border-radius: rem(8);
     color: inherit;
+    transition: background-color 0.25s ease;
 
     &:hover,
     &:focus-visible,
@@ -190,6 +199,7 @@
     font: inherit;
     text-align: left;
     white-space: nowrap;
+    transition: background-color 0.25s ease;
 
     &:hover,
     &:focus-visible {

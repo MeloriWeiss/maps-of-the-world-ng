@@ -13,6 +13,10 @@ export const WORKSHOP_EN = {
   'workshop.likes': 'likes',
   'workshop.saving': 'Saving…',
   'workshop.saveACopyToMyDrafts': 'Save a copy to my drafts',
+  'workshop.copyMapTitle': 'Save a copy of this map?',
+  'workshop.copyMapWarning':
+    'You can edit and use the copy in Workshop. Copies cannot be published.',
+  'workshop.copyMapCancel': 'Cancel',
   'workshop.mapMenu': 'Map menu',
   'workshop.openMapMenu': 'Open map menu',
   'workshop.map': 'Map',
@@ -99,7 +103,6 @@ export const WORKSHOP_EN = {
     'Enter at least two letters to search the entire map.',
   'workshop.zoomInToSeeObjectsInThisArea':
     'Zoom in to see objects in this area.',
-  'workshop.loadingAreaDetails': 'Loading area details…',
   'workshop.showObjectsInThisArea': 'Show objects in this area',
   'workshop.mapObjects': 'Map objects',
   'workshop.object': 'Object',

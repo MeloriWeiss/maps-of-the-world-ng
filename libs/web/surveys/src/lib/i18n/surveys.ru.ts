@@ -36,7 +36,7 @@ export const SURVEYS_RU = {
   'surveys.deleteTitle': 'Удалить опросник «{{name}}»?',
   'surveys.deleteWarning':
     'Опросник и все полученные ответы будут удалены без возможности восстановления.',
-  'surveys.empty': 'Опросников пока нет.',
+  'surveys.empty': 'Опросников пока нет',
   'surveys.pages': 'Страницы результатов',
   'surveys.previous': 'Назад',
   'surveys.next': 'Далее',
@@ -79,7 +79,7 @@ export const SURVEYS_RU = {
   'surveys.statisticsHint':
     'Проценты считаются от числа ответивших на вопрос. Для нескольких вариантов сумма может превышать 100%. Текстовые ответы находятся на вкладке «Ответы».',
   'surveys.skipped': 'Пропущено',
-  'surveys.noResponses': 'По выбранным фильтрам ответов нет.',
+  'surveys.noResponses': 'По выбранным фильтрам ответов нет',
   'surveys.type.single': 'Один вариант — радио',
   'surveys.type.multiple': 'Несколько вариантов — чекбоксы',
   'surveys.type.select': 'Выпадающий список',

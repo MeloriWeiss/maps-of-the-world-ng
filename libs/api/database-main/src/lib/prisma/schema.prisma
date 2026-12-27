@@ -200,6 +200,9 @@ model Map {
   generationConfig Json? @map("generation_config")
   revision      Int     @default(0)
   overviewKey   String? @map("overview_key")
+  coverRevision Int?    @map("cover_revision")
+  coverThumbnailKey String? @map("cover_thumbnail_key")
+  coverFullKey  String? @map("cover_full_key")
   chunks        MapChunk[]
   scenePages    MapScenePage[]
   sceneObjects  MapSceneObject[]
@@ -212,6 +215,8 @@ model Map {
   body          String
   description   String?
   isPublished   Boolean @default(false) @map("is_published")
+  isCopy        Boolean @default(false) @map("is_copy")
+  allowCopy     Boolean @default(true) @map("allow_copy")
   isHidden      Boolean @default(false) @map("is_hidden")
   likesCount    Int     @default(0) @map("likes_count")
   commentsCount Int     @default(0) @map("comments_count")

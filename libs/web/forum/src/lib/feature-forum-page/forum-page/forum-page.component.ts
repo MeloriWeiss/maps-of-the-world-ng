@@ -19,6 +19,7 @@ import { distinctUntilChanged, filter, map, startWith, take } from 'rxjs';
 import { ForumMessage, ForumThreadStore } from '@wm/web/data-access/forum';
 import {
   AvatarComponent,
+  EmptyStateComponent,
   PaginationComponent,
   PaginationService,
   ConfirmationModalComponent,
@@ -48,6 +49,7 @@ import {
     RouterLink,
     ReactiveFormsModule,
     AvatarComponent,
+    EmptyStateComponent,
     PaginationComponent,
     RouteAnchorDirective,
     TextareaComponent,

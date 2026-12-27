@@ -6,6 +6,8 @@ export interface MapSummary {
   name: string;
   description: string | null;
   isPublished: boolean;
+  isCopy?: boolean;
+  thumbnailUrl?: string | null;
   likesCount: number;
   commentsCount: number;
   isLiked?: boolean;
@@ -37,11 +39,20 @@ export interface StoredMap extends MapSummary {
 
 /** Сохранённая опубликованная карта с автором и отметкой пользователя. */
 export interface PublishedStoredMap extends StoredMap {
+  coverUrl?: string | null;
+  canCopy?: boolean;
   isLiked: boolean;
   author: {
     id: number;
     nickname: string;
   };
+}
+
+/** Данные страницы карты и возможности текущего пользователя. */
+export interface MapDetails extends PublishedStoredMap {
+  isOwner: boolean;
+  isPublic: boolean;
+  allowCopy: boolean;
 }
 
 /** Поля, отправляемые при создании или сохранении карты. */
@@ -50,6 +61,11 @@ export interface SaveMap {
   name: string;
   description?: string;
   body?: string;
+}
+
+/** Для новой копии явно указывает исходную карту. */
+export interface CreateMap extends SaveMap {
+  sourceMapId?: number;
 }
 
 /** Состояние отметки карты и её текущий счётчик. */

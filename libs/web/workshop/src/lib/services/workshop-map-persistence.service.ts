@@ -14,7 +14,12 @@ import {
   SuccessToastComponent,
   ToastService,
 } from '@wm/web/common-ui';
-import { MapsService, MapSummary, SaveMap } from '@wm/web/data-access/maps';
+import {
+  CreateMap,
+  MapsService,
+  MapSummary,
+  SaveMap,
+} from '@wm/web/data-access/maps';
 import { BYPASS_GLOBAL_ERROR } from '@wm/web/data-access/shared';
 import { WorkshopCanvasManagerService } from './workshop-canvas-manager.service';
 import { WorkshopSceneGraphStorageService } from './workshop-scene-graph-storage.service';
@@ -66,6 +71,7 @@ export class WorkshopMapPersistenceService {
   #toasts = inject(ToastService);
   readonly #modals = inject(ModalService);
   #confirmingReplacement = false;
+  #confirmingCopy = false;
   #savedName = 'Новая карта';
   #savedDescription = '';
   #statusMessage = createTransientMessage();
@@ -201,7 +207,10 @@ export class WorkshopMapPersistenceService {
       await this.#setRoute(map.id);
       if (saveScene || !this.#chunks.hasSceneFor(map.id)) {
         this.saving.set(true);
-        await this.#chunks.save(map.id, !this.#chunks.hasSceneFor(map.id));
+        const sceneMapId = this.#chunks.sceneMapId();
+        const sourceMapId =
+          sceneMapId !== null && sceneMapId !== map.id ? sceneMapId : undefined;
+        await this.#chunks.save(map.id, sourceMapId);
       }
       const message = this.#translations.translate('workshop.status.saved', {
         name: map.name,
@@ -218,7 +227,45 @@ export class WorkshopMapPersistenceService {
 
   /** Создаёт личную копию открытой публичной карты и переключает редактор на неё. */
   async saveCopy() {
-    if (!this.isReadOnly() || !this.canSaveCopy() || this.busy()) return;
+    const sourceId = this.publishedMapId();
+    if (
+      sourceId === null ||
+      this.#confirmingCopy ||
+      !this.isReadOnly() ||
+      !this.canSaveCopy() ||
+      this.busy()
+    )
+      return;
+
+    this.#confirmingCopy = true;
+    try {
+      const confirmed = await firstValueFrom(
+        this.#modals.show<boolean>(
+          ConfirmationModalComponent,
+          {
+            title: this.#translations.translate('workshop.copyMapTitle'),
+            subtitle: this.#translations.translate('workshop.copyMapWarning'),
+            agreeBtnText: this.#translations.translate(
+              'workshop.saveACopyToMyDrafts',
+            ),
+            rejectBtnText: this.#translations.translate(
+              'workshop.copyMapCancel',
+            ),
+          },
+          this.#destroyRef,
+        ),
+        { defaultValue: false },
+      );
+      if (
+        !confirmed ||
+        this.publishedMapId() !== sourceId ||
+        !this.isReadOnly() ||
+        this.busy()
+      )
+        return;
+    } finally {
+      this.#confirmingCopy = false;
+    }
 
     this.#shapes.endOperation();
 
@@ -230,9 +277,10 @@ export class WorkshopMapPersistenceService {
     );
 
     const copyName = `${this.mapName()} — копия`.slice(0, 120);
-    const payload: SaveMap = {
+    const payload: CreateMap = {
       name: copyName,
       description: 'Копия карты из публичной библиотеки',
+      sourceMapId: sourceId,
     };
 
     try {
@@ -241,7 +289,7 @@ export class WorkshopMapPersistenceService {
       this.#resetPublishedMapState();
       this.#rememberMap(map);
       await this.#setRoute(map.id);
-      await this.#chunks.save(map.id, true);
+      await this.#chunks.save(map.id, sourceId);
       await this.#resizeAndFitContent();
       const message = this.#translations.translate(
         'workshop.status.savedToDrafts',
@@ -285,7 +333,7 @@ export class WorkshopMapPersistenceService {
       this.mapDescription.set(map.description ?? '');
       this.publishedMapLikesCount.set(map.likesCount);
       this.isPublishedMapLiked.set(map.isLiked);
-      this.canSaveCopy.set(true);
+      this.canSaveCopy.set(map.canCopy !== false);
 
       await this.#resizeAndFitContent();
       this.#statusMessage.show(

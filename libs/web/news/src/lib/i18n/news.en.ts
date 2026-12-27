@@ -10,10 +10,10 @@ export const NEWS_EN = {
   'news.new': 'Unread',
   'news.read': 'Read',
   'news.unreadCount': 'Unread news: {{count}}',
-  'news.empty': 'No news has been published yet.',
+  'news.empty': 'No news has been published yet',
   'news.loading': 'Loading news…',
   'news.error': 'Could not load or save news. Please try again.',
-  'news.notFound': 'This article was not found or is no longer published.',
+  'news.notFound': 'This article was not found or is no longer published',
   'news.forbidden': 'Access denied. Check that you are signed in.',
   'news.conflict':
     'This address is already taken or was changed after publication. Check the article address.',

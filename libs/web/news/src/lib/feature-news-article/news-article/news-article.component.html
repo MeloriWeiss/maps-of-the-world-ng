@@ -1,6 +1,8 @@
 <ng-container *wmTranslations>
   <main class="news-page news-article" [attr.aria-busy]="store.loading()">
-    <a routerLink="/news">← {{ 'news.back' | translate }}</a>
+    @if (store.error() !== 'news.notFound') {
+      <a routerLink="/news">← {{ 'news.back' | translate }}</a>
+    }
     @if (store.article(); as article) {
       <article>
         <h1>{{ article.title }}</h1>
@@ -18,11 +20,18 @@
       @if (store.loading()) {
         <p role="status">{{ 'news.loading' | translate }}</p>
       }
-      @if (store.error()) {
-        <p role="alert">{{ store.error() | translate }}</p>
-        <button type="button" (click)="page.retry()">
-          {{ 'news.retry' | translate }}
-        </button>
+      @if (store.error(); as error) {
+        <wm-empty-state role="alert" [title]="error | translate">
+          @if (error === 'news.notFound') {
+            <a class="empty-state-action" routerLink="/news">{{
+              'news.back' | translate
+            }}</a>
+          } @else {
+            <button type="button" (click)="page.retry()">
+              {{ 'news.retry' | translate }}
+            </button>
+          }
+        </wm-empty-state>
       }
     }
   </main>

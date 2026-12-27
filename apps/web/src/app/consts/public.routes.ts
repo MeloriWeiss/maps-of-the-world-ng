@@ -76,11 +76,6 @@ export const publicRoutes: BaseRoutes = [
           import('@wm/web/maps').then((module) => module.mapsRoutes),
       },
       {
-        path: 'mods',
-        loadChildren: () =>
-          import('@wm/web/mods').then((module) => module.modsRoutes),
-      },
-      {
         path: 'texture-packs',
         loadChildren: () =>
           import('@wm/web/texture-packs').then(

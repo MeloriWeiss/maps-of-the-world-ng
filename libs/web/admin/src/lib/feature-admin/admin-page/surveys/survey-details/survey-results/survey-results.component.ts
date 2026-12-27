@@ -2,6 +2,7 @@ import {
   InputComponent,
   SelectComponent,
   SelectOptionComponent,
+  EmptyStateComponent,
 } from '@wm/web/common-ui';
 import {
   ChangeDetectionStrategy,
@@ -24,6 +25,7 @@ import type { Survey } from '@wm/shared/surveys';
   selector: 'wm-survey-results',
   standalone: true,
   imports: [
+    EmptyStateComponent,
     InputComponent,
     SelectComponent,
     SelectOptionComponent,

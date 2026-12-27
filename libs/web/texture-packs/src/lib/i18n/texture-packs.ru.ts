@@ -24,13 +24,13 @@ export const TEXTURE_PACKS_RU = {
   'texture-packs.loadingYourPacks': 'Загружаем ваши наборы…',
   'texture-packs.nothingHereYet': 'Здесь пока пусто',
   'texture-packs.createYourFirstPackAboveThenUploadTexturesTo':
-    'Создайте первый пак выше — после этого в него можно загрузить текстуры.',
+    'Создайте первый пак выше — после этого в него можно загрузить текстуры',
   'texture-packs.noDraftsYet': 'Черновиков пока нет',
   'texture-packs.noPublishedPacksYet': 'Опубликованных паков пока нет',
   'texture-packs.createAPackOrUnpublishAnExistingOne':
-    'Создайте новый пак или снимите опубликованный с публикации.',
+    'Создайте новый пак или снимите опубликованный с публикации',
   'texture-packs.addTexturesToADraftAndPublishIt':
-    'Добавьте текстуры в черновик и опубликуйте его.',
+    'Добавьте текстуры в черновик и опубликуйте его',
   'texture-packs.texturePackDrafts': 'Черновики текстур-паков',
   'texture-packs.publishedTexturePacks': 'Опубликованные текстур-паки',
   'texture-packs.published2': 'Опубликован',
@@ -86,11 +86,11 @@ export const TEXTURE_PACKS_RU = {
   'texture-packs.onlyPublishedPacksAppearHereDraftsAreVisibleOnly':
     'Здесь находятся только опубликованные наборы. Черновики видны лишь их владельцам.',
   'texture-packs.loadingPublishedPacks': 'Загружаем опубликованные паки…',
-  'texture-packs.couldNotLoadTheCatalogue': 'Не удалось загрузить каталог.',
+  'texture-packs.couldNotLoadTheCatalogue': 'Не удалось загрузить каталог',
   'texture-packs.noPublishedTexturePacksYet':
     'Опубликованных текстур-паков пока нет',
   'texture-packs.packsWillAppearHereWhenCreatorsPublishThem':
-    'Когда авторы опубликуют свои наборы, они появятся здесь.',
+    'Когда авторы опубликуют свои наборы, они появятся здесь',
   'texture-packs.packDetails': 'Подробнее о паке',
   'texture-packs.image': 'Изображение',
   'texture-packs.terrain': 'Покрытие',
@@ -104,7 +104,7 @@ export const TEXTURE_PACKS_RU = {
   'texture-packs.invalidTexturePackId':
     'Некорректный идентификатор текстур-пака.',
   'texture-packs.couldNotLoadTexturePackItMayHaveBeen':
-    'Не удалось загрузить текстур-пак. Возможно, он удалён или принадлежит другому пользователю.',
+    'Не удалось загрузить текстур-пак. Возможно, он удалён или принадлежит другому пользователю',
   'texture-packs.texturePackChangesSaved': 'Изменения текстур-пака сохранены',
   'texture-packs.couldNotSaveNameAndDescription':
     'Не удалось сохранить название и описание.',
@@ -134,7 +134,7 @@ export const TEXTURE_PACKS_RU = {
   'texture-packs.texturesWereAddedButTheGalleryCouldNotBe':
     'Текстуры добавлены, но галерею не удалось обновить.',
   'texture-packs.couldNotOpenTexturePackItMayHaveBeen':
-    'Не удалось открыть текстур-пак. Возможно, он снят с публикации.',
+    'Не удалось открыть текстур-пак. Возможно, он снят с публикации',
   'texture-packs.couldNotLoadTheRemainingTextures':
     'Не удалось загрузить остальные текстуры.',
   'texture-packs.sections.terrain.title': 'Покрытия',

@@ -19,6 +19,15 @@
   @include fluid-text(20, 16);
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color 0.3s ease;
+
+  @include hover(false) {
+    background-color: var(--header-nav-hover-color);
+  }
+
+  &:focus-visible {
+    background-color: var(--header-nav-hover-color);
+  }
 }
 .news-count {
   padding: 2px 7px;

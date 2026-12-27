@@ -21,8 +21,6 @@ export const COMMON_RU = {
   'common.navigation.mapsDescription': 'Миры, созданные сообществом',
   'common.navigation.texturePacks': 'Текстур-паки',
   'common.navigation.texturePacksDescription': 'Наборы материалов для карт',
-  'common.navigation.mods': 'Моды',
-  'common.navigation.modsDescription': 'Расширения возможностей',
   'common.navigation.about': 'О нас',
   'common.account.settings': 'Настройки',
   'common.account.profile': 'Профиль',

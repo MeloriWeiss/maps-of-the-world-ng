@@ -146,27 +146,29 @@
           </div>
         }
         @if (query().scope === 'mine' && !account.user()) {
-          <div class="panel empty-state">
-            <h3>{{ 'forum.yourDiscussions' | translate }}</h3>
-            <p>{{ 'forum.logInToSeeTheTopicsYouHaveCreated' | translate }}</p>
+          <wm-empty-state
+            [title]="'forum.yourDiscussions' | translate"
+            [description]="
+              'forum.logInToSeeTheTopicsYouHaveCreated' | translate
+            "
+          >
             <a
               class="forum-button"
               routerLink="/login"
               [queryParams]="{ returnUrl: '/forum?scope=mine' }"
               >{{ 'forum.logIn2' | translate }}</a
             >
-          </div>
+          </wm-empty-state>
         } @else if (store.loading() && !store.items().length) {
           <div class="panel empty-state" role="status">
             {{ 'forum.loadingDiscussions' | translate }}
           </div>
         } @else if (store.error()) {
-          <div class="panel empty-state" role="alert">
-            <p>{{ store.error() | translate }}</p>
+          <wm-empty-state role="alert" [title]="store.error() | translate">
             <button class="forum-button" type="button" (click)="retry()">
               {{ 'forum.retry' | translate }}
             </button>
-          </div>
+          </wm-empty-state>
         } @else {
           <p class="result-count" aria-live="polite">
             @if (store.loading()) {
@@ -237,23 +239,20 @@
                 </div>
               </article>
             } @empty {
-              <div class="empty-state">
-                <h3>
-                  {{
-                    query().search
-                      ? ('forum.nothingFound' | translate)
-                      : ('forum.itIsQuietHere' | translate)
-                  }}
-                </h3>
-                <p>
-                  {{
-                    query().search
-                      ? ('forum.tryDifferentWordsOrChooseAnotherSection'
-                        | translate)
-                      : ('forum.startAConversationShareYourWorkOrAskA'
-                        | translate)
-                  }}
-                </p>
+              <wm-empty-state
+                [title]="
+                  query().search
+                    ? ('forum.nothingFound' | translate)
+                    : ('forum.itIsQuietHere' | translate)
+                "
+                [description]="
+                  query().search
+                    ? ('forum.tryDifferentWordsOrChooseAnotherSection'
+                      | translate)
+                    : ('forum.startAConversationShareYourWorkOrAskA'
+                      | translate)
+                "
+              >
                 @if (
                   query().search ||
                   query().sort === 'unanswered' ||
@@ -272,7 +271,7 @@
                   [queryParams]="{ category: query().category }"
                   >{{ 'forum.createTopic2' | translate }}</a
                 >
-              </div>
+              </wm-empty-state>
             }
           </div>
           <nav

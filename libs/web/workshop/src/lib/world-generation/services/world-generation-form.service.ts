@@ -1,7 +1,13 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  computed,
+  DestroyRef,
+  inject,
+  Injectable,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, Validators } from '@angular/forms';
-import { map } from 'rxjs';
+import { finalize, map } from 'rxjs';
 import {
   WorldGenerationConfig,
   MultiTextureWorldGenerationConfig,
@@ -21,11 +27,18 @@ import {
   sameWorldGeographySettings,
 } from '../utils/world-generation-config';
 import type { HasChanges } from '@wm/web/shared';
+import { WorldGenerationTexturePreferencesService } from './world-generation-texture-preferences.service';
 
 /** Владеет черновиком формы и локальным каталогом; не обращается к открытой сцене. */
 @Injectable()
 export class WorldGenerationFormService implements HasChanges {
   readonly catalog = inject(WorkshopTexturesService);
+  readonly #texturePreferences = inject(
+    WorldGenerationTexturePreferencesService,
+  );
+  readonly #destroyRef = inject(DestroyRef);
+  readonly #restoringTextures = signal(false);
+  readonly restoringTextures = this.#restoringTextures.asReadonly();
   #defaults = createWorldGenerationConfig();
   #builder = inject(FormBuilder).nonNullable;
   readonly settingsForm = this.#builder.group({
@@ -140,6 +153,26 @@ export class WorldGenerationFormService implements HasChanges {
     this.settingsForm.reset(
       normalizeWorldGenerationConfig(config ?? this.#defaults, this.#defaults),
     );
+    if (config) return;
+
+    const remembered = this.#texturePreferences.restore();
+    if (!remembered) return;
+
+    this.#restoringTextures.set(true);
+    remembered
+      .pipe(
+        takeUntilDestroyed(this.#destroyRef),
+        finalize(() => this.#restoringTextures.set(false)),
+      )
+      .subscribe((textures) => {
+        const control = this.settingsForm.controls.textures;
+        if (control.pristine) control.setValue(textures);
+      });
+  }
+
+  /** Запоминает назначения формы только после подтверждённого запуска генерации. */
+  rememberTextures(textures: MultiTextureWorldGenerationConfig['textures']) {
+    this.#texturePreferences.save(textures);
   }
 
   /** Angular Forms владеет признаком изменений; сравнение значений не требуется. */

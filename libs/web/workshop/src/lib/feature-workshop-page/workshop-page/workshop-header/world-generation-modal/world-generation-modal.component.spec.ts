@@ -37,6 +37,8 @@ describe('Подтверждение замены генерации', () => {
     };
     const form = {
       valid: jest.fn(() => true),
+      restoringTextures: jest.fn(() => false),
+      rememberTextures: jest.fn(),
       config: jest.fn(() => config),
       settingsForm: { markAllAsTouched: jest.fn() },
     };

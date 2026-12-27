@@ -1,4 +1,9 @@
-<wm-error
-  [message]="'common.notFound.message' | translate"
-  [homeLabel]="'common.notFound.home' | translate"
-/>
+<main class="container">
+  <div class="error-block">
+    <h1 class="error-code">404</h1>
+    <span class="error-text">{{ 'common.notFound.message' | translate }}</span>
+    <a [routerLink]="['/']" class="button">{{
+      'common.notFound.home' | translate
+    }}</a>
+  </div>
+</main>

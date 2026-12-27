@@ -181,9 +181,7 @@
     </article>
   } @empty {
     @if (!isLoading() && !loadError()) {
-      <div class="audit-status-text">
-        <p>{{ 'admin.noActionsRecordedYet' | translate }}</p>
-      </div>
+      <wm-empty-state [title]="'admin.noActionsRecordedYet' | translate" />
     }
   }
 </div>

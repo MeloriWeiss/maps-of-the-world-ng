@@ -14,6 +14,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { combineLatest, take } from 'rxjs';
 import {
   ConfirmationModalComponent,
+  EmptyStateComponent,
   ModalService,
   TabsComponent,
   InputComponent,
@@ -31,6 +32,7 @@ import { LEGAL_DOCUMENT_KEYS, isLegalDocumentKey } from '@wm/shared/legal';
     FormsModule,
     RouterLink,
     DatePipe,
+    EmptyStateComponent,
     TabsComponent,
     InputComponent,
     TextareaComponent,

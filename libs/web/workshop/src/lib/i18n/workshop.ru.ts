@@ -11,6 +11,10 @@ export const WORKSHOP_RU = {
   'workshop.likes': 'отметок',
   'workshop.saving': 'Сохраняем…',
   'workshop.saveACopyToMyDrafts': 'Сохранить копию в мои черновики',
+  'workshop.copyMapTitle': 'Сохранить копию карты?',
+  'workshop.copyMapWarning':
+    'Копию можно редактировать и использовать в мастерской. Опубликовать её нельзя.',
+  'workshop.copyMapCancel': 'Отмена',
   'workshop.mapMenu': 'Меню карты',
   'workshop.openMapMenu': 'Открыть меню карты',
   'workshop.map': 'Карта',
@@ -97,7 +101,6 @@ export const WORKSHOP_RU = {
     'Введите минимум две буквы для поиска по всей карте.',
   'workshop.zoomInToSeeObjectsInThisArea':
     'Приблизьте карту, чтобы увидеть список объектов в этой области.',
-  'workshop.loadingAreaDetails': 'Загружаем детали области…',
   'workshop.showObjectsInThisArea': 'Показать объекты этой области',
   'workshop.mapObjects': 'Объекты карты',
   'workshop.object': 'Объект',

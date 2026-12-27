@@ -132,7 +132,7 @@ export const FORUM_EN = {
   'forum.clearSearch': 'Clear search ×',
   'forum.yourDiscussions': 'Your discussions',
   'forum.logInToSeeTheTopicsYouHaveCreated':
-    'Log in to see the topics you have created.',
+    'Log in to see the topics you have created',
   'forum.logIn2': 'Log in',
   'forum.loadingDiscussions': 'Loading discussions…',
   'forum.updatingDiscussions': 'Updating discussions…',
@@ -144,9 +144,9 @@ export const FORUM_EN = {
   'forum.nothingFound': 'Nothing found',
   'forum.itIsQuietHere': 'It is quiet here',
   'forum.tryDifferentWordsOrChooseAnotherSection':
-    'Try different words or choose another section.',
+    'Try different words or choose another section',
   'forum.startAConversationShareYourWorkOrAskA':
-    'Start a conversation — share your work or ask a question.',
+    'Start a conversation — share your work or ask a question',
   'forum.showAllTopics': 'Show all topics',
   'forum.createTopic2': 'Create topic',
   'forum.discussionPages': 'Discussion pages',
@@ -177,9 +177,9 @@ export const FORUM_EN = {
     'Could not publish topic. Your text remains in the form. Check your connection and try again.',
   'forum.couldNotLoadTopicsPleaseTryAgain':
     'Could not load topics. Please try again.',
-  'forum.topicOrMessageNotFound': 'Topic or message not found.',
+  'forum.topicOrMessageNotFound': 'Topic or message not found',
   'forum.couldNotLoadDiscussionPleaseTryAgain':
-    'Could not load discussion. Please try again.',
+    'Could not load discussion. Please try again',
   'forum.actionUnavailableCheckYourPermissionsOrRefreshTheTopic':
     'Action unavailable: check your permissions or refresh the topic — it may have been closed.',
   'forum.couldNotSaveChangesYourTextRemainsInThe':

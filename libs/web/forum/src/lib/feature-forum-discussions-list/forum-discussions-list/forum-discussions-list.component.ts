@@ -26,6 +26,7 @@ import {
 } from '@wm/web/shared';
 import {
   AvatarComponent,
+  EmptyStateComponent,
   PaginationComponent,
   PaginationService,
 } from '@wm/web/common-ui';
@@ -43,6 +44,7 @@ import { distinctUntilChanged, filter, map, startWith } from 'rxjs';
     RouterLink,
     ReactiveFormsModule,
     AvatarComponent,
+    EmptyStateComponent,
     PaginationComponent,
   ],
   providers: [ForumListStore, PaginationService],

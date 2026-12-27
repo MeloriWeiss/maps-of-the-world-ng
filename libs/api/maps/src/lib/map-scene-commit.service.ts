@@ -28,6 +28,7 @@ import { queueSceneBlobCleanup } from './scene-blob-cleanup.service';
 import { sceneContainerCoverage } from './map-scene-container-coverage';
 import { aggregateSceneObjectParts } from './aggregate-scene-object-parts';
 import { scenePartVisibility } from './scene-part-visibility';
+import { copyableMapAccess } from './map-copy-access';
 
 const pageBoundsTolerance = 1e-6;
 const sceneBulkRowCount = 2000;
@@ -261,8 +262,16 @@ export class MapSceneCommitService {
         }
         mark('validateGeometry');
         const updated = await tx.map.updateMany({
-          where: { id: mapId, accountId, revision: commit.expectedRevision },
-          data: { revision: { increment: 1 } },
+          where: {
+            id: mapId,
+            accountId,
+            revision: commit.expectedRevision,
+            ...(commit.sourceMapId !== null ? { isPublished: false } : {}),
+          },
+          data: {
+            revision: { increment: 1 },
+            ...(commit.sourceMapId !== null ? { isCopy: true } : {}),
+          },
         });
         if (!updated.count)
           throw new ConflictException('Map changed; reopen it');
@@ -289,11 +298,12 @@ export class MapSceneCommitService {
         if (commit.sourceMapId !== null) {
           if (!commit.sourceTilesReady)
             throw new BadRequestException('Source previews are not ready');
+          await tx.$queryRaw`SELECT id FROM maps WHERE id = ${commit.sourceMapId} FOR SHARE`;
           const source = await tx.map.findFirst({
             where: {
               id: commit.sourceMapId,
               revision: commit.sourceRevision ?? -1,
-              OR: [{ accountId }, { isPublished: true, isHidden: false }],
+              ...copyableMapAccess(accountId),
             },
             select: { body: true },
           });

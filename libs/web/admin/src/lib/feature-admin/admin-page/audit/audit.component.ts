@@ -28,6 +28,7 @@ import {
   PaginationService,
   SelectComponent,
   SelectOptionComponent,
+  EmptyStateComponent,
 } from '@wm/web/common-ui';
 
 /** Показывает журнал действий с фильтрацией и пагинацией. */
@@ -35,6 +36,7 @@ import {
   host: { '[attr.lang]': 'uiLanguage()' },
   selector: 'wm-admin-audit',
   imports: [
+    EmptyStateComponent,
     TranslatePipe,
     DatePipe,
     PaginationComponent,

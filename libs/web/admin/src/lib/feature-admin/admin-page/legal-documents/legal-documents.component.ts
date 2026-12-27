@@ -14,6 +14,7 @@ import {
   SelectOptionComponent,
   PaginationComponent,
   PaginationService,
+  EmptyStateComponent,
 } from '@wm/web/common-ui';
 import { DocumentListStore } from '@wm/web/data-access/legal';
 
@@ -22,6 +23,7 @@ import { DocumentListStore } from '@wm/web/data-access/legal';
   selector: 'wm-admin-legal-documents',
   standalone: true,
   imports: [
+    EmptyStateComponent,
     DatePipe,
     FormsModule,
     RouterLink,
